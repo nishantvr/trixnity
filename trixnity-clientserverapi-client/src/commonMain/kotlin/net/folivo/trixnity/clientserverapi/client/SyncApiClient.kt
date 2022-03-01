@@ -113,7 +113,7 @@ class SyncApiClient(
         timeout: Long = 30000,
         asUserId: UserId? = null,
         wait: Boolean = false,
-        scope: CoroutineScope
+        scope: CoroutineScope,
     ) {
         stop(wait = true)
         startStopMutex.withLock {
@@ -160,6 +160,40 @@ class SyncApiClient(
             }
         }
         if (wait) syncJob?.join()
+    }
+
+    suspend fun <T> startOnce(
+        filter: String? = null,
+        setPresence: Presence? = null,
+        currentBatchToken: MutableStateFlow<String?> = MutableStateFlow(null),
+        timeout: Long = 30000,
+        asUserId: UserId? = null,
+        runOnce: suspend () -> T,
+    ): Result<T> = kotlin.runCatching {
+        stop(wait = true)
+        log.info { "started syncLoop" }
+        val isInitialSync = currentBatchToken.value == null
+        if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
+
+        val batchToken = currentBatchToken.value
+        val response = syncOnce(
+            filter = filter,
+            setPresence = setPresence,
+            fullState = false,
+            since = batchToken,
+            timeout = if (currentBatchToken.value == null) 0L else timeout,
+            asUserId = asUserId
+        ).getOrThrow()
+        log.debug { "received sync response" }
+        processSyncResponse(response)
+        log.debug { "processed sync response with token ${currentBatchToken.value}" }
+        currentBatchToken.value = response.nextBatch
+        updateSyncState(RUNNING)
+        runOnce()
+    }.map {
+        log.info { "stopped syncLoop" }
+        _currentSyncState.value = STOPPED
+        it
     }
 
     private suspend fun processSyncResponse(response: SyncResponse) = coroutineScope {
@@ -224,7 +258,7 @@ class SyncApiClient(
         }
     }
 
-    private fun updateSyncState(newSyncState: SyncState) {
+    private fun updateSyncState(newSyncState: SyncApiClient.SyncState) {
         _currentSyncState.update {
             if (it != STOPPING) newSyncState else it
         }
