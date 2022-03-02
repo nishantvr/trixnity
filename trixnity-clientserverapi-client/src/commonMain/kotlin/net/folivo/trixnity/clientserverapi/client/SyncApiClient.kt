@@ -66,6 +66,7 @@ class SyncApiClient(
 
     private var syncJob: Job? = null
     private val startStopMutex = Mutex()
+    private val syncMutex = Mutex()
 
     private val _currentSyncState: MutableStateFlow<SyncState> = MutableStateFlow(SyncState.STOPPED)
     val currentSyncState = _currentSyncState.asStateFlow()
@@ -117,46 +118,53 @@ class SyncApiClient(
     ) {
         stop(wait = true)
         startStopMutex.withLock {
-            syncJob = scope.launch {
-                log.info { "started syncLoop" }
-                val isInitialSync = currentBatchToken.value == null
-                if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
+            if (syncJob == null) {
+                syncJob = scope.launch {
+                    syncMutex.withLock {
+                        log.info { "started syncLoop" }
+                        val isInitialSync = currentBatchToken.value == null
+                        if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
 
-                while (currentCoroutineContext().isActive && _currentSyncState.value != STOPPING) {
-                    try {
-                        val batchToken = currentBatchToken.value
-                        val response = syncOnce(
-                            filter = filter,
-                            setPresence = setPresence,
-                            fullState = false,
-                            since = batchToken,
-                            timeout = if (currentBatchToken.value == null) 0L else timeout,
-                            asUserId = asUserId
-                        ).getOrThrow()
-                        processSyncResponse(response)
-                        log.debug { "processed sync response with token ${currentBatchToken.value}" }
-                        currentBatchToken.value = response.nextBatch
-                        updateSyncState(RUNNING)
-                    } catch (error: Throwable) {
-                        when (error) {
-                            is HttpRequestTimeoutException, is ConnectTimeoutException, is SocketTimeoutException -> {
-                                log.info { "timeout while sync with token ${currentBatchToken.value}" }
-                                updateSyncState(TIMEOUT)
-                            }
-                            is CancellationException -> throw error
-                            else -> {
-                                log.error(error) { "error while sync with token ${currentBatchToken.value}" }
-                                updateSyncState(ERROR)
+                        while (currentCoroutineContext().isActive && _currentSyncState.value != STOPPING) {
+                            try {
+                                val batchToken = currentBatchToken.value
+                                val response = syncOnce(
+                                    filter = filter,
+                                    setPresence = setPresence,
+                                    fullState = false,
+                                    since = batchToken,
+                                    timeout = if (currentBatchToken.value == null) 0L else timeout,
+                                    asUserId = asUserId
+                                ).getOrThrow()
+                                processSyncResponse(response)
+                                log.debug { "processed sync response with token ${currentBatchToken.value}" }
+                                currentBatchToken.value = response.nextBatch
+                                updateSyncState(RUNNING)
+                            } catch (error: Throwable) {
+                                when (error) {
+                                    is HttpRequestTimeoutException, is ConnectTimeoutException, is SocketTimeoutException -> {
+                                        log.info { "timeout while sync with token ${currentBatchToken.value}" }
+                                        updateSyncState(TIMEOUT)
+                                    }
+                                    is CancellationException -> throw error
+                                    else -> {
+                                        log.error(error) { "error while sync with token ${currentBatchToken.value}" }
+                                        updateSyncState(ERROR)
+                                    }
+                                }
+                                delay(5000)// TODO better retry policy!
+                                if (currentBatchToken.value == null) updateSyncState(INITIAL_SYNC) else updateSyncState(
+                                    STARTED
+                                )
                             }
                         }
-                        delay(5000)// TODO better retry policy!
-                        if (currentBatchToken.value == null) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
                     }
                 }
-            }
-            syncJob?.invokeOnCompletion {
-                log.info { "stopped syncLoop" }
-                _currentSyncState.value = STOPPED
+                syncJob?.invokeOnCompletion {
+                    log.info { "stopped syncLoop" }
+                    _currentSyncState.value = STOPPED
+                    syncJob = null
+                }
             }
         }
         if (wait) syncJob?.join()
@@ -171,29 +179,33 @@ class SyncApiClient(
         runOnce: suspend () -> T,
     ): Result<T> = kotlin.runCatching {
         stop(wait = true)
-        log.info { "started syncLoop" }
-        val isInitialSync = currentBatchToken.value == null
-        if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
+        syncMutex.withLock {
+            log.info { "started syncLoop" }
+            val isInitialSync = currentBatchToken.value == null
+            if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
 
-        val batchToken = currentBatchToken.value
-        val response = syncOnce(
-            filter = filter,
-            setPresence = setPresence,
-            fullState = false,
-            since = batchToken,
-            timeout = if (currentBatchToken.value == null) 0L else timeout,
-            asUserId = asUserId
-        ).getOrThrow()
-        log.debug { "received sync response" }
-        processSyncResponse(response)
-        log.debug { "processed sync response with token ${currentBatchToken.value}" }
-        currentBatchToken.value = response.nextBatch
-        updateSyncState(RUNNING)
-        runOnce()
-    }.map {
-        log.info { "stopped syncLoop" }
+            val batchToken = currentBatchToken.value
+            val response = syncOnce(
+                filter = filter,
+                setPresence = setPresence,
+                fullState = false,
+                since = batchToken,
+                timeout = if (currentBatchToken.value == null) 0L else timeout,
+                asUserId = asUserId
+            ).getOrThrow()
+            log.debug { "received sync response" }
+            processSyncResponse(response)
+            log.debug { "processed sync response with token ${currentBatchToken.value}" }
+            currentBatchToken.value = response.nextBatch
+            updateSyncState(RUNNING)
+            runOnce()
+        }
+    }.onSuccess {
+        log.info { "stopped single sync" }
         _currentSyncState.value = STOPPED
-        it
+    }.onFailure {
+        log.info { "stopped single sync" }
+        _currentSyncState.value = STOPPED
     }
 
     private suspend fun processSyncResponse(response: SyncResponse) = coroutineScope {
