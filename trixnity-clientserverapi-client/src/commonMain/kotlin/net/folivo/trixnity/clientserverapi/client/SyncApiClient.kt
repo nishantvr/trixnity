@@ -180,7 +180,7 @@ class SyncApiClient(
     ): Result<T> = kotlin.runCatching {
         stop(wait = true)
         syncMutex.withLock {
-            log.info { "started syncLoop" }
+            log.info { "started single sync" }
             val isInitialSync = currentBatchToken.value == null
             if (isInitialSync) updateSyncState(INITIAL_SYNC) else updateSyncState(STARTED)
 
