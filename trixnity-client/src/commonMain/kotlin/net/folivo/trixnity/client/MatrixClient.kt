@@ -11,9 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import mu.KotlinLogging
 import net.folivo.trixnity.client.MatrixClient.LoginState.*
-import net.folivo.trixnity.client.key.KeyBackupService
-import net.folivo.trixnity.client.key.KeySecretService
-import net.folivo.trixnity.client.key.KeyService
 import net.folivo.trixnity.client.media.IMediaService
 import net.folivo.trixnity.client.media.MediaService
 import net.folivo.trixnity.client.push.PushService
@@ -35,6 +32,9 @@ import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.m.Presence
 import net.folivo.trixnity.core.serialization.createEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.crypto.key.KeyBackupService
+import net.folivo.trixnity.crypto.key.KeySecretService
+import net.folivo.trixnity.crypto.key.KeyService
 import net.folivo.trixnity.crypto.olm.IOlmMachine
 import net.folivo.trixnity.crypto.olm.OlmMachine
 import net.folivo.trixnity.olm.OlmAccount

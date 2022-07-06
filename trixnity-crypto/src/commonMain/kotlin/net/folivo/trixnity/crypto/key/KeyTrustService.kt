@@ -1,11 +1,11 @@
-package net.folivo.trixnity.client.key
+package net.folivo.trixnity.crypto.key
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.mapNotNull
 import mu.KotlinLogging
-import net.folivo.trixnity.client.key.KeySignatureTrustLevel.*
+import net.folivo.trixnity.crypto.key.KeySignatureTrustLevel.*
 import net.folivo.trixnity.client.store.KeyChainLink
 import net.folivo.trixnity.client.store.Store
 import net.folivo.trixnity.client.verification.KeyVerificationState

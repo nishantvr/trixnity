@@ -4,13 +4,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import net.folivo.trixnity.client.key.DeviceTrustLevel
-import net.folivo.trixnity.client.key.IKeyService
 import net.folivo.trixnity.client.key.UserTrustLevel
 import net.folivo.trixnity.client.store.TimelineEvent
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
 import net.folivo.trixnity.core.model.keys.CrossSigningKeys
 import net.folivo.trixnity.core.model.keys.DeviceKeys
+import net.folivo.trixnity.crypto.key.IKeyService
 
 class KeyServiceMock(
     override val backup: KeyBackupServiceMock = KeyBackupServiceMock(),

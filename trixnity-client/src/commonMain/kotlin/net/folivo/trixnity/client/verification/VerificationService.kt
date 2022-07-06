@@ -9,7 +9,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Clock
 import mu.KotlinLogging
 import net.folivo.trixnity.client.key.KeySignatureTrustLevel
-import net.folivo.trixnity.client.key.IKeyService
 import net.folivo.trixnity.client.possiblyEncryptEvent
 import net.folivo.trixnity.client.room.IRoomService
 import net.folivo.trixnity.client.store.Store
@@ -32,6 +31,7 @@ import net.folivo.trixnity.core.model.events.m.secretstorage.DefaultSecretKeyEve
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent.AesHmacSha2Key
 import net.folivo.trixnity.core.subscribe
+import net.folivo.trixnity.crypto.key.IKeyService
 import net.folivo.trixnity.crypto.olm.IOlmEventService
 import net.folivo.trixnity.crypto.olm.IOlmMachine
 import kotlin.jvm.JvmInline

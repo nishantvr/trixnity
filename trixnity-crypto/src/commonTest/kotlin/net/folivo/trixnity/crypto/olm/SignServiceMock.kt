@@ -1,4 +1,4 @@
-package net.folivo.trixnity.crypto.crypto
+package net.folivo.trixnity.crypto.olm
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject

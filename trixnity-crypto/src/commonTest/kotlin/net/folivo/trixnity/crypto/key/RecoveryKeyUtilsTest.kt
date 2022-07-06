@@ -1,10 +1,9 @@
-package net.folivo.trixnity.client.key
+package net.folivo.trixnity.crypto.key
 
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import io.ktor.util.*
-import net.folivo.trixnity.client.crypto.generatePbkdf2Sha512
-import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent.AesHmacSha2Key.SecretStorageKeyPassphrase.Pbkdf2
+import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
 import kotlin.random.Random
 
 class RecoveryKeyUtilsTest : ShouldSpec({
@@ -64,7 +63,11 @@ class RecoveryKeyUtilsTest : ShouldSpec({
             )
             recoveryKeyFromPassphrase(
                 "super secret passphrase",
-                Pbkdf2(salt = salt.encodeBase64(), iterations = 10_000, bits = 32 * 8)
+                SecretKeyEventContent.AesHmacSha2Key.SecretStorageKeyPassphrase.Pbkdf2(
+                    salt = salt.encodeBase64(),
+                    iterations = 10_000,
+                    bits = 32 * 8
+                )
             ).getOrThrow() shouldBe key
         }
     }

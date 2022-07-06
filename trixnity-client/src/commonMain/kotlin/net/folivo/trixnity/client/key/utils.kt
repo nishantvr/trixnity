@@ -24,7 +24,7 @@ internal suspend inline fun <reified T : Key> KeyStore.getFromDevice(
     return getDeviceKeys(userId)?.get(deviceId)?.value?.get()
 }
 
-internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeyFromDevice(
+internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeyFromDevice( // FIXME
     userId: UserId,
     deviceId: String?
 ): T? {
@@ -36,7 +36,7 @@ internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeyFromDevice(
     } else key
 }
 
-internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeysFromDevice(
+internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeysFromDevice( // FIXME
     userId: UserId,
     deviceId: String?
 ): Set<T>? {
@@ -49,18 +49,18 @@ internal suspend inline fun <reified T : Key> KeyStore.getOrFetchKeysFromDevice(
     return keys?.toSet()
 }
 
-internal suspend inline fun <reified T : Key> KeyStore.getDeviceKeyByValue(
+internal suspend inline fun KeyStore.getDeviceKeyByValue( // FIXME test
     userId: UserId,
     keyValue: String
-): T? {
-    return getDeviceKeys(userId)?.map { deviceKeys ->
-        deviceKeys.value.value.signed.keys.keys.filterIsInstance<T>().find { it.value == keyValue }
-    }?.filterNotNull()?.firstOrNull() ?: run {
+): DeviceKeys? {
+    return getDeviceKeys(userId)?.values?.find { deviceKeys ->
+        deviceKeys.value.signed.keys.keys.any { it.value == keyValue }
+    }?.value?.signed ?: run {
         outdatedKeys.update { it + userId }
         waitForUpdateOutdatedKey(userId)
-        getDeviceKeys(userId)?.map { deviceKeys ->
-            deviceKeys.value.value.signed.keys.keys.filterIsInstance<T>().find { it.value == keyValue }
-        }?.filterNotNull()?.firstOrNull()
+        getDeviceKeys(userId)?.values?.find { deviceKeys ->
+            deviceKeys.value.signed.keys.keys.any { it.value == keyValue }
+        }?.value?.signed
     }
 }
 

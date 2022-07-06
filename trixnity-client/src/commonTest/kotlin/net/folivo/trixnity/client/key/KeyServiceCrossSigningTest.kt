@@ -44,6 +44,9 @@ import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.serialization.createEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.crypto.key.KeyService
+import net.folivo.trixnity.crypto.key.encryptSecret
+import net.folivo.trixnity.crypto.key.recoveryKeyFromPassphrase
 import net.folivo.trixnity.crypto.sign.VerifyResult
 import net.folivo.trixnity.olm.OlmPkSigning
 import net.folivo.trixnity.olm.encodeUnpaddedBase64

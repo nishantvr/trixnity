@@ -1,4 +1,4 @@
-package net.folivo.trixnity.client.key
+package net.folivo.trixnity.crypto.key
 
 import com.benasher44.uuid.uuid4
 import io.ktor.util.reflect.*
@@ -33,6 +33,7 @@ import net.folivo.trixnity.core.model.keys.CrossSigningKeysUsage.SelfSigningKey
 import net.folivo.trixnity.core.model.keys.CrossSigningKeysUsage.UserSigningKey
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.subscribe
+import net.folivo.trixnity.crypto.SecretType
 import net.folivo.trixnity.crypto.olm.IOlmEventService
 import net.folivo.trixnity.crypto.olm.IOlmMachine
 import net.folivo.trixnity.olm.OlmPkSigning
@@ -145,7 +146,7 @@ class KeySecretService(
 
             val secretType = request.content.name?.let { AllowedSecretType.ofId(it) }
             val publicKeyMatches = when (secretType) {
-                M_CROSS_SIGNING_USER_SIGNING, M_CROSS_SIGNING_SELF_SIGNING -> {
+                SecretType.M_CROSS_SIGNING_USER_SIGNING, SecretType.M_CROSS_SIGNING_SELF_SIGNING -> {
                     val generatedPublicKey = try {
                         freeAfter(OlmPkSigning.create(content.secret)) { it.publicKey }
                     } catch (error: Throwable) {
@@ -153,12 +154,12 @@ class KeySecretService(
                         return
                     }
                     val crossSigningKeyType =
-                        if (secretType == M_CROSS_SIGNING_SELF_SIGNING) SelfSigningKey else UserSigningKey
+                        if (secretType == SecretType.M_CROSS_SIGNING_SELF_SIGNING) SelfSigningKey else UserSigningKey
                     val originalPublicKey = store.keys.getCrossSigningKey(ownUserId, crossSigningKeyType)
                         ?.value?.signed?.get<Ed25519Key>()?.value
                     originalPublicKey != null && originalPublicKey == generatedPublicKey
                 }
-                M_MEGOLM_BACKUP_V1 -> {
+                SecretType.M_MEGOLM_BACKUP_V1 -> {
                     api.keys.getRoomKeysVersion().map {
                         keyBackup.keyBackupCanBeTrusted(it, content.secret)
                     }.onFailure { log.warn { "could not retrieve key backup version" } }

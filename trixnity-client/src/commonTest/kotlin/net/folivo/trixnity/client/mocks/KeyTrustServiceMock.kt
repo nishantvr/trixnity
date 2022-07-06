@@ -2,7 +2,7 @@ package net.folivo.trixnity.client.mocks
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.folivo.trixnity.client.key.KeySignatureTrustLevel
-import net.folivo.trixnity.client.key.IKeyTrustService
+import net.folivo.trixnity.crypto.key.IKeyTrustService
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.keys.Key
 import net.folivo.trixnity.core.model.keys.SignedCrossSigningKeys

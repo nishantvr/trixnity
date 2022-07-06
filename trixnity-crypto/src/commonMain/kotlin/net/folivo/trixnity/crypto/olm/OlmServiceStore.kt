@@ -14,7 +14,7 @@ data class UpdateResult<N, R>(
 
 typealias ResultUpdater<N, R> = suspend (N) -> UpdateResult<N, R>
 
-interface OlmMachineStore {
+interface OlmServiceStore {
     suspend fun getCurve25519Key(userId: UserId, deviceId: String): Curve25519Key?
     suspend fun getEd25519Key(userId: UserId, deviceId: String): Ed25519Key?
 

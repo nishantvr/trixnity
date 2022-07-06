@@ -34,8 +34,6 @@ import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.model.keys.Key.Curve25519Key
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
-import net.folivo.trixnity.crypto.crypto.OlmMachineStoreMock
-import net.folivo.trixnity.crypto.crypto.SignServiceMock
 import net.folivo.trixnity.crypto.sign.VerifyResult
 import net.folivo.trixnity.olm.*
 import net.folivo.trixnity.olm.OlmMessage.OlmMessageType
@@ -62,7 +60,7 @@ private val body: ShouldSpec.() -> Unit = {
 
     lateinit var scope: CoroutineScope
 
-    lateinit var mockStore: OlmMachineStoreMock
+    lateinit var mockStore: OlmServiceStoreMock
     val mockRequestHandler = MockOlmMachineRequestHandler(mocker)
     val mockSignService = SignServiceMock()
 
@@ -106,7 +104,7 @@ private val body: ShouldSpec.() -> Unit = {
 
         scope = CoroutineScope(Dispatchers.Default)
 
-        mockStore = OlmMachineStoreMock()
+        mockStore = OlmServiceStoreMock()
         mockStore.ed25519Keys[bob to bobDeviceId] = bobEdKey
         mockStore.curve25519Keys[bob to bobDeviceId] = bobCurveKey
         mockStore.deviceKeys[bob to bobCurveKey] = DeviceKeys(

@@ -1,4 +1,4 @@
-package net.folivo.trixnity.client.key
+package net.folivo.trixnity.crypto.key
 
 import com.soywiz.krypto.SecureRandom
 import io.ktor.util.*
@@ -12,7 +12,6 @@ import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import net.folivo.trixnity.clientserverapi.client.SyncState
 import net.folivo.trixnity.clientserverapi.client.SyncState.*
 import net.folivo.trixnity.clientserverapi.client.UIA
-import net.folivo.trixnity.clientserverapi.client.injectOnSuccessIntoUIA
 import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
@@ -28,22 +27,21 @@ import net.folivo.trixnity.core.model.events.m.room.Membership.INVITE
 import net.folivo.trixnity.core.model.events.m.room.Membership.JOIN
 import net.folivo.trixnity.core.model.events.m.secretstorage.DefaultSecretKeyEventContent
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
-import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent.AesHmacSha2Key
 import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.model.keys.CrossSigningKeysUsage.*
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.subscribe
 import net.folivo.trixnity.crypto.SecretType
 import net.folivo.trixnity.crypto.createAesHmacSha2MacFromKey
+import net.folivo.trixnity.crypto.key.*
+import net.folivo.trixnity.crypto.key.KeySignatureTrustLevel.*
 import net.folivo.trixnity.crypto.sign.*
 import net.folivo.trixnity.olm.OlmPkSigning
 import net.folivo.trixnity.olm.decodeUnpaddedBase64Bytes
 import net.folivo.trixnity.olm.freeAfter
 import kotlin.collections.component1
 import kotlin.collections.component2
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
-import arrow.core.flatMap as flatMapResult
 
 private val log = KotlinLogging.logger {}
 
@@ -65,13 +63,6 @@ interface IKeyService {
      */
     suspend fun bootstrapCrossSigning(
         recoveryKey: ByteArray = SecureRandom.nextBytes(32),
-        secretKeyEventContentGenerator: suspend () -> SecretKeyEventContent = {
-            val iv = SecureRandom.nextBytes(16)
-            AesHmacSha2Key(
-                iv = iv.encodeBase64(),
-                mac = createAesHmacSha2MacFromKey(recoveryKey, iv)
-            )
-        }
     ): BootstrapCrossSigning
 
     /**
@@ -80,20 +71,6 @@ interface IKeyService {
      */
     suspend fun bootstrapCrossSigningFromPassphrase(
         passphrase: String,
-        secretKeyEventContentGenerator: suspend () -> Pair<ByteArray, SecretKeyEventContent> = {
-            val passphraseInfo = AesHmacSha2Key.SecretStorageKeyPassphrase.Pbkdf2(
-                salt = SecureRandom.nextBytes(32).encodeBase64(),
-                iterations = 120_000,
-                bits = 32 * 8
-            )
-            val iv = SecureRandom.nextBytes(16)
-            val key = recoveryKeyFromPassphrase(passphrase, passphraseInfo).getOrThrow()
-            key to AesHmacSha2Key(
-                passphrase = passphraseInfo,
-                iv = iv.encodeBase64(),
-                mac = createAesHmacSha2MacFromKey(key = key, iv = iv)
-            )
-        }
     ): BootstrapCrossSigning
 
     /**
@@ -394,23 +371,45 @@ class KeyService(
         } else Result.failure(MasterKeyInvalidException("master public key $decryptedPublicKey did not match the advertised ${advertisedPublicKey?.value}"))
     }
 
-    private val _bootstrapRunning = MutableStateFlow(false)
-    override val bootstrapRunning = _bootstrapRunning.asStateFlow()
+    override suspend fun bootstrapCrossSigning(recoveryKey: ByteArray): net.folivo.trixnity.crypto.key.IKeyService.BootstrapCrossSigning {
+        val iv = SecureRandom.nextBytes(16)
+        val secretKeyEventContent = SecretKeyEventContent.AesHmacSha2Key(
+            iv = iv.encodeBase64(),
+            mac = createAesHmacSha2MacFromKey(recoveryKey, iv)
+        )
+        return bootstrapCrossSigning(recoveryKey, secretKeyEventContent)
+    }
 
-    override suspend fun bootstrapCrossSigning(
+    override suspend fun bootstrapCrossSigningFromPassphrase(
+        passphrase: String,
+    ): net.folivo.trixnity.crypto.key.IKeyService.BootstrapCrossSigning {
+        val passphraseInfo = SecretKeyEventContent.AesHmacSha2Key.SecretStorageKeyPassphrase.Pbkdf2(
+            salt = SecureRandom.nextBytes(32).encodeBase64(),
+            iterations = 120_000,
+            bits = 32 * 8
+        )
+        val iv = SecureRandom.nextBytes(16)
+        val key = recoveryKeyFromPassphrase(passphrase, passphraseInfo).getOrThrow()
+        val secretKeyEventContent = SecretKeyEventContent.AesHmacSha2Key(
+            passphrase = passphraseInfo,
+            iv = iv.encodeBase64(),
+            mac = createAesHmacSha2MacFromKey(key = key, iv = iv)
+        )
+        return bootstrapCrossSigning(key, secretKeyEventContent)
+    }
+
+    private suspend fun bootstrapCrossSigning(
         recoveryKey: ByteArray,
-        secretKeyEventContentGenerator: suspend () -> SecretKeyEventContent
-    ): IKeyService.BootstrapCrossSigning {
-        log.debug { "bootstrap cross signing" }
+        secretKeyEventContent: SecretKeyEventContent
+    ): net.folivo.trixnity.crypto.key.IKeyService.BootstrapCrossSigning {
+        net.folivo.trixnity.crypto.key.log.debug { "bootstrap cross signing" }
         _bootstrapRunning.value = true
 
-        Random.Default
         val keyId = generateSequence {
             val alphabet = 'a'..'z'
             generateSequence { alphabet.random() }.take(24).joinToString("")
         }.first { store.globalAccountData.get<SecretKeyEventContent>(key = it) == null }
-        val secretKeyEventContent = secretKeyEventContentGenerator()
-        return IKeyService.BootstrapCrossSigning(
+        return net.folivo.trixnity.crypto.key.IKeyService.BootstrapCrossSigning(
             recoveryKey = encodeRecoveryKey(recoveryKey),
             result = api.users.setAccountData(secretKeyEventContent, ownUserId, keyId)
                 .flatMapResult { api.users.setAccountData(DefaultSecretKeyEventContent(keyId), ownUserId) }
@@ -420,8 +419,8 @@ class KeyService(
                     val masterSigningKey = signService.sign(
                         CrossSigningKeys(
                             userId = ownUserId,
-                            usage = setOf(MasterKey),
-                            keys = keysOf(Ed25519Key(masterSigningPublicKey, masterSigningPublicKey))
+                            usage = setOf(CrossSigningKeysUsage.MasterKey),
+                            keys = keysOf(Key.Ed25519Key(masterSigningPublicKey, masterSigningPublicKey))
                         ),
                         signWith = SignWith.PrivateKey(
                             privateKey = masterSigningPrivateKey,
@@ -436,8 +435,8 @@ class KeyService(
                     val selfSigningKey = signService.sign(
                         CrossSigningKeys(
                             userId = ownUserId,
-                            usage = setOf(SelfSigningKey),
-                            keys = keysOf(Ed25519Key(selfSigningPublicKey, selfSigningPublicKey))
+                            usage = setOf(CrossSigningKeysUsage.SelfSigningKey),
+                            keys = keysOf(Key.Ed25519Key(selfSigningPublicKey, selfSigningPublicKey))
                         ),
                         signWith = SignWith.PrivateKey(
                             privateKey = masterSigningPrivateKey,
@@ -450,7 +449,7 @@ class KeyService(
                             keyId,
                             SecretType.M_CROSS_SIGNING_SELF_SIGNING.id,
                             selfSigningPrivateKey,
-                            api.json
+                            json
                         )
                     )
                     val (userSigningPrivateKey, userSigningPublicKey) =
@@ -458,8 +457,8 @@ class KeyService(
                     val userSigningKey = signService.sign(
                         CrossSigningKeys(
                             userId = ownUserId,
-                            usage = setOf(UserSigningKey),
-                            keys = keysOf(Ed25519Key(userSigningPublicKey, userSigningPublicKey))
+                            usage = setOf(CrossSigningKeysUsage.UserSigningKey),
+                            keys = keysOf(Key.Ed25519Key(userSigningPublicKey, userSigningPublicKey))
                         ),
                         signWith = SignWith.PrivateKey(
                             privateKey = masterSigningPrivateKey,
@@ -472,7 +471,7 @@ class KeyService(
                             keyId,
                             SecretType.M_CROSS_SIGNING_USER_SIGNING.id,
                             userSigningPrivateKey,
-                            api.json
+                            json
                         )
                     )
                     store.keys.secrets.update {
@@ -510,23 +509,18 @@ class KeyService(
                         store.keys.outdatedKeys.update { oldOutdatedKeys -> oldOutdatedKeys + ownUserId }
                         store.keys.waitForUpdateOutdatedKey(ownUserId)
                         val masterKey =
-                            store.keys.getCrossSigningKey(ownUserId, MasterKey)?.value?.signed?.get<Ed25519Key>()
-                        val ownDeviceKey = store.keys.getDeviceKey(ownUserId, ownDeviceId)?.value?.get<Ed25519Key>()
+                            store.keys.getCrossSigningKey(
+                                ownUserId,
+                                CrossSigningKeysUsage.MasterKey
+                            )?.value?.signed?.get<Key.Ed25519Key>()
+                        val ownDeviceKey = store.keys.getDeviceKey(ownUserId, ownDeviceId)?.value?.get<Key.Ed25519Key>()
 
                         trust.trustAndSignKeys(setOfNotNull(masterKey, ownDeviceKey), ownUserId)
                         _bootstrapRunning.value = false
-                        log.debug { "finished bootstrapping" }
+                        net.folivo.trixnity.crypto.key.log.debug { "finished bootstrapping" }
                     }
                 }
         )
-    }
-
-    override suspend fun bootstrapCrossSigningFromPassphrase(
-        passphrase: String,
-        secretKeyEventContentGenerator: suspend () -> Pair<ByteArray, SecretKeyEventContent>
-    ): IKeyService.BootstrapCrossSigning {
-        val secretKeyEventContent = secretKeyEventContentGenerator()
-        return bootstrapCrossSigning(secretKeyEventContent.first) { secretKeyEventContent.second }
     }
 
     override suspend fun getTrustLevel(

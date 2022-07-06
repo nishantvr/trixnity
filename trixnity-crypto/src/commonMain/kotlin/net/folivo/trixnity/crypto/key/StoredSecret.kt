@@ -1,4 +1,4 @@
-package net.folivo.trixnity.client.store
+package net.folivo.trixnity.crypto.key
 
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.SerialName

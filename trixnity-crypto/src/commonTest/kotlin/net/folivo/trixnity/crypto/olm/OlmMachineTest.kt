@@ -1,4 +1,4 @@
-package net.folivo.trixnity.crypto.crypto
+package net.folivo.trixnity.crypto.olm
 
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.ShouldSpec
@@ -20,7 +20,6 @@ import net.folivo.trixnity.core.model.events.m.room.Membership
 import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.serialization.createEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
-import net.folivo.trixnity.crypto.olm.*
 import net.folivo.trixnity.olm.OlmAccount
 import net.folivo.trixnity.olm.OlmOutboundGroupSession
 import org.kodein.mock.Mocker
@@ -40,7 +39,7 @@ class OlmMachineTest : ShouldSpec({
     val bobDevice = "BOBDEVICE"
     val roomId = RoomId("room", "server")
 
-    lateinit var mockStore: OlmMachineStoreMock
+    lateinit var mockStore: OlmServiceStoreMock
     val mockRequestHandler = MockOlmMachineRequestHandler(mocker)
     val json = createMatrixEventJson()
     val contentMappings = createEventContentSerializerMappings()
@@ -53,7 +52,7 @@ class OlmMachineTest : ShouldSpec({
 
     beforeEach {
         olmAccount = OlmAccount.create()
-        mockStore = OlmMachineStoreMock()
+        mockStore = OlmServiceStoreMock()
 
         mockStore.olmAccount = olmAccount.pickle("")
 

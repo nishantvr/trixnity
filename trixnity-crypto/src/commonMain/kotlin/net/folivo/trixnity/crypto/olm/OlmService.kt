@@ -43,7 +43,7 @@ class OlmMachine private constructor(
     private val oneTimeKeysCountEmitter: OneTimeKeysCountEmitter,
     private val requestHandler: OlmMachineRequestHandler,
     private val signService: ISignService,
-    private val store: OlmMachineStore,
+    private val store: OlmServiceStore,
     private val olmPickleKey: String,
     json: Json,
 ) : IOlmMachine {
@@ -56,7 +56,7 @@ class OlmMachine private constructor(
             oneTimeKeysCountEmitter: OneTimeKeysCountEmitter,
             requestHandler: OlmMachineRequestHandler,
             signService: ISignService,
-            store: OlmMachineStore,
+            store: OlmServiceStore,
             json: Json,
             olmPickleKey: String,
         ): OlmMachine {

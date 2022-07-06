@@ -1,13 +1,12 @@
-package net.folivo.trixnity.crypto.crypto
+package net.folivo.trixnity.crypto.olm
 
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.keys.DeviceKeys
 import net.folivo.trixnity.core.model.keys.EncryptionAlgorithm
 import net.folivo.trixnity.core.model.keys.Key
-import net.folivo.trixnity.crypto.olm.*
 
-class OlmMachineStoreMock : OlmMachineStore {
+class OlmServiceStoreMock : OlmServiceStore {
     val curve25519Keys = mutableMapOf<Pair<UserId, String>, Key.Curve25519Key>()
     override suspend fun getCurve25519Key(userId: UserId, deviceId: String): Key.Curve25519Key? {
         return curve25519Keys[userId to deviceId]

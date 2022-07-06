@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import net.folivo.trixnity.client.key.get
 import net.folivo.trixnity.client.key.getDeviceKey
+import net.folivo.trixnity.client.key.getDeviceKeyByValue
 import net.folivo.trixnity.client.key.waitForUpdateOutdatedKey
 import net.folivo.trixnity.client.store.Store
 import net.folivo.trixnity.client.store.members
@@ -27,7 +28,7 @@ class UpdateToResultUpdate<V, T>(private val resultUpdater: ResultUpdater<V, T>)
     val returnValue = requireNotNull(internalReturnValue)
 }
 
-class ClientOlmMachineStore(private val store: Store, private val userService: UserService) : OlmMachineStore {
+class ClientOlmServiceStore(private val store: Store, private val userService: UserService) : OlmServiceStore {
     override suspend fun getCurve25519Key(userId: UserId, deviceId: String): Key.Curve25519Key? =
         store.keys.getDeviceKey(userId, deviceId)?.value?.get()
 
@@ -35,8 +36,7 @@ class ClientOlmMachineStore(private val store: Store, private val userService: U
         store.keys.getDeviceKey(userId, deviceId)?.value?.get()
 
     override suspend fun findDeviceKeys(userId: UserId, senderKey: Key.Curve25519Key): DeviceKeys? =
-        store.keys.getDeviceKeys(userId)?.values?.map { it.value.signed }
-            ?.find { it.keys.keys.any { key -> key.value == senderKey.value } }
+        store.keys.getDeviceKeyByValue(userId, senderKey.value)
 
     override suspend fun <T> updateOlmSessions(
         senderKey: Key.Curve25519Key,

@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.Clock
 import mu.KotlinLogging
 import net.folivo.trixnity.client.*
-import net.folivo.trixnity.client.key.IKeyBackupService
+import net.folivo.trixnity.crypto.key.IKeyBackupService
 import net.folivo.trixnity.client.media.IMediaService
 import net.folivo.trixnity.client.room.message.MessageBuilder
 import net.folivo.trixnity.client.room.outbox.DefaultOutboxMessageMediaUploaderMappings

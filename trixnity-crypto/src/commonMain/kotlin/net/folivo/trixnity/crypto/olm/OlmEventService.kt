@@ -61,7 +61,7 @@ class OlmEventService(
     private val ownEd25519Key: Ed25519Key,
     private val ownCurve25519Key: Curve25519Key,
     private val json: Json,
-    private val store: OlmMachineStore,
+    private val store: OlmServiceStore,
     private val requests: OlmMachineRequestHandler,
     private val signService: ISignService,
 ) : IOlmEventService {

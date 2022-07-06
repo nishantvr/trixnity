@@ -8,9 +8,8 @@ import net.folivo.trixnity.client.crypto.encryptAesHmacSha2
 import net.folivo.trixnity.core.model.events.m.crosssigning.UserSigningKeyEventContent
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.crypto.key.decryptSecret
 import kotlin.random.Random
-
-class KeySecretUtilsTest : ShouldSpec(body)
 
 private val body: ShouldSpec.() -> Unit = {
     timeout = 30_000

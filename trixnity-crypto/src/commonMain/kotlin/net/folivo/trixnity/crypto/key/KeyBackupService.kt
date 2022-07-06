@@ -1,6 +1,5 @@
-package net.folivo.trixnity.client.key
+package net.folivo.trixnity.crypto.key
 
-import arrow.core.flatMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
@@ -12,7 +11,6 @@ import mu.KotlinLogging
 import net.folivo.trixnity.client.retryInfiniteWhenSyncIs
 import net.folivo.trixnity.client.retryWhen
 import net.folivo.trixnity.client.store.Store
-import net.folivo.trixnity.client.store.StoredSecret
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import net.folivo.trixnity.clientserverapi.client.SyncState
 import net.folivo.trixnity.clientserverapi.model.keys.GetRoomKeysBackupVersionResponse

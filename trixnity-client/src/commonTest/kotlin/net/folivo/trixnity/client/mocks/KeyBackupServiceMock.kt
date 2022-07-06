@@ -3,7 +3,7 @@ package net.folivo.trixnity.client.mocks
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
-import net.folivo.trixnity.client.key.IKeyBackupService
+import net.folivo.trixnity.crypto.key.IKeyBackupService
 import net.folivo.trixnity.clientserverapi.model.keys.GetRoomKeysBackupVersionResponse
 import net.folivo.trixnity.core.model.RoomId
 

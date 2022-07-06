@@ -1,9 +1,12 @@
 package net.folivo.trixnity.client.verification
 
 import arrow.core.flatMap
-import net.folivo.trixnity.client.key.*
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
+import net.folivo.trixnity.crypto.key.IKeyService
+import net.folivo.trixnity.crypto.key.checkRecoveryKey
+import net.folivo.trixnity.crypto.key.decodeRecoveryKey
+import net.folivo.trixnity.crypto.key.recoveryKeyFromPassphrase
 
 sealed interface SelfVerificationMethod {
     data class CrossSignedDeviceVerification(
