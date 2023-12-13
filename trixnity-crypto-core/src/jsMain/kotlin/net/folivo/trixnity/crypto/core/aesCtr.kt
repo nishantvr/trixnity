@@ -1,6 +1,7 @@
 package net.folivo.trixnity.crypto.core
 
 import createCipheriv
+import createDecipheriv
 import crypto
 import io.ktor.util.*
 import kotlinx.coroutines.await
@@ -79,7 +80,7 @@ actual fun ByteArrayFlow.decryptAes256Ctr(
         flow {
             try {
                 val decipher =
-                    createCipheriv("aes-256-ctr", key.toInt8Array(), initialisationVector.toInt8Array())
+                    createDecipheriv("aes-256-ctr", key.toInt8Array(), initialisationVector.toInt8Array())
                 filterNotEmpty().collect { input ->
                     emit(decipher.update(input.toInt8Array()).toByteArray())
                 }

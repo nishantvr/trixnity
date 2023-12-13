@@ -16,15 +16,15 @@ actual fun ByteArrayFlow.decryptAes256Ctr(
     initialisationVector: ByteArray
 ): ByteArrayFlow =
     try {
-        check(key.isNotEmpty()) { "key must not be empty" }
-        check(initialisationVector.isNotEmpty()) { "initialisationVector must not be empty" }
+        require(key.isNotEmpty()) { "key must not be empty" }
+        require(initialisationVector.isNotEmpty()) { "initialisationVector must not be empty" }
         withCCCryptor(kCCDecrypt, key, initialisationVector)
     } catch (error: Throwable) {
         throw AesDecryptionException(error)
     }
 
 @OptIn(ExperimentalUnsignedTypes::class)
-fun ByteArrayFlow.withCCCryptor(
+private fun ByteArrayFlow.withCCCryptor(
     operation: CCOperation,
     key: ByteArray,
     initialisationVector: ByteArray

@@ -39,11 +39,13 @@ external fun createHash(
 external interface Cipher {
     fun update(data: Int8Array): ArrayBuffer
     fun final(): ArrayBuffer
+    fun getAuthTag(): ArrayBuffer
 }
 
 external interface Decipher {
     fun update(data: Int8Array): ArrayBuffer
     fun final(): ArrayBuffer
+    fun setAuthTag(tag: Int8Array)
 }
 
 external interface HMAC {

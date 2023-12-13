@@ -76,8 +76,8 @@ actual fun ByteArrayFlow.decryptAes256Ctr(
     val context = EVP_CIPHER_CTX_new()
     val cipher = EVP_aes_256_ctr()
     try {
-        check(key.isNotEmpty()) { "key must not be empty" }
-        check(initialisationVector.isNotEmpty()) { "initialisationVector must not be empty" }
+        require(key.isNotEmpty()) { "key must not be empty" }
+        require(initialisationVector.isNotEmpty()) { "initialisationVector must not be empty" }
         key.asUByteArray().usePinned { pinnedKey ->
             initialisationVector.asUByteArray().usePinned { pinnedInitialisationVector ->
                 checkError(
