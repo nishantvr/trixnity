@@ -22,6 +22,8 @@ kotlin {
                 implementation(libs.ktor.server.cors)
 
                 implementation(libs.oshai.logging)
+
+                implementation(libs.ktor.server.rate.limit)
             }
         }
         commonTest {

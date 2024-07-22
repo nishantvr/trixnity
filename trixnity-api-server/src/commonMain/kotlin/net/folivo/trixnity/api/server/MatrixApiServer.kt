@@ -4,6 +4,7 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -13,17 +14,37 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.ErrorResponseSerializer
+import net.folivo.trixnity.core.MatrixEndpoint
 import net.folivo.trixnity.core.MatrixServerException
+import kotlin.reflect.KClass
 
-fun Application.matrixApiServer(json: Json, routes: Route.() -> Unit) {
-    installMatrixApiServer(json)
+data class RateLimitAndName(val name: RateLimitName, val configure: RateLimitConfig.() -> Unit)
+
+typealias MatrixRateLimitConfig = Map<KClass<out MatrixEndpoint<*, *>>, RateLimitAndName>
+
+// TODO should rate limits always have a default?
+fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig = emptyMap(), routes: Route.() -> Unit) {
+    installMatrixApiServer(json, rateLimits)
     routing {
         routes()
     }
 }
 
-fun Application.installMatrixApiServer(json: Json) {
+fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig) {
     install(Resources)
+    if (rateLimits.isNotEmpty()) {
+    install(RateLimit) {
+        rateLimits.forEach { (endpoint, rateLimitConfig) ->
+            val configure = rateLimitConfig.configure
+            configure()
+        }
+
+        // TODO should a no name rate limiter exist?
+//        register {
+//            rateLimiter(10, 60.minutes)
+//        }
+    }
+    }
     install(StatusPages) {
         exception { call: ApplicationCall, cause: Throwable ->
             call.application.log.error(cause)

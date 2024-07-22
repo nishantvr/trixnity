@@ -5,6 +5,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.api.server.matrixEndpoint
+import net.folivo.trixnity.api.server.rateLimitedMatrixEndpoint
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 
 internal fun Route.authenticationApiRoutes(
@@ -12,14 +13,19 @@ internal fun Route.authenticationApiRoutes(
     json: Json,
     contentMappings: EventContentSerializerMappings,
 ) {
+
+    val rateLimits = matrixRateLimitConfig
+
     matrixEndpoint(json, contentMappings, handler::whoAmI)
     matrixEndpoint(json, contentMappings, handler::isRegistrationTokenValid)
-    matrixEndpoint(json, contentMappings, handler::isUsernameAvailable)
+//    matrixEndpoint(json, contentMappings, handler::isUsernameAvailable)
+    rateLimitedMatrixEndpoint(json, contentMappings, rateLimits, handler::isUsernameAvailable)
     matrixEndpoint(json, contentMappings, handler::getEmailRequestTokenForPassword)
     matrixEndpoint(json, contentMappings, handler::getEmailRequestTokenForRegistration)
     matrixEndpoint(json, contentMappings, handler::getMsisdnRequestTokenForPassword)
     matrixEndpoint(json, contentMappings, handler::getMsisdnRequestTokenForRegistration)
-    matrixUIAEndpoint(json, contentMappings, handler::register)
+//    matrixUIAEndpoint(json, contentMappings, handler::register)
+    matrixUIAEndpoint(json, contentMappings, rateLimits, handler::register)
     matrixEndpoint(json, contentMappings) {
         val redirectUrl = handler.ssoRedirect(this)
         call.response.header(HttpHeaders.Location, redirectUrl)

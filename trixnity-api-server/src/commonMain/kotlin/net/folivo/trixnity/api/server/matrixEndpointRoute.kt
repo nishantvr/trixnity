@@ -2,6 +2,7 @@ package net.folivo.trixnity.api.server
 
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -14,6 +15,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.WithoutAuth
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import kotlin.jvm.JvmName
@@ -30,12 +32,41 @@ enum class AuthRequired {
 
 val withoutAuthAttributeKey = AttributeKey<AuthRequired>("matrixEndpointAuthRequired")
 
+// TODO improve how these functions are all defined!
+inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.rateLimitedMatrixEndpoint(
+    json: Json,
+    mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig? = null,
+    crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
+) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
+    val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
+    val requestBody: REQUEST =
+        when {
+            REQUEST::class == Unit::class -> Unit as REQUEST
+            requestSerializer != null -> json.decodeFromJsonElement(requestSerializer, call.receive())
+            else -> call.receive()
+        }
+    call.response.status(HttpStatusCode.OK)
+    // TODO this really should be able to update the response to be an error instead!
+    val responseBody: RESPONSE = handler(MatrixEndpointContext(endpoint, requestBody, call))
+    val responseSerializer = endpoint.responseSerializerBuilder(mappings, json, responseBody)
+    when {
+        responseSerializer != null -> call.respond(
+            json.encodeToJsonElement(responseSerializer, responseBody)
+        )
+
+        responseBody == null -> {}
+        else -> call.respond(responseBody)
+    }
+}
+
+
 // TODO inject json and mappings with context receivers in a future kotlin version
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
-) = matrixEndpointResource<ENDPOINT> { endpoint ->
+    ) = matrixEndpointRateLimitMiddleware<ENDPOINT> { endpoint ->
     val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
     val requestBody: REQUEST =
         when {
@@ -84,6 +115,26 @@ inline fun <reified ENDPOINT : MatrixEndpoint<Unit, RESPONSE>, reified RESPONSE>
     mappings,
     handler = handler
 )
+
+@OptIn(ExperimentalSerializationApi::class)
+inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLimitMiddleware(
+    rateLimits: MatrixRateLimitConfig? = null,
+    crossinline block: suspend PipelineContext<Unit, ApplicationCall>.(ENDPOINT) -> Unit
+) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
+    // if we are rate limiting, wrap the resource with the rate limit configuration, else just use the configuration
+
+    rateLimits?.let {
+        it[ENDPOINT::class]?.name?.let { rateLimitName ->
+            // TODO maybe wrap in try-catch in case rate limit registration goes wrong?
+            rateLimit(rateLimitName) {
+                matrixEndpointResource<ENDPOINT>(block)
+            }
+
+        }
+    }
+} ?: matrixEndpointResource<ENDPOINT>(block)
+
+
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointResource(

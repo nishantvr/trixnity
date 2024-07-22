@@ -21,6 +21,7 @@ kotlin {
                 implementation(libs.ktor.server.resources)
                 implementation(libs.ktor.server.statusPages)
                 implementation(libs.ktor.serialization.kotlinx.json)
+                implementation(libs.ktor.server.rate.limit)
 
                 implementation(libs.oshai.logging)
             }

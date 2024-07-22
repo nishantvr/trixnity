@@ -50,3 +50,8 @@ annotation class WithoutAuth(val optional: Boolean = false)
 @SerialInfo
 @Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
 annotation class ForceJson
+
+@OptIn(ExperimentalSerializationApi::class)
+@SerialInfo
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
+annotation class RateLimited
