@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 
 /**
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#get_matrixmediav3config">matrix spec</a>
@@ -13,6 +14,7 @@ import net.folivo.trixnity.core.MatrixEndpoint
 @Serializable
 @Resource("/_matrix/media/v3/config")
 @HttpMethod(GET)
+@RateLimited
 object GetMediaConfig : MatrixEndpoint<Unit, GetMediaConfig.Response> {
     @Serializable
     data class Response(

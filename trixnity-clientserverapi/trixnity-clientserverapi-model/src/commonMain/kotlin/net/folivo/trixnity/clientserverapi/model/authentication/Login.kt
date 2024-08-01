@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.WithoutAuth
 import net.folivo.trixnity.core.model.UserId
 
@@ -16,6 +17,7 @@ import net.folivo.trixnity.core.model.UserId
 @Resource("/_matrix/client/v3/login")
 @HttpMethod(POST)
 @WithoutAuth
+@RateLimited
 object Login : MatrixEndpoint<Login.Request, Login.Response> {
     @Serializable
     data class Request(

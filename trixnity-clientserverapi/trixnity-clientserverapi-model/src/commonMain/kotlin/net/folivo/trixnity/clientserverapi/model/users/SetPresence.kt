@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.PUT
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.m.Presence
 
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.model.events.m.Presence
 @Serializable
 @Resource("/_matrix/client/v3/presence/{userId}/status")
 @HttpMethod(PUT)
+@RateLimited
 data class SetPresence(
     @SerialName("userId") val userId: UserId,
     @SerialName("user_id") val asUserId: UserId? = null

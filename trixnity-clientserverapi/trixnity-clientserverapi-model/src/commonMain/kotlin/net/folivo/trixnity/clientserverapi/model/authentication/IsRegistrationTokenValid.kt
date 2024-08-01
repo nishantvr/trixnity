@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.WithoutAuth
 
 /**
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.WithoutAuth
 @Resource("/_matrix/client/v1/register/m.login.registration_token/validity")
 @HttpMethod(GET)
 @WithoutAuth
+@RateLimited
 data class IsRegistrationTokenValid(
     @SerialName("token") val token: String,
 ) : MatrixEndpoint<Unit, IsRegistrationTokenValid.Response> {

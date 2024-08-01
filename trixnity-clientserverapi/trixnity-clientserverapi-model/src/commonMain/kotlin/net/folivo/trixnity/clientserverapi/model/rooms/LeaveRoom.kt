@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.model.UserId
 @Serializable
 @Resource("/_matrix/client/v3/rooms/{roomId}/leave")
 @HttpMethod(POST)
+@RateLimited
 data class LeaveRoom(
     @SerialName("roomId") val roomId: RoomId,
     @SerialName("user_id") val asUserId: UserId? = null

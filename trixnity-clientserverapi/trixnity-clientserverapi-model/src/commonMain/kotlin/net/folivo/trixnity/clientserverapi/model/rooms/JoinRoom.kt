@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.keys.Signed
@@ -16,6 +17,7 @@ import net.folivo.trixnity.core.model.keys.Signed
 @Serializable
 @Resource("/_matrix/client/v3/join/{roomIdOrRoomAliasId}")
 @HttpMethod(POST)
+@RateLimited
 data class JoinRoom(
     @SerialName("roomIdOrRoomAliasId") val roomIdOrRoomAliasId: String,
     @SerialName("server_name") val serverNames: Set<String>? = null,
