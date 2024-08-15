@@ -32,35 +32,6 @@ enum class AuthRequired {
 
 val withoutAuthAttributeKey = AttributeKey<AuthRequired>("matrixEndpointAuthRequired")
 
-// TODO improve how these functions are all defined!
-inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.rateLimitedMatrixEndpoint(
-    json: Json,
-    mappings: EventContentSerializerMappings,
-    rateLimits: MatrixRateLimitConfig? = null,
-    crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
-) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
-    val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
-    val requestBody: REQUEST =
-        when {
-            REQUEST::class == Unit::class -> Unit as REQUEST
-            requestSerializer != null -> json.decodeFromJsonElement(requestSerializer, call.receive())
-            else -> call.receive()
-        }
-    call.response.status(HttpStatusCode.OK)
-    // TODO this really should be able to update the response to be an error instead!
-    val responseBody: RESPONSE = handler(MatrixEndpointContext(endpoint, requestBody, call))
-    val responseSerializer = endpoint.responseSerializerBuilder(mappings, json, responseBody)
-    when {
-        responseSerializer != null -> call.respond(
-            json.encodeToJsonElement(responseSerializer, responseBody)
-        )
-
-        responseBody == null -> {}
-        else -> call.respond(responseBody)
-    }
-}
-
-
 // TODO inject json and mappings with context receivers in a future kotlin version
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
@@ -118,19 +89,21 @@ inline fun <reified ENDPOINT : MatrixEndpoint<Unit, RESPONSE>, reified RESPONSE>
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLimitMiddleware(
-    rateLimits: MatrixRateLimitConfig? = null,
     crossinline block: suspend PipelineContext<Unit, ApplicationCall>.(ENDPOINT) -> Unit
 ) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
     // if we are rate limiting, wrap the resource with the rate limit configuration, else just use the configuration
-
-    rateLimits?.let {
-        it[ENDPOINT::class]?.name?.let { rateLimitName ->
-            // TODO maybe wrap in try-catch in case rate limit registration goes wrong?
-            rateLimit(rateLimitName) {
+    // TODO maybe wrap in try-catch in case rate limit registration goes wrong? (fallback to default rate limit)
+    try {
+        ENDPOINT::class.simpleName?.let {
+            rateLimit(RateLimitName(it)) {
                 matrixEndpointResource<ENDPOINT>(block)
             }
-
         }
+    } catch (e: IllegalStateException) {
+        // IllegalStateException most likely is a result of a rate limit configuration not existing for the endpoint.
+        // To prevent a startup crash, just move along without a rate limit configured for the endpoint
+        println("WARNING: error setting up rate limit configuration for class ${ENDPOINT::class.simpleName}. Rate limit configuration will be skipped. Exception was $e")
+        null
     }
 } ?: matrixEndpointResource<ENDPOINT>(block)
 

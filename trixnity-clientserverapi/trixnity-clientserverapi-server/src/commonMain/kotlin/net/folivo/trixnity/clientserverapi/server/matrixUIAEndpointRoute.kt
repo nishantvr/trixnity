@@ -11,7 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import net.folivo.trixnity.api.server.MatrixEndpointContext
-import net.folivo.trixnity.api.server.MatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixEndpointRateLimitMiddleware
 import net.folivo.trixnity.clientserverapi.model.uia.MatrixUIAEndpoint
 import net.folivo.trixnity.clientserverapi.model.uia.RequestWithUIA
@@ -19,53 +18,6 @@ import net.folivo.trixnity.clientserverapi.model.uia.RequestWithUIASerializer
 import net.folivo.trixnity.clientserverapi.model.uia.ResponseWithUIA
 import net.folivo.trixnity.clientserverapi.model.uia.ResponseWithUIA.*
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
-
-// TODO improve how these functions are set up!
-inline fun <reified ENDPOINT : MatrixUIAEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixUIAEndpoint(
-    json: Json,
-    mappings: EventContentSerializerMappings,
-    rateLimits: MatrixRateLimitConfig?,
-    crossinline handler: suspend MatrixEndpointContext<ENDPOINT, RequestWithUIA<REQUEST>, ResponseWithUIA<RESPONSE>>.() -> ResponseWithUIA<RESPONSE>,
-) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
-    val requestSerializer: KSerializer<REQUEST>? = endpoint.plainRequestSerializerBuilder(mappings, json)
-    val requestBody: RequestWithUIA<REQUEST> =
-        when {
-            requestSerializer != null -> json.decodeFromJsonElement(
-                RequestWithUIASerializer(requestSerializer),
-                call.receive()
-            )
-
-            else -> call.receive()
-        }
-    val responseBody: ResponseWithUIA<RESPONSE> = handler(MatrixEndpointContext(endpoint, requestBody, call))
-    val responseSerializer: KSerializer<RESPONSE>? = endpoint.plainResponseSerializerBuilder(mappings, json)
-    when (responseBody) {
-        is Success -> {
-            val responseValue = responseBody.value
-            when {
-                responseSerializer != null -> call.respond(
-                    HttpStatusCode.OK,
-                    json.encodeToJsonElement(responseSerializer, responseValue)
-                )
-
-                responseValue == null -> call.respond(HttpStatusCode.OK)
-                else -> call.respond(HttpStatusCode.OK, responseValue)
-            }
-        }
-
-        is Step ->
-            call.respond(HttpStatusCode.Unauthorized, json.encodeToJsonElement(responseBody.state))
-
-        is Error ->
-            call.respond(
-                HttpStatusCode.Unauthorized,
-                JsonObject(buildMap {
-                    putAll(json.encodeToJsonElement(responseBody.state).jsonObject)
-                    putAll(json.encodeToJsonElement(responseBody.errorResponse).jsonObject)
-                })
-            )
-    }
-}
 
 // TODO inject json and mappings with context receivers with kotlin >= 1.8.0
 inline fun <reified ENDPOINT : MatrixUIAEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixUIAEndpoint(
