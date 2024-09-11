@@ -1,18 +1,13 @@
 package net.folivo.trixnity.client.room.outbox
 
-import net.folivo.trixnity.core.model.events.MessageEventContent
-import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent
+import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent.FileBased.*
 
 // TODO test
 
-suspend fun fileRoomMessageEventContentMediaUploader(
-    content: MessageEventContent,
-    upload: suspend (cacheUri: String) -> String
-): RoomMessageEventContent {
-    require(content is RoomMessageEventContent.FileBased.File)
+val fileRoomMessageEventContentMediaUploader = UploadAndTransformMessageEventContent<File> { content, upload ->
     val encryptedContentUrl = content.file?.url
     val contentUrl = content.url
-    return if (encryptedContentUrl != null) {
+    if (encryptedContentUrl != null) {
         val thumbnailMxcUri = content.info?.thumbnailFile?.url?.let { upload(it) }
         val mxcUri = upload(encryptedContentUrl)
         content.copy(
@@ -33,14 +28,10 @@ suspend fun fileRoomMessageEventContentMediaUploader(
     } else content
 }
 
-suspend fun imageRoomMessageEventContentMediaUploader(
-    content: MessageEventContent,
-    upload: suspend (cacheUri: String) -> String
-): RoomMessageEventContent {
-    require(content is RoomMessageEventContent.FileBased.Image)
+val imageRoomMessageEventContentMediaUploader = UploadAndTransformMessageEventContent<Image> { content, upload ->
     val encryptedContentUrl = content.file?.url
     val contentUrl = content.url
-    return if (encryptedContentUrl != null) {
+    if (encryptedContentUrl != null) {
         val thumbnailMxcUri = content.info?.thumbnailFile?.url?.let { upload(it) }
         val mxcUri = upload(encryptedContentUrl)
         content.copy(
@@ -61,14 +52,10 @@ suspend fun imageRoomMessageEventContentMediaUploader(
     } else content
 }
 
-suspend fun videoRoomMessageEventContentMediaUploader(
-    content: MessageEventContent,
-    upload: suspend (cacheUri: String) -> String
-): RoomMessageEventContent {
-    require(content is RoomMessageEventContent.FileBased.Video)
+val videoRoomMessageEventContentMediaUploader = UploadAndTransformMessageEventContent<Video> { content, upload ->
     val encryptedContentUrl = content.file?.url
     val contentUrl = content.url
-    return if (encryptedContentUrl != null) {
+    if (encryptedContentUrl != null) {
         val thumbnailMxcUri = content.info?.thumbnailFile?.url?.let { upload(it) }
         val mxcUri = upload(encryptedContentUrl)
         content.copy(
@@ -89,14 +76,10 @@ suspend fun videoRoomMessageEventContentMediaUploader(
     } else content
 }
 
-suspend fun audioRoomMessageEventContentMediaUploader(
-    content: MessageEventContent,
-    upload: suspend (cacheUri: String) -> String
-): RoomMessageEventContent {
-    require(content is RoomMessageEventContent.FileBased.Audio)
+val audioRoomMessageEventContentMediaUploader = UploadAndTransformMessageEventContent<Audio> { content, upload ->
     val encryptedContentUrl = content.file?.url
     val contentUrl = content.url
-    return if (encryptedContentUrl != null) {
+    if (encryptedContentUrl != null) {
         val mxcUri = upload(encryptedContentUrl)
         content.copy(file = content.file?.copy(url = mxcUri))
     } else if (contentUrl != null) {

@@ -21,7 +21,7 @@ import net.folivo.trixnity.client.*
 import net.folivo.trixnity.client.mocks.MediaServiceMock
 import net.folivo.trixnity.client.mocks.RoomEventEncryptionServiceMock
 import net.folivo.trixnity.client.mocks.TransactionManagerMock
-import net.folivo.trixnity.client.room.outbox.defaultOutboxMessageMediaUploaderMappings
+import net.folivo.trixnity.client.room.outbox.DefaultOutboxMessageMediaUploaderMappings
 import net.folivo.trixnity.client.store.RoomOutboxMessage
 import net.folivo.trixnity.client.store.RoomOutboxMessageStore
 import net.folivo.trixnity.client.store.RoomStore
@@ -75,7 +75,7 @@ class OutboxMessageEventHandlerTest : ShouldSpec({
             listOf(roomEventDecryptionServiceMock),
             mediaServiceMock,
             roomOutboxMessageStore,
-            defaultOutboxMessageMediaUploaderMappings,
+            DefaultOutboxMessageMediaUploaderMappings,
             CurrentSyncState(currentSyncState),
             TransactionManagerMock(),
             Clock.System,

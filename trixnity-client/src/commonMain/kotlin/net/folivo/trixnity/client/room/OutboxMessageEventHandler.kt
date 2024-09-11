@@ -18,7 +18,7 @@ import net.folivo.trixnity.client.MatrixClientConfiguration
 import net.folivo.trixnity.client.flattenNotNull
 import net.folivo.trixnity.client.media.MediaService
 import net.folivo.trixnity.client.room.outbox.OutboxMessageMediaUploaderMappings
-import net.folivo.trixnity.client.room.outbox.findUploaderOrFallback
+import net.folivo.trixnity.client.room.outbox.uploadAndTransform
 import net.folivo.trixnity.client.store.RoomOutboxMessage
 import net.folivo.trixnity.client.store.RoomOutboxMessage.SendError
 import net.folivo.trixnity.client.store.RoomOutboxMessageStore
@@ -118,10 +118,8 @@ class OutboxMessageEventHandler(
     private suspend fun sendOutboxMessage(outboxMessage: RoomOutboxMessage<*>, roomId: RoomId) {
         log.trace { "send outbox message (transactionId=${outboxMessage.transactionId}, roomId=${outboxMessage.roomId})" }
         val originalContent = outboxMessage.content
-        val uploader =
-            outboxMessageMediaUploaderMappings.findUploaderOrFallback(originalContent)
         val uploadedContent = try {
-            uploader(originalContent) { cacheUri ->
+            outboxMessageMediaUploaderMappings.uploadAndTransform(originalContent) { cacheUri ->
                 mediaService.uploadMedia(
                     cacheUri,
                     outboxMessage.mediaUploadProgress,

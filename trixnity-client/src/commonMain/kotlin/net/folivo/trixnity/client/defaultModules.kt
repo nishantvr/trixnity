@@ -16,8 +16,8 @@ import net.folivo.trixnity.client.media.createMediaModule
 import net.folivo.trixnity.client.notification.NotificationService
 import net.folivo.trixnity.client.notification.createNotificationModule
 import net.folivo.trixnity.client.room.*
+import net.folivo.trixnity.client.room.outbox.DefaultOutboxMessageMediaUploaderMappings
 import net.folivo.trixnity.client.room.outbox.OutboxMessageMediaUploaderMappings
-import net.folivo.trixnity.client.room.outbox.defaultOutboxMessageMediaUploaderMappings
 import net.folivo.trixnity.client.store.RoomUser
 import net.folivo.trixnity.client.store.TimelineEvent
 import net.folivo.trixnity.client.store.TimelineEventSerializer
@@ -50,7 +50,7 @@ fun createDefaultEventContentSerializerMappingsModule() = module {
 }
 
 fun createDefaultOutboxMessageMediaUploaderMappingsModule() = module {
-    single<OutboxMessageMediaUploaderMappings> { defaultOutboxMessageMediaUploaderMappings }
+    single<OutboxMessageMediaUploaderMappings> { DefaultOutboxMessageMediaUploaderMappings }
 }
 
 fun createDefaultMatrixJsonModule() = module {

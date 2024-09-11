@@ -14,6 +14,8 @@ matrixClient.login(...){
 
 ## Custom events
 
+### Register event in EventContentSerializerMappings
+
 One goal on developing Trixnity was the ability to add custom events. This is achieved by a mapping event types to
 Serializers. In this example we added a new message event `net.folivo.dino`. As a developer you than can receive events
 of this Kotlin type like all other default events.
@@ -29,16 +31,33 @@ data class DinoEventContent(
     override val externalUrl: String? = null
 }
 
-val customMappings = createEventContentSerializerMappings {
-    messageOf<DinoEventContent>("net.folivo.dino")
-    // or if you have a custom serializer
-    // messageOf("net.folivo.dino", DingoEventContentSerializer)
-}
-
 // add the module to MatrixClient as shown above
 val customMappingsModule = module {
     single<EventContentSerializerMappings> {
-        DefaultEventContentSerializerMappings + customMappings
+        DefaultEventContentSerializerMappings +
+                createEventContentSerializerMappings {
+                    messageOf<DinoEventContent>("net.folivo.dino")
+                    // or if you have a custom serializer
+                    // messageOf("net.folivo.dino", DingoEventContentSerializer)
+                }
+    }
+}
+```
+
+### Register event in OutboxMessageMediaUploaderMappings
+
+If if are using the outbox with your custom event and it does contain media uris (mxc), you should extend
+`OutboxMessageMediaUploaderMappings`. It is needed to replace all internal cache uris with the actual media uri (mxc)
+after upload and before sending the event to the server.
+
+```kotlin
+// add the module to MatrixClient as shown above
+val customMappingsModule = module {
+    single<OutboxMessageMediaUploaderMappings> {
+        DefaultOutboxMessageMediaUploaderMappings +
+                createOutboxMessageMediaUploaderMappings {
+                    of(dinoEventContentMediaUploader)
+                }
     }
 }
 ```
