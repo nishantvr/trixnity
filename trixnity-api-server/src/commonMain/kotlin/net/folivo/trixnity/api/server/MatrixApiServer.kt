@@ -33,10 +33,6 @@ fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitCo
                 configure()
             }
 
-            // TODO should a no name rate limiter exist?
-            // register {
-            //     rateLimiter(10, 60.minutes)
-            // }
         }
     }
     install(StatusPages) {

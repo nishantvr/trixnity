@@ -6,18 +6,26 @@ import kotlin.reflect.KClass
 
 class MatrixRateLimitConfig {
     val matrixRateLimitConfigs: MutableMap<KClass<out MatrixEndpoint<*, *>>, RateLimitAndName> = mutableMapOf()
-    // TODO do we just make the rate limit config based on the class name?
-    // Maybe we allow for consumers to configure what rate limits are used for what?
+
     inline fun <reified C: MatrixEndpoint<*, *>> of(noinline config: RateLimitConfig.() -> Unit) = of(C::class, config)
     // non-reified variant for better java compatibility
     fun <C : MatrixEndpoint<*, *>> of(matrixEndpointClass : KClass<C>, config: RateLimitConfig.() -> Unit) {
         // prefer simpleName for better readability in logs, but fall back to just a base toString() if we need (should rarely if ever happen)
-        matrixRateLimitConfigs[matrixEndpointClass] = RateLimitAndName(RateLimitName(matrixEndpointClass.simpleName ?: matrixEndpointClass.toString()), config)
+        matrixRateLimitConfigs[matrixEndpointClass] = RateLimitAndName(getRateLimitName(matrixEndpointClass), config)
     }
 
-    // TODO still needed?
     inline fun <reified C: MatrixEndpoint<*, *>> config() = config(C::class)
     fun <C: MatrixEndpoint<*,*>> config(matrixEndpointClass: KClass<C>) = matrixRateLimitConfigs[matrixEndpointClass]
+
+    // could be a vararg, but a set feels better because we don't want duplicates in the list
+    fun <C : MatrixEndpoint<*, *>> of(config: RateLimitConfig.() -> Unit, classes: Set<KClass<C>>) {
+        classes.forEach { of(it, config) }
+    }
+
+    companion object {
+        inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = Companion.getRateLimitName(C::class)
+        fun <C: MatrixEndpoint<*,*>> getRateLimitName(matrixEndpointClass:  KClass<C>) = RateLimitName(matrixEndpointClass.simpleName ?: matrixEndpointClass.toString())
+    }
 }
 
 data class RateLimitAndName(val name: RateLimitName, val configure: RateLimitConfig.() -> Unit)

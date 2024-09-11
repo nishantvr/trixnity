@@ -92,18 +92,8 @@ inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLim
     crossinline block: suspend PipelineContext<Unit, ApplicationCall>.(ENDPOINT) -> Unit
 ) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
     // if we are rate limiting, wrap the resource with the rate limit configuration, else just use the configuration
-    // TODO maybe wrap in try-catch in case rate limit registration goes wrong? (fallback to default rate limit)
-    try {
-        ENDPOINT::class.simpleName?.let {
-            rateLimit(RateLimitName(it)) {
-                matrixEndpointResource<ENDPOINT>(block)
-            }
-        }
-    } catch (e: IllegalStateException) {
-        // IllegalStateException most likely is a result of a rate limit configuration not existing for the endpoint.
-        // To prevent a startup crash, just move along without a rate limit configured for the endpoint
-        println("WARNING: error setting up rate limit configuration for class ${ENDPOINT::class.simpleName}. Rate limit configuration will be skipped. Exception was $e")
-        null
+    rateLimit(MatrixRateLimitConfig.getRateLimitName<ENDPOINT>()) {
+        matrixEndpointResource<ENDPOINT>(block)
     }
 } ?: matrixEndpointResource<ENDPOINT>(block)
 
