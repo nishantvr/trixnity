@@ -7,17 +7,12 @@ import net.folivo.trixnity.clientserverapi.model.authentication.Register
 import kotlin.time.Duration.Companion.minutes
 
 // TODO can we make these inline?
-val registrationRateLimitConfig: RateLimitConfig.() -> Unit = {
-    register(RateLimitName("registration")) {
-        // TODO these should probably be per-user
+val registrationRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
         rateLimiter(limit = 10, refillPeriod = 1.minutes)
-    }
 }
 
-val usernameRateLimitConfig: RateLimitConfig.() -> Unit = {
-    register(RateLimitName("username")) {
-        rateLimiter(limit = 2, refillPeriod = 1.minutes)
-    }
+val usernameRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
+    rateLimiter(limit = 2, refillPeriod = 1.minutes)
 }
 
 
