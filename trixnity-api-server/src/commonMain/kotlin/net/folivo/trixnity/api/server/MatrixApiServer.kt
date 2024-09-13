@@ -28,13 +28,11 @@ fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitCo
     install(Resources)
     rateLimits?.let {
         install(RateLimit) {
-            it.matrixRateLimitConfigs.forEach { (_, config) ->
-                val configure = config.configure
-                register(config.name) {
+            it.configs.forEach { (name, configure) ->
+                register(name) {
                     configure()
                 }
             }
-
         }
     }
     install(StatusPages) {
