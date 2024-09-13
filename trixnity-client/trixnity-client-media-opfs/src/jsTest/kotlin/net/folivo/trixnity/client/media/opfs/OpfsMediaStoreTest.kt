@@ -105,7 +105,7 @@ class OpfsMediaStoreTest {
         basePath.getFileHandle("K5pAaUF5iDoN1BsrFr4kJ0bP8ayM_Q_ftEtyeb_FY2I=").createWritable().apply {
             write("hi".encodeToByteArray().asInt8Array())
         }
-        cut.changeMediaUrl("url1", "url2")
+        cut.changeMediaId("url1", "url2")
         Uint8Array(
             basePath.getFileHandle("hnKdljIEgbx_eKM0uMgfIWYx_slrDvGQQFN8QUQ4QGg=").getFile().arrayBuffer()
         ).toByteArray().decodeToString() shouldBe "hi"

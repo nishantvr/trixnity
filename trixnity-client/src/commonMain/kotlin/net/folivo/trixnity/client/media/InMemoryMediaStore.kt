@@ -8,22 +8,22 @@ import net.folivo.trixnity.utils.toByteArrayFlow
 
 class InMemoryMediaStore : MediaStore {
     val media = MutableStateFlow<Map<String, ByteArray>>(mapOf())
-    override suspend fun addMedia(url: String, content: ByteArrayFlow) {
-        media.update { it + (url to content.toByteArray()) }
+    override suspend fun addMedia(id: String, content: ByteArrayFlow) {
+        media.update { it + (id to content.toByteArray()) }
     }
 
-    override suspend fun getMedia(url: String): ByteArrayFlow? =
-        media.value[url]?.toByteArrayFlow()
+    override suspend fun getMedia(id: String): ByteArrayFlow? =
+        media.value[id]?.toByteArrayFlow()
 
-    override suspend fun deleteMedia(url: String) {
-        media.update { it - url }
+    override suspend fun deleteMedia(id: String) {
+        media.update { it - id }
     }
 
-    override suspend fun changeMediaUrl(oldUrl: String, newUrl: String) {
+    override suspend fun changeMediaId(oldId: String, newId: String) {
         media.update {
-            val value = it[oldUrl]
+            val value = it[oldId]
             if (value != null)
-                it + (newUrl to value) - oldUrl
+                it + (newId to value) - oldId
             else it
         }
     }

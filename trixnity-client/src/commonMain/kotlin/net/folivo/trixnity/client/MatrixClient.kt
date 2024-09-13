@@ -5,6 +5,7 @@ import io.ktor.http.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
+import kotlinx.coroutines.sync.withLock
 import net.folivo.trixnity.client.MatrixClient.*
 import net.folivo.trixnity.client.MatrixClient.LoginState.*
 import net.folivo.trixnity.client.media.MediaStore
@@ -368,7 +369,8 @@ suspend fun MatrixClient.Companion.loginWith(
         rootStore = rootStore,
         accountStore = accountStore,
         mediaStore = di.get(),
-        mediaCacheMappingStore = di.get(),
+        mediaMetaDataStore = di.get(),
+        syncMutex = di.get(),
         eventHandlers = di.getAll(),
         config = config,
         coroutineScope = coroutineScope,
@@ -473,7 +475,8 @@ suspend fun MatrixClient.Companion.fromStore(
                 rootStore = rootStore,
                 accountStore = accountStore,
                 mediaStore = di.get(),
-                mediaCacheMappingStore = di.get(),
+                mediaMetaDataStore = di.get(),
+                syncMutex = di.get(),
                 eventHandlers = di.getAll(),
                 config = config,
                 coroutineScope = coroutineScope,
@@ -508,7 +511,8 @@ class MatrixClientImpl internal constructor(
     private val rootStore: RootStore,
     private val accountStore: AccountStore,
     private val mediaStore: MediaStore,
-    private val mediaCacheMappingStore: MediaCacheMappingStore,
+    private val mediaMetaDataStore: MediaMetaDataStore,
+    private val syncMutex: SyncMutex,
     private val eventHandlers: List<EventHandler>,
     private val config: MatrixClientConfiguration,
     private val coroutineScope: CoroutineScope,
@@ -630,7 +634,7 @@ class MatrixClientImpl internal constructor(
 
     override suspend fun clearMediaCache(): Result<Unit> = kotlin.runCatching {
         stopSync(true)
-        mediaCacheMappingStore.clearCache()
+        mediaMetaDataStore.clearCache()
         mediaStore.clearCache()
         startSync()
     }
@@ -643,6 +647,7 @@ class MatrixClientImpl internal constructor(
             setPresence = presence,
             getBatchToken = { accountStore.getAccount()?.syncBatchToken },
             setBatchToken = { accountStore.updateAccount { account -> account.copy(syncBatchToken = it) } },
+            withTransaction = { syncMutex.withLock { it() } },
             scope = coroutineScope,
         )
     }
@@ -657,11 +662,12 @@ class MatrixClientImpl internal constructor(
     ): Result<T> {
         started.first { it }
         return api.sync.startOnce(
+            timeout = timeout,
             filter = checkNotNull(accountStore.getAccount()?.backgroundFilterId),
             setPresence = presence,
             getBatchToken = { accountStore.getAccount()?.syncBatchToken },
             setBatchToken = { accountStore.updateAccount { account -> account.copy(syncBatchToken = it) } },
-            timeout = timeout,
+            withTransaction = { syncMutex.withLock { it() } },
             runOnce = runOnce
         )
     }

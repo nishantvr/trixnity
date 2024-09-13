@@ -41,3 +41,24 @@ actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
         hash
     )
 }
+
+actual suspend fun ByteArray.sha256(): ByteArray {
+    val md = EVP_MD_fetch(null, "SHA256", null)
+    val context = checkError(EVP_MD_CTX_new())
+    try {
+        val digestSize = EVP_MD_get_size(md)
+        val digest = ByteArray(digestSize)
+
+        checkError(EVP_DigestInit(context, md))
+        asUByteArray().usePinned { pinnedInput ->
+            checkError(EVP_DigestUpdate(context, pinnedInput.addressOf(0), size.convert()))
+        }
+        digest.asUByteArray().usePinned { pinnedDigest ->
+            checkError(EVP_DigestFinal(context, pinnedDigest.addressOf(0), null))
+        }
+        return digest
+    } finally {
+        EVP_MD_CTX_free(context)
+        EVP_MD_free(md)
+    }
+}

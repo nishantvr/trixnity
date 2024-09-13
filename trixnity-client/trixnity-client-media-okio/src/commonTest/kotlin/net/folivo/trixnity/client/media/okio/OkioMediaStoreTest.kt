@@ -106,7 +106,7 @@ class OkioMediaStoreTest {
         fileSystem.write(basePath.resolve("K5pAaUF5iDoN1BsrFr4kJ0bP8ayM_Q_ftEtyeb_FY2I=")) {
             writeUtf8("hi")
         }
-        cut.changeMediaUrl("url1", "url2")
+        cut.changeMediaId("url1", "url2")
         fileSystem.read(basePath.resolve("hnKdljIEgbx_eKM0uMgfIWYx_slrDvGQQFN8QUQ4QGg=")) { readUtf8() } shouldBe "hi"
     }
 }

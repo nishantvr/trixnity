@@ -21,3 +21,9 @@ actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
         hash
     )
 }
+
+actual suspend fun ByteArray.sha256(): ByteArray {
+    val digest: MessageDigest = MessageDigest.getInstance("SHA-256")
+    digest.update(this)
+    return digest.digest()
+}

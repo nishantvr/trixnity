@@ -8,12 +8,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 import net.folivo.trixnity.client.store.MediaCacheMapping
-import net.folivo.trixnity.client.store.MediaCacheMappingStore
+import net.folivo.trixnity.client.store.MediaMetaData
+import net.folivo.trixnity.client.store.MediaMetaDataStore
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import net.folivo.trixnity.clientserverapi.model.media.FileTransferProgress
 import net.folivo.trixnity.clientserverapi.model.media.Media
 import net.folivo.trixnity.clientserverapi.model.media.ThumbnailResizingMethod
 import net.folivo.trixnity.clientserverapi.model.media.ThumbnailResizingMethod.CROP
+import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.m.room.EncryptedFile
 import net.folivo.trixnity.core.model.events.m.room.ThumbnailInfo
 import net.folivo.trixnity.crypto.core.SecureRandom
@@ -21,6 +23,7 @@ import net.folivo.trixnity.crypto.core.decryptAes256Ctr
 import net.folivo.trixnity.crypto.core.encryptAes256Ctr
 import net.folivo.trixnity.crypto.core.sha256
 import net.folivo.trixnity.utils.*
+import okio.ByteString.Companion.toByteString
 
 private val log = KotlinLogging.logger {}
 
@@ -62,17 +65,33 @@ interface MediaService {
         progress: MutableStateFlow<FileTransferProgress?>? = null,
         keepMediaInCache: Boolean = true
     ): Result<String>
+
+    suspend fun deleteMedia(roomId: RoomId)
+    suspend fun deleteMedia(uri: String)
 }
 
 class MediaServiceImpl(
     private val api: MatrixClientServerApiClient,
     private val mediaStore: MediaStore,
-    private val mediaCacheMappingStore: MediaCacheMappingStore,
+    private val mediaMetaDataStore: MediaMetaDataStore,
 ) : MediaService {
     companion object {
         const val UPLOAD_MEDIA_CACHE_URI_PREFIX = "upload://"
         const val UPLOAD_MEDIA_MXC_URI_PREFIX = "mxc://"
-        const val maxFileSizeForThumbnail = 1024 * 50_000 // = 50MB
+        const val maxFileSizeForThumbnail = 1024 * 10_000 // = 10MB
+    }
+
+    private fun uriToId(
+        mxcUri: String,
+        width: Long? = null,
+        height: Long? = null,
+        method: ThumbnailResizingMethod? = null,
+    ): String {
+        val finalUri = if (width != null && height != null && method != null) {
+            "$mxcUri/${width}x$height/${api.json.encodeToJsonElement(method).jsonPrimitive.content}"
+        } else mxcUri
+
+        return finalUri.encodeToByteArray().toByteString().sha256().base64Url().substringBefore("=")
     }
 
     private suspend fun <T : ByteArrayFlow> Media.saveMedia(
@@ -93,7 +112,7 @@ class MediaServiceImpl(
     ): Result<ByteArrayFlow> = kotlin.runCatching {
         when {
             uri.startsWith(UPLOAD_MEDIA_MXC_URI_PREFIX) -> {
-                val existingMedia = mediaStore.getMedia(uri)
+                val existingMedia = mediaStore.getMedia(uriToId(uri))
                 if (existingMedia == null) {
                     log.debug { "download media: $uri" }
                     if (sha256Hash == null) {
@@ -107,23 +126,23 @@ class MediaServiceImpl(
                                 sha256ByteFlow.onCompletion {
                                     val expectedHash = sha256ByteFlow.hash.value
                                     if (expectedHash != sha256Hash) {
-                                        mediaStore.deleteMedia(uri)
+                                        mediaStore.deleteMedia(uriToId(uri))
                                         throw MediaValidationException(expectedHash, sha256Hash)
                                     }
                                 }
                             }
                         }.getOrThrow()
                     }
-                    requireNotNull(mediaStore.getMedia(uri)) { "media should not be null, because it has just been saved" }
-                        .onCompletion { if (!saveToCache) mediaStore.deleteMedia(uri) }
+                    requireNotNull(mediaStore.getMedia(uriToId(uri))) { "media should not be null, because it has just been saved" }
+                        .onCompletion { if (!saveToCache) mediaStore.deleteMedia(uriToId(uri)) }
                 } else {
                     log.debug { "found media in store: $uri" }
                     existingMedia
                 }
             }
 
-            uri.startsWith(UPLOAD_MEDIA_CACHE_URI_PREFIX) -> mediaStore.getMedia(uri)
-                ?: mediaCacheMappingStore.getMediaCacheMapping(uri)?.mxcUri
+            uri.startsWith(UPLOAD_MEDIA_CACHE_URI_PREFIX) -> mediaStore.getMedia(uriToId(uri))
+                ?: mediaMetaDataStore.getMediaCacheMapping(uri)?.mediaId
                     ?.let { getMedia(it, saveToCache, sha256Hash, progress).getOrThrow() }
                 ?: throw IllegalArgumentException("cache uri $uri does not exists")
 
@@ -162,24 +181,35 @@ class MediaServiceImpl(
         progress: MutableStateFlow<FileTransferProgress?>?,
         saveToCache: Boolean
     ): Result<ByteArrayFlow> = kotlin.runCatching {
-        val thumbnailUrl = "$uri/${width}x$height/${api.json.encodeToJsonElement(method).jsonPrimitive.content}"
-        val existingMedia = mediaStore.getMedia(thumbnailUrl)
+        val mediaId = uriToId(uri, width, height, method)
+        val existingMedia = mediaStore.getMedia(mediaId)
         if (existingMedia == null) {
+            // FIXME test
+            mediaMetaDataStore.saveMediaMetaData(
+                MediaMetaData(
+                    mxcUri = uri,
+                    roomId = null,
+                    userId = null,
+                    eventId = null,
+                    thumbnailData = MediaMetaData.ThumbnailData(width, height, method)
+                )
+            )
             api.media.downloadThumbnail(uri, width, height, method, progress = progress) {
-                it.saveMedia(thumbnailUrl) { this }
+                it.saveMedia(mediaId) { this }
             }.getOrThrow()
-            requireNotNull(mediaStore.getMedia(thumbnailUrl)) { "media should not be null, because it has just been saved" }
-                .onCompletion { if (!saveToCache) mediaStore.deleteMedia(thumbnailUrl) }
+            requireNotNull(mediaStore.getMedia(mediaId)) { "media should not be null, because it has just been saved" }
+                .onCompletion { if (!saveToCache) mediaStore.deleteMedia(mediaId) }
         } else existingMedia
     }
 
     override suspend fun prepareUploadMedia(content: ByteArrayFlow, contentType: ContentType?): String {
         return "$UPLOAD_MEDIA_CACHE_URI_PREFIX${SecureRandom.nextString(22)}".also { cacheUri ->
             var fileSize = 0
-            mediaStore.addMedia(cacheUri, content.onEach { fileSize += it.size })
-            mediaCacheMappingStore.saveMediaCacheMapping(
-                cacheUri,
-                MediaCacheMapping(cacheUri, size = fileSize, contentType = contentType.toString())
+            val mediaId = uriToId(cacheUri)
+            mediaStore.addMedia(mediaId, content.onEach { fileSize += it.size })
+            mediaMetaDataStore.saveMediaCacheMapping(
+                mediaId,
+                MediaCacheMapping(mediaId, size = fileSize, contentType = contentType.toString())
             )
         }
     }
@@ -254,12 +284,13 @@ class MediaServiceImpl(
     ): Result<String> {
         if (!cacheUri.startsWith(UPLOAD_MEDIA_CACHE_URI_PREFIX)) throw IllegalArgumentException("$cacheUri is no cacheUri")
 
-        val uploadMediaCache = requireNotNull(mediaCacheMappingStore.getMediaCacheMapping(cacheUri))
-        val cachedMxcUri = uploadMediaCache.mxcUri
+        val cacheMediaId = uriToId(cacheUri)
+        val uploadMediaCache = requireNotNull(mediaMetaDataStore.getMediaCacheMapping(cacheMediaId))
+        val cachedMxcUri = uploadMediaCache.mediaId
 
         return if (cachedMxcUri == null) {
             val content =
-                mediaStore.getMedia(cacheUri)
+                mediaStore.getMedia(cacheMediaId)
                     ?: throw IllegalArgumentException("content for cacheUri $cacheUri not found")
             api.media.upload(
                 Media(
@@ -273,14 +304,58 @@ class MediaServiceImpl(
             ).map { response ->
                 response.contentUri.also { mxcUri ->
                     if (keepMediaInCache) {
-                        mediaStore.changeMediaUrl(cacheUri, mxcUri)
-                        mediaCacheMappingStore.updateMediaCacheMapping(cacheUri) { it?.copy(mxcUri = mxcUri) }
+                        val mediaId = uriToId(mxcUri)
+                        mediaStore.changeMediaId(cacheMediaId, mediaId)
+                        mediaMetaDataStore.updateMediaCacheMapping(cacheMediaId) { it?.copy(mediaId = mediaId) }
                     } else {
-                        mediaStore.deleteMedia(cacheUri)
-                        mediaCacheMappingStore.deleteMediaCacheMapping(cacheUri)
+                        mediaStore.deleteMedia(cacheMediaId)
+                        mediaMetaDataStore.deleteMediaCacheMapping(cacheMediaId)
                     }
                 }
             }
         } else Result.success(cachedMxcUri)
+    }
+
+    // FIXME test
+    override suspend fun deleteMedia(roomId: RoomId) {
+        mediaMetaDataStore.getMediaMetaData(roomId).map {
+            // this is not really efficient, but as long as we have no issues it is just simpler to keep it that way
+            val mediaMetaData = mediaMetaDataStore.getMediaMetaData(it.mxcUri)
+            val otherUsage = mediaMetaData.any { other -> other != it && other.thumbnailData != null }
+            if (otherUsage) emptyList()
+            else mediaMetaData
+        }.flatten().forEach {
+            mediaStore.deleteMedia(
+                uriToId(
+                    mxcUri = it.mxcUri,
+                    width = it.thumbnailData?.width,
+                    height = it.thumbnailData?.height,
+                    method = it.thumbnailData?.method
+                )
+            )
+            mediaMetaDataStore.deleteMediaMetaData(it)
+        }
+    }
+
+    // FIXME test
+    override suspend fun deleteMedia(uri: String) {
+        val mediaMetaData = mediaMetaDataStore.getMediaMetaData(uri)
+        val otherUsage = mediaMetaData.any { other -> other.thumbnailData != null }
+        if (otherUsage) {
+            log.info { "don't delete media as it is still in use in other rooms" }
+        } else {
+            log.debug { "delete media of uri $uri" }
+            mediaMetaData.forEach {
+                mediaStore.deleteMedia(
+                    uriToId(
+                        mxcUri = it.mxcUri,
+                        width = it.thumbnailData?.width,
+                        height = it.thumbnailData?.height,
+                        method = it.thumbnailData?.method
+                    )
+                )
+            }
+            mediaMetaDataStore.deleteMediaMetaData(uri)
+        }
     }
 }

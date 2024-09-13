@@ -1,6 +1,9 @@
 package net.folivo.trixnity.client.room
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
+import net.folivo.trixnity.client.SyncMutex
+import net.folivo.trixnity.client.media.MediaService
 import net.folivo.trixnity.client.store.*
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.m.room.Membership
@@ -15,15 +18,17 @@ class ForgetRoomServiceImpl(
     private val roomStateStore: RoomStateStore,
     private val roomAccountDataStore: RoomAccountDataStore,
     private val roomTimelineStore: RoomTimelineStore,
+    private val mediaService: MediaService,
+    private val syncMutex: SyncMutex,
 ) : ForgetRoomService {
-    override suspend fun invoke(roomId: RoomId) {
+    override suspend fun invoke(roomId: RoomId) = syncMutex.withLock {
         if (roomStore.get(roomId).first()?.membership == Membership.LEAVE) {
             roomStore.delete(roomId)
             roomTimelineStore.deleteByRoomId(roomId)
             roomStateStore.deleteByRoomId(roomId)
             roomAccountDataStore.deleteByRoomId(roomId)
             roomUserStore.deleteByRoomId(roomId)
+            mediaService.deleteMedia(roomId)
         }
     }
-
 }

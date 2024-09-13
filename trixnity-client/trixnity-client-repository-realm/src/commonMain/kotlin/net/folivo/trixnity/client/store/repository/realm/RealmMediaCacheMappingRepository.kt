@@ -21,8 +21,8 @@ internal class RealmMediaCacheMappingRepository : MediaCacheMappingRepository {
     override suspend fun get(key: String): MediaCacheMapping? = withRealmRead {
         findByKey(key).find()?.copyFromRealm()?.let {
             MediaCacheMapping(
-                cacheUri = it.cacheUri,
-                mxcUri = it.mxcUri,
+                cacheMediaId = it.cacheUri,
+                mediaId = it.mxcUri,
                 size = it.size,
                 contentType = it.contentType
             )
@@ -33,7 +33,7 @@ internal class RealmMediaCacheMappingRepository : MediaCacheMappingRepository {
         copyToRealm(
             RealmMediaCacheMapping().apply {
                 cacheUri = key
-                mxcUri = value.mxcUri
+                mxcUri = value.mediaId
                 size = value.size
                 contentType = value.contentType
             },

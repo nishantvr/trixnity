@@ -117,7 +117,7 @@ class IndexedDBMediaStoreTest {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
             store.put("hi".encodeToByteArray().toUint8Array(), Key(file1))
         }
-        cut.changeMediaUrl(file1, file2)
+        cut.changeMediaId(file1, file2)
         database.transaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
             store.getAll().size shouldBe 1

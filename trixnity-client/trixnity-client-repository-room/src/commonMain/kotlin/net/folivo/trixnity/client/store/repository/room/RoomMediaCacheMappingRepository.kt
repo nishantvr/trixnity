@@ -1,11 +1,6 @@
 package net.folivo.trixnity.client.store.repository.room
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.PrimaryKey
-import androidx.room.Query
+import androidx.room.*
 import net.folivo.trixnity.client.store.MediaCacheMapping
 import net.folivo.trixnity.client.store.repository.MediaCacheMappingRepository
 
@@ -40,8 +35,8 @@ internal class RoomMediaCacheMappingRepository(
     override suspend fun get(key: String): MediaCacheMapping? =
         dao.get(key)?.let { entity ->
             MediaCacheMapping(
-                cacheUri = entity.cacheUri,
-                mxcUri = entity.mxcUri,
+                cacheMediaId = entity.cacheUri,
+                mediaId = entity.mxcUri,
                 size = entity.size,
                 contentType = entity.contentType,
             )
@@ -50,8 +45,8 @@ internal class RoomMediaCacheMappingRepository(
     override suspend fun save(key: String, value: MediaCacheMapping) {
         dao.insert(
             RoomMediaCacheMapping(
-                cacheUri = value.cacheUri,
-                mxcUri = value.mxcUri,
+                cacheUri = value.cacheMediaId,
+                mxcUri = value.mediaId,
                 size = value.size,
                 contentType = value.contentType,
             )

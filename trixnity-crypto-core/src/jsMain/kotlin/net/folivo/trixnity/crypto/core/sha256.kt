@@ -10,6 +10,7 @@ import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import okio.Buffer
 import okio.HashingSink
 import okio.blackholeSink
+import web.crypto.crypto
 
 actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
     return if (PlatformUtils.IS_BROWSER) {
@@ -44,5 +45,16 @@ actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
             },
             hash,
         )
+    }
+}
+
+actual suspend fun ByteArray.sha256(): ByteArray {
+    return if (PlatformUtils.IS_BROWSER) {
+        val crypto = crypto.subtle
+        Uint8Array(crypto.digest("SHA-256", toUint8Array())).toByteArray()
+    } else {
+        val digest = createHash("sha256")
+        digest.update(toUint8Array())
+        Uint8Array(digest.digest()).toByteArray()
     }
 }

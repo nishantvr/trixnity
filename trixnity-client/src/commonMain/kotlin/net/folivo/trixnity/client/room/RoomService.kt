@@ -148,6 +148,9 @@ interface RoomService {
         builder: suspend MessageBuilder.() -> Unit
     ): String
 
+    suspend fun cancelSendMessage(transactionId: String)
+
+    @Deprecated("replaced by cancelSendMessage", replaceWith = ReplaceWith("cancelSendMessage(transactionId)"))
     suspend fun abortSendMessage(transactionId: String)
 
     suspend fun retrySendMessage(transactionId: String)
@@ -613,7 +616,10 @@ class RoomServiceImpl(
         return transactionId
     }
 
-    override suspend fun abortSendMessage(transactionId: String) {
+    @Deprecated("replaced by cancelSendMessage", replaceWith = ReplaceWith("cancelSendMessage(transactionId)"))
+    override suspend fun abortSendMessage(transactionId: String) = cancelSendMessage(transactionId)
+
+    override suspend fun cancelSendMessage(transactionId: String) {
         roomOutboxMessageStore.update(transactionId) { null }
         log.debug { "removed message with id $transactionId" }
     }

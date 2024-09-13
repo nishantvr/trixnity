@@ -7,7 +7,6 @@ import net.folivo.trixnity.utils.ByteArrayFlow
 import net.folivo.trixnity.utils.KeyedMutex
 import net.folivo.trixnity.utils.byteArrayFlowFromReadableStream
 import net.folivo.trixnity.utils.writeTo
-import okio.ByteString.Companion.toByteString
 import web.fs.FileSystemDirectoryHandle
 import web.streams.WritableStream
 
@@ -23,45 +22,44 @@ class OpfsMediaStore(private val basePath: FileSystemDirectoryHandle) : MediaSto
         }
     }
 
-    private fun fileSystemSafe(url: String) = url.encodeToByteArray().toByteString().sha256().base64Url()
     private suspend fun FileSystemDirectoryHandle.resolveUrl(url: String, create: Boolean = false) =
-        getFileHandle(fileSystemSafe(url), jso { this.create = create })
+        getFileHandle(url, jso { this.create = create })
 
-    override suspend fun addMedia(url: String, content: ByteArrayFlow) = basePathLock.withLock(url) {
+    override suspend fun addMedia(id: String, content: ByteArrayFlow) = basePathLock.withLock(id) {
         @Suppress("UNCHECKED_CAST")
-        val writableFileStream = basePath.resolveUrl(url, true).createWritable() as WritableStream<Uint8Array>
+        val writableFileStream = basePath.resolveUrl(id, true).createWritable() as WritableStream<Uint8Array>
         try {
             content.writeTo(writableFileStream)
         } catch (throwable: Throwable) {
-            basePath.removeEntry(fileSystemSafe(url))
+            basePath.removeEntry(id)
             throw throwable
         }
     }
 
-    override suspend fun getMedia(url: String): ByteArrayFlow? = basePathLock.withLock(url) {
+    override suspend fun getMedia(id: String): ByteArrayFlow? = basePathLock.withLock(id) {
         val fileHandle = try {
-            basePath.resolveUrl(url).getFile()
+            basePath.resolveUrl(id).getFile()
         } catch (throwable: Throwable) {
             return@withLock null
         }
         byteArrayFlowFromReadableStream { fileHandle.stream() }
     }
 
-    override suspend fun deleteMedia(url: String) = basePathLock.withLock(url) {
-        basePath.removeEntry(fileSystemSafe(url))
+    override suspend fun deleteMedia(id: String) = basePathLock.withLock(id) {
+        basePath.removeEntry(id)
     }
 
-    override suspend fun changeMediaUrl(oldUrl: String, newUrl: String) = basePathLock.withLock(oldUrl) {
-        val source = basePath.resolveUrl(oldUrl).getFile()
-        basePathLock.withLock(newUrl) {
-            val writableFileStream = basePath.resolveUrl(newUrl, true).createWritable()
+    override suspend fun changeMediaId(oldId: String, newId: String) = basePathLock.withLock(oldId) {
+        val source = basePath.resolveUrl(oldId).getFile()
+        basePathLock.withLock(newId) {
+            val writableFileStream = basePath.resolveUrl(newId, true).createWritable()
             try {
                 writableFileStream.write(source)
             } catch (throwable: Throwable) {
-                basePath.removeEntry(fileSystemSafe(newUrl))
+                basePath.removeEntry(newId)
                 throw throwable
             }
         }
-        basePath.removeEntry(fileSystemSafe(oldUrl))
+        basePath.removeEntry(oldId)
     }
 }

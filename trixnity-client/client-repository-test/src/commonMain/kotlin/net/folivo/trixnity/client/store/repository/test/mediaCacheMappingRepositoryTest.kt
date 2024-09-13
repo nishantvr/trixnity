@@ -22,7 +22,7 @@ fun ShouldSpec.mediaCacheMappingRepositoryTest(diReceiver: () -> Koin) {
         val key2 = "uri2"
         val mediaCacheMapping1 = MediaCacheMapping(key1, "mxcUri1", 2, ContentType.Text.Plain.toString())
         val mediaCacheMapping2 = MediaCacheMapping(key2, null, 3, ContentType.Image.PNG.toString())
-        val uploadMedia2Copy = mediaCacheMapping2.copy(mxcUri = "mxcUri2")
+        val uploadMedia2Copy = mediaCacheMapping2.copy(mediaId = "mxcUri2")
 
         rtm.writeTransaction {
             cut.save(key1, mediaCacheMapping1)

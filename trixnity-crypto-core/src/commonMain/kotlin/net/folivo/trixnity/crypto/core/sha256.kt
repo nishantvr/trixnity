@@ -9,3 +9,5 @@ class Sha256ByteFlow(
 ) : ByteArrayFlow by content
 
 expect fun ByteArrayFlow.sha256(): Sha256ByteFlow
+
+expect suspend fun ByteArray.sha256(): ByteArray

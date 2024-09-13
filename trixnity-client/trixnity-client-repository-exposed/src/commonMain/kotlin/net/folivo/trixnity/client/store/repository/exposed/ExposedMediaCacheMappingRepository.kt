@@ -28,7 +28,7 @@ internal class ExposedMediaCacheMappingRepository : MediaCacheMappingRepository 
     override suspend fun save(key: String, value: MediaCacheMapping): Unit = withExposedWrite {
         ExposedMediaCacheMapping.upsert {
             it[cacheUri] = key
-            it[mxcUri] = value.mxcUri
+            it[mxcUri] = value.mediaId
             it[size] = value.size
             it[contentType] = value.contentType.toString()
         }

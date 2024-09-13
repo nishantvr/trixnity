@@ -5,17 +5,21 @@ import kotlinx.coroutines.flow.first
 import net.folivo.trixnity.client.MatrixClientConfiguration
 import net.folivo.trixnity.client.store.cache.MinimalRepositoryObservableCache
 import net.folivo.trixnity.client.store.repository.MediaCacheMappingRepository
+import net.folivo.trixnity.client.store.repository.MediaMetaDataRepository
 import net.folivo.trixnity.client.store.repository.RepositoryTransactionManager
+import net.folivo.trixnity.core.model.RoomId
 
-class MediaCacheMappingStore(
+class MediaMetaDataStore(
     mediaCacheMappingRepository: MediaCacheMappingRepository,
-    tm: RepositoryTransactionManager,
+    private val mediaMetaDataRepository: MediaMetaDataRepository,
+    private val tm: RepositoryTransactionManager,
     config: MatrixClientConfiguration,
     storeScope: CoroutineScope
 ) : Store {
     override suspend fun clearCache() = deleteAll()
     override suspend fun deleteAll() {
         uploadMediaCache.deleteAll()
+        tm.writeTransaction { mediaMetaDataRepository.deleteAll() }
     }
 
     private val uploadMediaCache = MinimalRepositoryObservableCache(
@@ -39,4 +43,23 @@ class MediaCacheMappingStore(
     ) = uploadMediaCache.write(cacheUri, mediaCacheMapping)
 
     suspend fun deleteMediaCacheMapping(cacheUri: String) = uploadMediaCache.write(cacheUri, null)
+
+    suspend fun saveMediaMetaData(mediaMetaData: MediaMetaData) = tm.writeTransaction {
+        mediaMetaDataRepository.saveAll(listOf(mediaMetaData))
+    }
+
+    suspend fun saveAllMediaMetaData(mediaMetaData: List<MediaMetaData>) = tm.writeTransaction {
+        mediaMetaDataRepository.saveAll(mediaMetaData)
+    }
+
+    suspend fun deleteAllMediaMetaData(mediaMetaData: List<MediaMetaData>) = tm.writeTransaction {
+        mediaMetaDataRepository.deleteAll(mediaMetaData)
+    }
+
+    suspend fun getMediaMetaData(uri: String) = tm.readTransaction { mediaMetaDataRepository.getByMxcUri(uri) }
+    suspend fun getMediaMetaData(roomId: RoomId) = tm.readTransaction { mediaMetaDataRepository.getByRoomId(roomId) }
+    suspend fun deleteMediaMetaData(mediaMetaData: MediaMetaData) =
+        tm.readTransaction { mediaMetaDataRepository.delete(mediaMetaData) }
+
+    suspend fun deleteMediaMetaData(uri: String) = tm.readTransaction { mediaMetaDataRepository.deleteByMxcUri(uri) }
 }

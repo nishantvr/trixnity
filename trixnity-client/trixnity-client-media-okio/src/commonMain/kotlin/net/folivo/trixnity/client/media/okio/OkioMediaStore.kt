@@ -6,7 +6,6 @@ import net.folivo.trixnity.utils.ByteArrayFlow
 import net.folivo.trixnity.utils.KeyedMutex
 import net.folivo.trixnity.utils.readByteArrayFlow
 import net.folivo.trixnity.utils.write
-import okio.ByteString.Companion.toByteString
 import okio.FileSystem
 import okio.Path
 import kotlin.coroutines.CoroutineContext
@@ -38,37 +37,34 @@ class OkioMediaStore(
         init()
     }
 
-    private fun Path.resolveUrl(url: String) =
-        resolve(url.encodeToByteArray().toByteString().sha256().base64Url())
-
-    override suspend fun addMedia(url: String, content: ByteArrayFlow) = downloadsLock.withLock(url) {
+    override suspend fun addMedia(id: String, content: ByteArrayFlow) = downloadsLock.withLock(id) {
         // It may happen, that a download is aborted.
         // Saving into downloadsPath first, prevents [getMedia] to find that broken file.
         try {
-            fileSystem.write(downloadsPath.resolveUrl(url), content, coroutineContext)
+            fileSystem.write(downloadsPath.resolve(id), content, coroutineContext)
         } catch (throwable: Throwable) {
-            fileSystem.delete(downloadsPath.resolveUrl(url))
+            fileSystem.delete(downloadsPath.resolve(id))
             throw throwable
         }
-        basePathLock.withLock(url) {
-            fileSystem.atomicMove(downloadsPath.resolveUrl(url), basePath.resolveUrl(url))
+        basePathLock.withLock(id) {
+            fileSystem.atomicMove(downloadsPath.resolve(id), basePath.resolve(id))
         }
     }
 
-    override suspend fun getMedia(url: String): ByteArrayFlow? = basePathLock.withLock(url) {
-        fileSystem.readByteArrayFlow(basePath.resolveUrl(url), coroutineContext)
+    override suspend fun getMedia(id: String): ByteArrayFlow? = basePathLock.withLock(id) {
+        fileSystem.readByteArrayFlow(basePath.resolve(id), coroutineContext)
     }
 
-    override suspend fun deleteMedia(url: String) = withContext(coroutineContext) {
-        basePathLock.withLock(url) {
-            fileSystem.delete(basePath.resolveUrl(url))
+    override suspend fun deleteMedia(id: String) = withContext(coroutineContext) {
+        basePathLock.withLock(id) {
+            fileSystem.delete(basePath.resolve(id))
         }
     }
 
-    override suspend fun changeMediaUrl(oldUrl: String, newUrl: String) = withContext(coroutineContext) {
-        basePathLock.withLock(oldUrl) {
-            basePathLock.withLock(newUrl) {
-                fileSystem.atomicMove(basePath.resolveUrl(oldUrl), basePath.resolveUrl(newUrl))
+    override suspend fun changeMediaId(oldId: String, newId: String) = withContext(coroutineContext) {
+        basePathLock.withLock(oldId) {
+            basePathLock.withLock(newId) {
+                fileSystem.atomicMove(basePath.resolve(oldId), basePath.resolve(newId))
             }
         }
     }

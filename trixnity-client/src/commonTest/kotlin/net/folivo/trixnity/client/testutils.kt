@@ -121,7 +121,7 @@ suspend fun getInMemoryRoomUserStore(scope: CoroutineScope) = RoomUserStore(
     scope
 ).apply { init() }
 
-suspend fun getInMemoryMediaCacheMapping(scope: CoroutineScope) = MediaCacheMappingStore(
+suspend fun getInMemoryMediaCacheMapping(scope: CoroutineScope) = MediaMetaDataStore(
     InMemoryMediaCacheMappingRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),

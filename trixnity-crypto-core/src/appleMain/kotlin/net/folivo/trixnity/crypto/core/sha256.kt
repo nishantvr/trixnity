@@ -4,11 +4,7 @@ import kotlinx.cinterop.*
 import kotlinx.coroutines.flow.*
 import net.folivo.trixnity.utils.ByteArrayFlow
 import net.folivo.trixnity.utils.encodeUnpaddedBase64
-import platform.CoreCrypto.CC_SHA256_CTX
-import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
-import platform.CoreCrypto.CC_SHA256_Final
-import platform.CoreCrypto.CC_SHA256_Init
-import platform.CoreCrypto.CC_SHA256_Update
+import platform.CoreCrypto.*
 
 @OptIn(ExperimentalUnsignedTypes::class)
 actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
@@ -41,4 +37,25 @@ actual fun ByteArrayFlow.sha256(): Sha256ByteFlow {
         },
         hash
     )
+}
+
+actual suspend fun ByteArray.sha256(): ByteArray {
+    val digestSize = CC_SHA256_DIGEST_LENGTH
+    val digest = ByteArray(digestSize)
+    memScoped {
+        val context = alloc<CC_SHA256_CTX>()
+
+        CC_SHA256_Init(context.ptr)
+        asUByteArray().usePinned { pinnedInput ->
+            CC_SHA256_Update(
+                context.ptr,
+                pinnedInput.addressOf(0),
+                size.convert()
+            )
+            digest.asUByteArray().usePinned { pinnedDigest ->
+                CC_SHA256_Final(pinnedDigest.addressOf(0), context.ptr)
+            }
+        }
+    }
+    return digest
 }

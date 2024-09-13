@@ -25,33 +25,33 @@ class IndexedDBMediaStore(val databaseName: String = "trixnity_media") : MediaSt
         }
     }
 
-    override suspend fun addMedia(url: String, content: ByteArrayFlow) {
+    override suspend fun addMedia(id: String, content: ByteArrayFlow) {
         val value = content.toByteArray().toUint8Array()
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.put(value, Key(url))
+            store.put(value, Key(id))
         }
     }
 
-    override suspend fun getMedia(url: String): ByteArrayFlow? =
+    override suspend fun getMedia(id: String): ByteArrayFlow? =
         database.transaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.get(Key(url))
+            store.get(Key(id))
         }.unsafeCast<ByteArray?>()?.toByteArrayFlow()
 
-    override suspend fun deleteMedia(url: String): Unit =
+    override suspend fun deleteMedia(id: String): Unit =
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.delete(Key(url))
+            store.delete(Key(id))
         }
 
-    override suspend fun changeMediaUrl(oldUrl: String, newUrl: String) {
+    override suspend fun changeMediaId(oldId: String, newId: String) {
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            val value = store.get(Key(oldUrl))
+            val value = store.get(Key(oldId))
             if ((value == null).not()) { // because value != null is true for undefined
-                store.put(value, Key(newUrl))
-                store.delete(Key(oldUrl))
+                store.put(value, Key(newId))
+                store.delete(Key(oldId))
             }
         }
     }

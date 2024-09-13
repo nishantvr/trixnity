@@ -41,6 +41,10 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+fun createSyncMutex() = module {
+    single<SyncMutex> { SyncMutex() }
+}
+
 fun createClockModule() = module {
     single<Clock> { Clock.System }
 }
@@ -69,6 +73,7 @@ fun createDefaultMatrixJsonModule() = module {
 }
 
 fun createDefaultTrixnityModules() = listOf(
+    createSyncMutex(),
     createClockModule(),
     createDefaultEventContentSerializerMappingsModule(),
     createDefaultOutboxMessageMediaUploaderMappingsModule(),
@@ -96,6 +101,7 @@ fun createDefaultModules() = createDefaultTrixnityModules()
  *
  */
 fun createTrixnityBotModules() = listOf(
+    createSyncMutex(),
     createClockModule(),
     createDefaultEventContentSerializerMappingsModule(),
     createDefaultOutboxMessageMediaUploaderMappingsModule(),

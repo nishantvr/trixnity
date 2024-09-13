@@ -24,7 +24,7 @@ fun createStoreModule() = module {
             storeScope = get()
         )
     }
-    singleOf(::MediaCacheMappingStore)
+    singleOf(::MediaMetaDataStore)
     singleOf(::OlmCryptoStore)
     singleOf(::RoomAccountDataStore)
     singleOf(::RoomOutboxMessageStore)
@@ -39,7 +39,7 @@ fun createStoreModule() = module {
                 getOrNull<AccountStore>(),
                 getOrNull<GlobalAccountDataStore>(),
                 getOrNull<KeyStore>(),
-                getOrNull<MediaCacheMappingStore>(),
+                getOrNull<MediaMetaDataStore>(),
                 getOrNull<MediaStore>(),
                 getOrNull<OlmCryptoStore>(),
                 getOrNull<RoomAccountDataStore>(),

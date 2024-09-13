@@ -46,7 +46,7 @@ val customMappingsModule = module {
 
 ### Register event in OutboxMessageMediaUploaderMappings
 
-If if are using the outbox with your custom event and it does contain media uris (mxc), you should extend
+If are using the outbox with your custom event and it does contain media uris (mxc), you should extend
 `OutboxMessageMediaUploaderMappings`. It is needed to replace all internal cache uris with the actual media uri (mxc)
 after upload and before sending the event to the server.
 
@@ -57,6 +57,23 @@ val customMappingsModule = module {
         DefaultOutboxMessageMediaUploaderMappings +
                 createOutboxMessageMediaUploaderMappings {
                     of(dinoEventContentMediaUploader)
+                }
+    }
+}
+```
+
+### Register event in MediaTrackerMappings
+
+If your custom event contain media uris (mxc), you should extend `MediaTrackerMappings`. It is needed to track all media
+and delete them, when they are not needed anymore (e. g. redacted).
+
+```kotlin
+// add the module to MatrixClient as shown above
+val customMappingsModule = module {
+    single<MediaTrackerMappings> {
+        DefaultMediaTrackerMappings +
+                createMediaTrackerMappings {
+                    of(dinoEventContentMediaTracker)
                 }
     }
 }
