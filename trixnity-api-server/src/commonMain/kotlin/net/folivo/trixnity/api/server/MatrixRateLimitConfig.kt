@@ -14,13 +14,10 @@ class MatrixRateLimitConfig {
         matrixRateLimitConfigs[matrixEndpointClass] = RateLimitAndName(getRateLimitName(matrixEndpointClass), config)
     }
 
-    inline fun <reified C: MatrixEndpoint<*, *>> config() = config(C::class)
-    fun <C: MatrixEndpoint<*,*>> config(matrixEndpointClass: KClass<C>) = matrixRateLimitConfigs[matrixEndpointClass]
-
     fun <C : MatrixEndpoint<*, *>> of(vararg classes: KClass<C>, config: RateLimitProviderConfig.() -> Unit, ) {
         classes.forEach { of(it, config) }
     }
-
+    
     companion object {
         internal inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = Companion.getRateLimitName(C::class)
         internal fun <C: MatrixEndpoint<*,*>> getRateLimitName(matrixEndpointClass:  KClass<C>) = RateLimitName(matrixEndpointClass.simpleName ?: matrixEndpointClass.toString())
