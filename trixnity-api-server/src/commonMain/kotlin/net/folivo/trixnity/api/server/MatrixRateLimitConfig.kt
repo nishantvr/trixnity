@@ -20,8 +20,8 @@ class MatrixRateLimitConfig {
     }
 
     companion object {
-        internal inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = getRateLimitName(C::class)
-        internal fun <C: MatrixEndpoint<*,*>> getRateLimitName(matrixEndpointClass:  KClass<C>) = RateLimitName(matrixEndpointClass.simpleName ?: matrixEndpointClass.toString())
+        inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = getRateLimitName(C::class)
+        fun <C: MatrixEndpoint<*,*>> getRateLimitName(matrixEndpointClass:  KClass<C>) = RateLimitName(matrixEndpointClass.simpleName ?: matrixEndpointClass.toString())
     }
 }
 
