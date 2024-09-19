@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import net.folivo.trixnity.clientserverapi.model.authentication.IdentifierType
 import net.folivo.trixnity.clientserverapi.model.uia.AuthenticationRequest
 import net.folivo.trixnity.clientserverapi.model.uia.AuthenticationType
@@ -172,7 +172,7 @@ class MatrixClientServerApiHttpClientTest {
             httpClientFactory = mockEngineFactory {
                 addHandler {
                     respond(
-                        """{"errcode": "M_NOT_FOUND"}""",
+                        """{"errcode": "M_NOT_FOUND", "error": "not found"}""",
                         HttpStatusCode.NotFound,
                         headersOf(HttpHeaders.ContentType, Application.Json.toString())
                     )
@@ -247,9 +247,24 @@ class MatrixClientServerApiHttpClientTest {
                                       "stages":["m.login.sso","m.login.recaptcha"]
                                     }
                                   ],
-                                  "params":{
-                                      "example.type.baz":{
-                                          "example_key":"foobar"
+                                  "params": {
+                                      "example.type.baz": {
+                                          "example_key": "foobar"
+                                      },
+                                      "m.login.terms": {
+                                          "policies": {
+                                              "terms_of_service": {
+                                                  "version": "1.2",
+                                                  "en": {
+                                                      "name": "Terms of Service",
+                                                      "url": "https://example.org/somewhere/terms-1.2-en.html"
+                                                  },
+                                                  "fr": {
+                                                      "name": "Conditions d'utilisation",
+                                                      "url": "https://example.org/somewhere/terms-1.2-fr.html"
+                                                  }
+                                              }
+                                          }
                                       }
                                   },
                                   "session":"session1"
@@ -298,11 +313,23 @@ class MatrixClientServerApiHttpClientTest {
                 UIAState.FlowInformation(listOf(AuthenticationType.Password)),
                 UIAState.FlowInformation(listOf(AuthenticationType.SSO, AuthenticationType.Recaptcha)),
             ),
-            parameter = JsonObject(
-                mapOf(
-                    "example.type.baz" to JsonObject(
-                        mapOf(
-                            "example_key" to JsonPrimitive("foobar")
+            parameter = mapOf(
+                AuthenticationType.Unknown("example.type.baz") to UIAState.Parameter.Unknown(
+                    buildJsonObject {
+                        put("example_key", JsonPrimitive("foobar"))
+                    }
+                ),
+                AuthenticationType.TermsOfService to UIAState.Parameter.TermsOfService(
+                    mapOf(
+                        "terms_of_service" to UIAState.Parameter.TermsOfService.PolicyDefinition(
+                            "1.2", mapOf(
+                                "en" to UIAState.Parameter.TermsOfService.PolicyDefinition.PolicyTranslation(
+                                    "Terms of Service", "https://example.org/somewhere/terms-1.2-en.html"
+                                ),
+                                "fr" to UIAState.Parameter.TermsOfService.PolicyDefinition.PolicyTranslation(
+                                    "Conditions d'utilisation", "https://example.org/somewhere/terms-1.2-fr.html"
+                                ),
+                            )
                         )
                     )
                 )
@@ -336,6 +363,7 @@ class MatrixClientServerApiHttpClientTest {
                                         """
                                             {
                                               "errcode": "M_NOT_FOUND",
+                                              "error":"",
                                               "flows":[
                                                 {
                                                   "stages":["m.login.password"]
@@ -344,9 +372,24 @@ class MatrixClientServerApiHttpClientTest {
                                                   "stages":["m.login.sso","m.login.recaptcha"]
                                                 }
                                               ],
-                                              "params":{
-                                                  "example.type.baz":{
-                                                      "example_key":"foobar"
+                                              "params": {
+                                                  "example.type.baz": {
+                                                      "example_key": "foobar"
+                                                  },
+                                                  "m.login.terms": {
+                                                      "policies": {
+                                                          "terms_of_service": {
+                                                              "version": "1.2",
+                                                              "en": {
+                                                                  "name": "Terms of Service",
+                                                                  "url": "https://example.org/somewhere/terms-1.2-en.html"
+                                                              },
+                                                              "fr": {
+                                                                  "name": "Conditions d'utilisation",
+                                                                  "url": "https://example.org/somewhere/terms-1.2-fr.html"
+                                                              }
+                                                          }
+                                                      }
                                                   }
                                               },
                                               "session":"session1"
@@ -377,6 +420,7 @@ class MatrixClientServerApiHttpClientTest {
                                         """
                                             {
                                               "errcode": "M_NOT_FOUND",
+                                              "error":"",
                                               "flows":[
                                                 {
                                                   "stages":["m.login.password"]
@@ -385,9 +429,24 @@ class MatrixClientServerApiHttpClientTest {
                                                   "stages":["m.login.sso","m.login.recaptcha"]
                                                 }
                                               ],
-                                              "params":{
-                                                  "example.type.baz":{
-                                                      "example_key":"foobar"
+                                              "params": {
+                                                  "example.type.baz": {
+                                                      "example_key": "foobar"
+                                                  },
+                                                  "m.login.terms": {
+                                                      "policies": {
+                                                          "terms_of_service": {
+                                                              "version": "1.2",
+                                                              "en": {
+                                                                  "name": "Terms of Service",
+                                                                  "url": "https://example.org/somewhere/terms-1.2-en.html"
+                                                              },
+                                                              "fr": {
+                                                                  "name": "Conditions d'utilisation",
+                                                                  "url": "https://example.org/somewhere/terms-1.2-fr.html"
+                                                              }
+                                                          }
+                                                      }
                                                   }
                                               },
                                               "session":"session1"
@@ -436,11 +495,23 @@ class MatrixClientServerApiHttpClientTest {
                 UIAState.FlowInformation(listOf(AuthenticationType.Password)),
                 UIAState.FlowInformation(listOf(AuthenticationType.SSO, AuthenticationType.Recaptcha)),
             ),
-            parameter = JsonObject(
-                mapOf(
-                    "example.type.baz" to JsonObject(
-                        mapOf(
-                            "example_key" to JsonPrimitive("foobar")
+            parameter = mapOf(
+                AuthenticationType.Unknown("example.type.baz") to UIAState.Parameter.Unknown(
+                    buildJsonObject {
+                        put("example_key", JsonPrimitive("foobar"))
+                    }
+                ),
+                AuthenticationType.TermsOfService to UIAState.Parameter.TermsOfService(
+                    mapOf(
+                        "terms_of_service" to UIAState.Parameter.TermsOfService.PolicyDefinition(
+                            "1.2", mapOf(
+                                "en" to UIAState.Parameter.TermsOfService.PolicyDefinition.PolicyTranslation(
+                                    "Terms of Service", "https://example.org/somewhere/terms-1.2-en.html"
+                                ),
+                                "fr" to UIAState.Parameter.TermsOfService.PolicyDefinition.PolicyTranslation(
+                                    "Conditions d'utilisation", "https://example.org/somewhere/terms-1.2-fr.html"
+                                ),
+                            )
                         )
                     )
                 )
@@ -453,14 +524,14 @@ class MatrixClientServerApiHttpClientTest {
         ).getOrThrow()
         result1.shouldBeInstanceOf<UIA.Error<*>>()
         result1.state shouldBe expectedUIAState
-        result1.errorResponse shouldBe ErrorResponse.NotFound()
+        result1.errorResponse shouldBe ErrorResponse.NotFound("")
         result1.getFallbackUrl(AuthenticationType.Password).toString() shouldBe
                 "https://matrix.host/_matrix/client/v3/auth/m.login.password/fallback/web?session=session1"
         val result2 = result1.authenticate(AuthenticationRequest.Password(IdentifierType.User("username"), "password"))
             .getOrThrow()
         result2.shouldBeInstanceOf<UIA.Error<*>>()
         result2.state shouldBe expectedUIAState
-        result2.errorResponse shouldBe ErrorResponse.NotFound()
+        result2.errorResponse shouldBe ErrorResponse.NotFound("")
         result2.getFallbackUrl(AuthenticationType.Password).toString() shouldBe
                 "https://matrix.host/_matrix/client/v3/auth/m.login.password/fallback/web?session=session1"
         result2.authenticate(AuthenticationRequest.Password(IdentifierType.User("username"), "password"))

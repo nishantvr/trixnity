@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Allow message sending to be cancelled while the message is sent
-
 ### Changed
 
 ### Deprecated
@@ -19,10 +17,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+### Security
+
+## 4.7.1
+
+### Fixed
+
+- Remove own userId from heroes in room name
+- Fix server versions not received leading to stuck media downloads
+
+## 4.7.0
+
+### Added
+
+- Add AuthenticationApiClient.getSsoUrl
+- Support for Matrix 1.11
+- Allow message sending to be cancelled while the message is sent
+
+### Changed
+
+- Upgraded Kotlin to 2.0.10
+- Simplify room name calculation
+- internal: precompiled gradle plugins
+- Update ErrorResponse to contain non-nullable `error` field
+
+### Deprecated
+
+- AbortSendMessage -> cancelSendMessage
+
+### Removed
+
+- Not usable SSO endpoints in AuthenticationApiClient
+
+### Fixed
+
+- Wrong room name calculation when homeserver does not send complete room summary
+
+## 4.6.2
+
+### Added
+
+- Allow message sending to be cancelled while the message is sent
+
+### Fixed
+
 - if already created a recovery olm session recently, skip creating a new one
 - fixed typo in url of GetHierarchy
-
-### Security
 
 ## 4.6.1
 

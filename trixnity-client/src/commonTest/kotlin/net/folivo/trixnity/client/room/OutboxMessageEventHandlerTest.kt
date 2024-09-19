@@ -264,7 +264,7 @@ class OutboxMessageEventHandlerTest : ShouldSpec({
                 ) {
                     call++
                     when (call) {
-                        1 -> throw MatrixServerException(HttpStatusCode.InternalServerError, ErrorResponse.Unknown())
+                        1 -> throw MatrixServerException(HttpStatusCode.InternalServerError, ErrorResponse.Unknown(""))
                         else -> SendEventResponse(EventId("event"))
                     }
 
@@ -324,7 +324,7 @@ class OutboxMessageEventHandlerTest : ShouldSpec({
                     when (call) {
                         1 -> throw MatrixServerException(
                             HttpStatusCode.TooManyRequests,
-                            ErrorResponse.LimitExceeded(),
+                            ErrorResponse.LimitExceeded(""),
                             300,
                         )
 
@@ -349,7 +349,7 @@ class OutboxMessageEventHandlerTest : ShouldSpec({
             }
             job.cancel()
         }
-        should("not send message if sending was aborted during upload") {
+        should("not send message if sending was cancelled during upload") {
             val mxcUrl = "mxc://dino"
             val cacheUrl = "cache://unicorn"
             val message1 =

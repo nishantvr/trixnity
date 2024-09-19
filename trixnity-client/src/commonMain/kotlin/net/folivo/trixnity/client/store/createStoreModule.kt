@@ -8,6 +8,7 @@ import org.koin.dsl.module
 fun createStoreModule() = module {
     singleOf(::TransactionManagerImpl).bind<TransactionManager>()
     singleOf(::AccountStore)
+    singleOf(::ServerVersionsStore)
     singleOf(::GlobalAccountDataStore)
     single {
         KeyStore(
@@ -37,6 +38,7 @@ fun createStoreModule() = module {
         RootStore(
             listOfNotNull(
                 getOrNull<AccountStore>(),
+                getOrNull<ServerVersionsStore>(),
                 getOrNull<GlobalAccountDataStore>(),
                 getOrNull<KeyStore>(),
                 getOrNull<MediaCacheMappingStore>(),

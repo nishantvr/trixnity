@@ -12,7 +12,7 @@ import net.folivo.trixnity.core.RateLimited
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#get_matrixmediav3config">matrix spec</a>
  */
 @Serializable
-@Resource("/_matrix/media/v3/config")
+@Resource("/_matrix/client/v1/media/config")
 @HttpMethod(GET)
 @RateLimited
 object GetMediaConfig : MatrixEndpoint<Unit, GetMediaConfig.Response> {

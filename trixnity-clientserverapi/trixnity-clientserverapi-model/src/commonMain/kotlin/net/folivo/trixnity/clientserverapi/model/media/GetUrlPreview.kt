@@ -12,7 +12,7 @@ import net.folivo.trixnity.core.RateLimited
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#get_matrixmediav3preview_url">matrix spec</a>
  */
 @Serializable
-@Resource("/_matrix/media/v3/preview_url")
+@Resource("/_matrix/client/v1/media/preview_url")
 @HttpMethod(GET)
 @RateLimited
 data class GetUrlPreview(
