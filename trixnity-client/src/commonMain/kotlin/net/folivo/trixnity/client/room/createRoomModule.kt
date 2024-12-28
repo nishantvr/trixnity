@@ -10,7 +10,6 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 fun createRoomModule() = module {
-    singleOf(::TimelineMutex)
     singleOf(::RoomListHandler) {
         bind<EventHandler>()
         named<RoomListHandler>()
@@ -86,6 +85,7 @@ fun createRoomModule() = module {
             userInfo = get(),
             timelineEventHandler = get(named<TimelineEventHandlerImpl>()),
             typingEventHandler = get(named<TypingEventHandlerImpl>()),
+            clock = get(),
             currentSyncState = get(),
             scope = get(),
             config = get(),

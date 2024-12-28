@@ -15,7 +15,7 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import net.folivo.trixnity.client.MatrixClient
 import net.folivo.trixnity.client.MatrixClientConfiguration
-import net.folivo.trixnity.client.createTrixnityBotModules
+import net.folivo.trixnity.client.createTrixnityBotModuleFactories
 import net.folivo.trixnity.client.room.decrypt
 import net.folivo.trixnity.client.room.encrypt
 import net.folivo.trixnity.client.roomEventEncryptionServices
@@ -108,7 +108,7 @@ class PerformanceIT {
                     "bot", baseUrl = baseUrl,
                     repositoriesModule = createExposedRepositoriesModule(matrixPostgresql2.getDatabase()),
                 ) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                 }.client
             },
             { baseUrl ->
@@ -116,7 +116,7 @@ class PerformanceIT {
                     "inMemoryBot", baseUrl = baseUrl,
                     repositoriesModule = createInMemoryRepositoriesModule(),
                 ) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                 }.client
             }
         )
@@ -193,7 +193,7 @@ class PerformanceIT {
 
             val prepareTestClients = (1..roomsCount).withLimitedParallelism { i ->
                 registerAndStartClient("prepare-$i", "prepare-$i", baseUrl, createInMemoryRepositoriesModule()) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                     cacheExpireDurations = MatrixClientConfiguration.CacheExpireDurations.default(5.seconds)
                 }.client
             }
@@ -238,13 +238,13 @@ class PerformanceIT {
                     encryptedEvent.shouldNotBeNull()
                     api.room.sendMessageEvent(roomId, encryptedEvent).getOrThrow()
                 }
-                it.stop()
+                it.close()
             }
             log.info { "all messages sent" }
 
             val messagesResults = clients.measureSyncSpeed(decrypt)
 
-            clients.forEach { it.stop() }
+            clients.forEach { it.close() }
             synapse.stop()
             synapsePostgresql.stop()
 
@@ -323,7 +323,7 @@ class PerformanceIT {
     fun fullClientVsBotModeThroughput(): Unit =
         runBlocking(Dispatchers.Default) {
             val fullClientSyncTime = throughput()
-            val botSyncTime = throughput { modules = createTrixnityBotModules() }
+            val botSyncTime = throughput { modulesFactories = createTrixnityBotModuleFactories() }
             val diff = (botSyncTime / fullClientSyncTime) * 100
             println("################################")
             println("fullClientSyncTime: $fullClientSyncTime")
@@ -429,7 +429,7 @@ class PerformanceIT {
                         sendingClient.api.room.sendMessageEvent(roomId, encryptedEvent).getOrThrow()
                         sentMessages.getAndUpdate { it + 1 }
                     }
-                    sendingClient.stop()
+                    sendingClient.close()
                     currentParallelRequestsCount.update { it - 1 }
                 }
             }
@@ -505,7 +505,7 @@ class PerformanceIT {
 
         progressJob.cancelAndJoin()
         autoJoinAndAnswerJob.cancelAndJoin()
-        receivingClient.stop()
+        receivingClient.close()
 
         val allMessagesCount = requestsCount * messagesPerRequestCount * 2
         val allRoomEventsCount = totalRoomEvents.value

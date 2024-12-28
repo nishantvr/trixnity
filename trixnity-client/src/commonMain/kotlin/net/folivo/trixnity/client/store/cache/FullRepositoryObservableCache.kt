@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.minutes
 
 private class FullRepositoryObservableCacheIndex<K>(
     private val loadFromStore: suspend () -> Unit,
-) : ObservableMapIndex<K> {
+) : ObservableCacheIndex<K> {
 
     private val allKeys = ConcurrentObservableSet<K>()
     private val subscribers = MutableStateFlow(0)
@@ -39,9 +39,16 @@ private class FullRepositoryObservableCacheIndex<K>(
             .onCompletion { subscribers.update { it - 1 } }
         )
     }
+
+    override suspend fun collectStatistic(): ObservableCacheIndexStatistic =
+        ObservableCacheIndexStatistic(
+            name = "Full",
+            all = allKeys.size(),
+            subscribed = subscribers.value.coerceAtMost(1),
+        )
 }
 
-internal class FullRepositoryObservableCache<K, V>(
+internal open class FullRepositoryObservableCache<K, V>(
     repository: FullRepository<K, V>,
     tm: RepositoryTransactionManager,
     cacheScope: CoroutineScope,

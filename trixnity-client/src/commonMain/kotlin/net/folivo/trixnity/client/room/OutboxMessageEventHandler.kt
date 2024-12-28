@@ -1,7 +1,6 @@
 package net.folivo.trixnity.client.room
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import io.ktor.client.plugins.*
 import io.ktor.http.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
@@ -17,12 +16,14 @@ import net.folivo.trixnity.client.CurrentSyncState
 import net.folivo.trixnity.client.MatrixClientConfiguration
 import net.folivo.trixnity.client.flattenNotNull
 import net.folivo.trixnity.client.media.MediaService
+import net.folivo.trixnity.client.media.MediaTooLargeException
 import net.folivo.trixnity.client.room.outbox.OutboxMessageMediaUploaderMappings
 import net.folivo.trixnity.client.room.outbox.findUploaderOrFallback
 import net.folivo.trixnity.client.store.RoomOutboxMessage
 import net.folivo.trixnity.client.store.RoomOutboxMessage.SendError
 import net.folivo.trixnity.client.store.RoomOutboxMessageStore
 import net.folivo.trixnity.client.store.TransactionManager
+import net.folivo.trixnity.client.store.repository.RoomOutboxMessageRepositoryKey
 import net.folivo.trixnity.client.utils.retryLoopWhenSyncIs
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import net.folivo.trixnity.clientserverapi.client.SyncState
@@ -58,23 +59,23 @@ class OutboxMessageEventHandler(
             val deleteBeforeTimestamp = clock.now() - config.deleteSentOutboxMessageDelay
             if (it.sentAt != null && it.sentAt < deleteBeforeTimestamp) {
                 log.debug { "remove outbox message with transaction ${it.transactionId} (sent ${it.sentAt}), because it should be already synced" }
-                it.transactionId
+                it.roomId to it.transactionId
             } else null
         }
         if (removeOutboxMessages.isNotEmpty())
             tm.transaction {
-                removeOutboxMessages.forEach { roomOutboxMessageStore.update(it) { null } }
+                removeOutboxMessages.forEach { roomOutboxMessageStore.update(it.first, it.second) { null } }
             }
     }
 
-    internal suspend fun processOutboxMessages(outboxMessages: Flow<Map<String, Flow<RoomOutboxMessage<*>?>>>) {
+    internal suspend fun processOutboxMessages(outboxMessages: Flow<Map<RoomOutboxMessageRepositoryKey, Flow<RoomOutboxMessage<*>?>>>) {
         currentSyncState.retryLoopWhenSyncIs(
             SyncState.RUNNING,
             onError = { log.warn(it) { "failed sending outbox messages" } },
             onCancel = { log.info { "stop sending outbox messages, because job was cancelled" } },
         ) {
             log.debug { "start sending outbox messages" }
-            val alreadyProcessedOutboxMessages = mutableSetOf<String>()
+            val alreadyProcessedOutboxMessages = mutableSetOf<RoomOutboxMessageRepositoryKey>()
             outboxMessages
                 .map { outbox ->
                     // we need to filterKeys twice, because input and output of flattenNotNull are not in sync, and we do not want to flatten unnecessary
@@ -88,7 +89,9 @@ class OutboxMessageEventHandler(
                         .also { alreadyProcessedOutboxMessages.addAll(outbox.keys) }
                 }
                 .collect { outboxMessages ->
-                    val outboxMessagesGroupedByRoom = outboxMessages.groupBy { it.roomId }
+                    val outboxMessagesGroupedByRoom = outboxMessages
+                        .groupBy { it.roomId }
+                        .mapValues { m -> m.value.sortedBy { it.createdAt } }
                     coroutineScope {
                         outboxMessagesGroupedByRoom.forEach { (roomId, outboxMessagesInRoom) ->
                             launch {
@@ -111,7 +114,7 @@ class OutboxMessageEventHandler(
 
 
     private suspend fun checkWhetherCancelled(outboxMessage: RoomOutboxMessage<*>) {
-        roomOutboxMessageStore.getAsFlow(outboxMessage.transactionId).first { it == null }
+        roomOutboxMessageStore.getAsFlow(outboxMessage.roomId, outboxMessage.transactionId).first { it == null }
         log.debug { "cancel sending of ${outboxMessage.transactionId}" }
     }
 
@@ -128,18 +131,26 @@ class OutboxMessageEventHandler(
                     outboxMessage.keepMediaInCache,
                 ).getOrThrow()
             }
-        } catch (exception: MatrixServerException) {
-            val sendError = when (exception.statusCode) {
-                HttpStatusCode.Forbidden -> SendError.NoMediaPermission
-                HttpStatusCode.PayloadTooLarge -> SendError.MediaTooLarge
-                HttpStatusCode.BadRequest -> SendError.BadRequest(exception.errorResponse)
-                HttpStatusCode.TooManyRequests -> throw exception
+        } catch (exception: Exception) {
+            val sendError = when (exception) {
+                is MatrixServerException -> when (exception.statusCode) {
+                    HttpStatusCode.Forbidden -> SendError.NoMediaPermission
+                    HttpStatusCode.PayloadTooLarge -> SendError.MediaTooLarge
+                    HttpStatusCode.BadRequest -> SendError.BadRequest(exception.errorResponse)
+                    HttpStatusCode.TooManyRequests -> throw exception
+                    else -> {
+                        log.error(exception) { "could not upload media" }
+                        SendError.Unknown(exception.errorResponse)
+                    }
+                }
+
+                is MediaTooLargeException -> SendError.MediaTooLarge
                 else -> {
                     log.error(exception) { "could not upload media" }
-                    SendError.Unknown(exception.errorResponse)
+                    throw exception
                 }
             }
-            roomOutboxMessageStore.update(outboxMessage.transactionId) {
+            roomOutboxMessageStore.update(outboxMessage.roomId, outboxMessage.transactionId) {
                 it?.copy(sendError = sendError)
             }
             return
@@ -149,7 +160,7 @@ class OutboxMessageEventHandler(
         val content = when {
             contentResult == null -> {
                 log.warn { "cannot send message, because encryption algorithm not supported" }
-                roomOutboxMessageStore.update(outboxMessage.transactionId) {
+                roomOutboxMessageStore.update(outboxMessage.roomId, outboxMessage.transactionId) {
                     it?.copy(sendError = SendError.EncryptionAlgorithmNotSupported)
                 }
                 return
@@ -157,7 +168,7 @@ class OutboxMessageEventHandler(
 
             contentResult.isFailure -> {
                 log.warn(contentResult.exceptionOrNull()) { "cannot send message" }
-                roomOutboxMessageStore.update(outboxMessage.transactionId) {
+                roomOutboxMessageStore.update(outboxMessage.roomId, outboxMessage.transactionId) {
                     it?.copy(sendError = SendError.EncryptionError(contentResult.exceptionOrNull()?.message))
                 }
                 return
@@ -176,21 +187,19 @@ class OutboxMessageEventHandler(
                 HttpStatusCode.TooManyRequests -> throw exception
                 else -> SendError.Unknown(exception.errorResponse)
             }
-            roomOutboxMessageStore.update(outboxMessage.transactionId) {
+            roomOutboxMessageStore.update(outboxMessage.roomId, outboxMessage.transactionId) {
                 it?.copy(sendError = sendError)
             }
             return
         }
-        roomOutboxMessageStore.update(outboxMessage.transactionId) {
+        roomOutboxMessageStore.update(outboxMessage.roomId, outboxMessage.transactionId) {
             it?.copy(sentAt = clock.now(), eventId = eventId)
         }
         if (config.setOwnMessagesAsFullyRead) {
-            try {
-                api.room.setReadMarkers(roomId, eventId, eventId).getOrThrow()
-            } catch (exception: ResponseException) {
-                if (exception.response.status == HttpStatusCode.TooManyRequests) throw exception
-                log.warn(exception) { "could not set read marker for sent message $eventId in $roomId" }
-            }
+            api.room.setReadMarkers(roomId, eventId, eventId)
+                .onFailure { exception ->
+                    log.warn(exception) { "could not set read marker for sent message $eventId in $roomId" }
+                }
         }
         log.trace {
             "finished send outbox message (transactionId=${outboxMessage.transactionId}, roomId=${outboxMessage.roomId})"

@@ -60,7 +60,7 @@ abstract class InMemoryMapRepository<K1, K2, V> : MapRepository<K1, K2, V> {
 }
 
 class InMemoryAccountRepository : AccountRepository, InMemoryMinimalRepository<Long, Account>()
-class InMemoryServerVersionsRepository : ServerVersionsRepository, InMemoryMinimalRepository<Long, ServerVersions>()
+class InMemoryServerDataRepository : ServerDataRepository, InMemoryMinimalRepository<Long, ServerData>()
 class InMemoryOutdatedKeysRepository : OutdatedKeysRepository, InMemoryMinimalRepository<Long, Set<UserId>>()
 class InMemoryDeviceKeysRepository : DeviceKeysRepository,
     InMemoryMinimalRepository<UserId, Map<String, StoredDeviceKeys>>()
@@ -158,7 +158,11 @@ class InMemoryInboundMegolmSessionRepository : InboundMegolmSessionRepository,
 class InMemoryRoomRepository : RoomRepository, InMemoryFullRepository<RoomId, Room>()
 
 class InMemoryRoomOutboxMessageRepository : RoomOutboxMessageRepository,
-    InMemoryFullRepository<String, RoomOutboxMessage<*>>()
+    InMemoryFullRepository<RoomOutboxMessageRepositoryKey, RoomOutboxMessage<*>>() {
+    override suspend fun deleteByRoomId(roomId: RoomId) {
+        content.update { value -> value.filterKeys { it.roomId != roomId } }
+    }
+}
 
 class InMemoryKeyChainLinkRepository : KeyChainLinkRepository {
     private val values = MutableStateFlow<Set<KeyChainLink>>(setOf())

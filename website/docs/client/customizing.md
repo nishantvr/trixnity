@@ -8,9 +8,12 @@ The client can be customized via dependency injection:
 
 ```kotlin
 matrixClient.login(...){
-    modules = createDefaultTrixnityModules() + customModule
+    modulesFactories += ::createCustomModule
 }
 ```
+
+Be aware to always create new modules because a module saves your class instances and therefore is reused, which we
+don't want!
 
 ## Custom events
 
@@ -36,7 +39,7 @@ val customMappings = createEventContentSerializerMappings {
 }
 
 // add the module to MatrixClient as shown above
-val customMappingsModule = module {
+fun createCustomModule() = module {
     single<EventContentSerializerMappings> {
         DefaultEventContentSerializerMappings + customMappings
     }

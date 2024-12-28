@@ -19,6 +19,146 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## 4.11.2
+
+### Fixed
+
+- Fix message replacements not redacted.
+
+## 4.11.1
+
+### Fixed
+
+- Fixed bug where own device keys are removed when leaving all rooms.
+- Don't fail when setting read marker fails in outbox.
+- Fix outbox may filter elements from cache, that are initial null.
+
+## 4.11.0
+
+### Added
+
+- Allow to create temporary files from media.
+
+### Changed
+
+- Use Blob in media-indexeddb.
+
+### Fixed
+
+- Fixed OPFS streams not closed.
+- Catch more MediaStore exceptions.
+
+## 4.10.0
+
+### Added
+
+- Log rate limits.
+- Allow to drop elements from `Timeline` to support infinite timelines.
+
+### Changed
+
+- Close HttpClient on stop().
+- Allow to configure HttpClientEngine. This allows to reuse it, which spares a lot of resources when spawning many
+  clients.
+- Upgrade to Ktor 3
+- Upgrade to Kotlin 2.0.21
+- More flexible module definitions.
+
+## 4.9.2
+
+### Added
+
+- Log cache statistics to find possibly memory leaks
+
+### Fixed
+
+- Fixed memory leak in cache due not cancelled coroutines
+
+## 4.9.1
+
+### Fixed
+
+- Fix media config fetching when Matrix server does not support 1.11
+
+## 4.9.0
+
+### Added
+
+- Support Matrix 1.12
+- Generic return type for downloads in MediaApiClient
+
+### Changed
+
+- internal: Upgrade dependencies
+
+### Fixed
+
+- Don't send content type when there is no body.
+- Fixed blocking outbox.
+
+## 4.8.1
+
+### Fixed
+
+- Deprecated modules never loaded
+
+## 4.8.0
+
+### Added
+
+- Add utils for converting between Input-/OutputStream and ByteArrayFlow
+- Add extensions for creating ByteArrayFlow from ByteBuffer
+- Check server media config before uploading any media.
+
+### Changed
+
+- Support files larger than 2.1GB
+- Outbox API returns a sorted list
+- Keep transaction id for redacted messages
+- internal: new Docker images
+- updated openssl and libolm (prepare Android 15 support)
+
+### Deprecated
+
+- `modules` replaced by `modulesFactory`
+
+### Fixed
+
+- Delete outbox on room forget
+- Missing schema version in Realm prevented automatic migrations
+
+## 4.7.3
+
+### Added
+
+- Add `via` parameter on join and knock requests (MSC4156)
+
+### Changed
+
+- Don't decrypt events when searching for one via `getTimelineEvent`
+- Reaction aggregation now exposes the entire timeline event for each reaction, not just the user id
+- internal: upgrade Dockerfile (use Adoptium Temurin JDK) and install binutils, fakeroot, flatpak and rpm for compose
+  multiplatform
+
+### Deprecated
+
+- Deprecate `server_name` query parameter on join and knock requests in favour of `via` (MSC4156)
+
+### Fixed
+
+- Incorrect handling of reaction redactions and reactions
+
+## 4.7.2
+
+### Changed
+
+- internal: Simplify RoomListHandler
+
+### Fixed
+
+- Corrected an issue deserializing message relationships for annotations
+- Deadlock in Timeline loading
+
 ## 4.7.1
 
 ### Fixed
@@ -32,7 +172,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Add AuthenticationApiClient.getSsoUrl
 - Support for Matrix 1.11
-- Allow message sending to be cancelled while the message is sent
 
 ### Changed
 

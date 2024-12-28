@@ -21,7 +21,7 @@ fun createRealmRepositoriesModule(
     val realmConfiguration = RealmConfiguration.Builder(
         schema = setOf(
             RealmAccount::class,
-            RealmServerVersions::class,
+            RealmServerData::class,
             RealmCrossSigningKeys::class,
             RealmDeviceKeys::class,
             RealmGlobalAccountData::class,
@@ -37,7 +37,7 @@ fun createRealmRepositoriesModule(
             RealmRoom::class,
             RealmRoomAccountData::class,
             RealmRoomKeyRequest::class,
-            RealmRoomOutboxMessage::class,
+            RealmRoomOutboxMessage2::class,
             RealmRoomState::class,
             RealmRoomUser::class,
             RealmRoomUserReceipts::class,
@@ -48,6 +48,7 @@ fun createRealmRepositoriesModule(
             RealmMediaCacheMapping::class,
         )
     ).apply {
+        schemaVersion(2)
         config()
     }.build()
     val realm = Realm.open(realmConfiguration)
@@ -62,7 +63,7 @@ fun createRealmRepositoriesModule(
         }
         singleOf(::RealmRepositoryTransactionManager) { bind<RepositoryTransactionManager>() }
         singleOf(::RealmAccountRepository) { bind<AccountRepository>() }
-        singleOf(::RealmServerVersionsRepository) { bind<ServerVersionsRepository>() }
+        singleOf(::RealmServerDataRepository) { bind<ServerDataRepository>() }
         singleOf(::RealmOutdatedKeysRepository) { bind<OutdatedKeysRepository>() }
         singleOf(::RealmDeviceKeysRepository) { bind<DeviceKeysRepository>() }
         singleOf(::RealmCrossSigningKeysRepository) { bind<CrossSigningKeysRepository>() }

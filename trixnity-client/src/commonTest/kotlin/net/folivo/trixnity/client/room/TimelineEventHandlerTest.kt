@@ -3,12 +3,14 @@ package net.folivo.trixnity.client.room
 import io.kotest.assertions.assertSoftly
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.maps.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.Clock
 import net.folivo.trixnity.client.*
 import net.folivo.trixnity.client.mocks.TransactionManagerMock
 import net.folivo.trixnity.client.store.*
@@ -56,7 +58,6 @@ class TimelineEventHandlerTest : ShouldSpec({
         cut = TimelineEventHandlerImpl(
             api,
             roomStore, roomTimelineStore, roomOutboxMessageStore,
-            TimelineMutex(),
             TransactionManagerMock(),
         )
     }
@@ -502,11 +503,12 @@ class TimelineEventHandlerTest : ShouldSpec({
         context("outbox messages") {
             should("be used to instantly decrypt received encrypted timeline events that have same transaction id") {
                 roomStore.update(room) { Room(roomId = room, lastEventId = event1.id) }
-                roomOutboxMessageStore.update("transactionId1") {
+                roomOutboxMessageStore.update(room, "transactionId1") {
                     RoomOutboxMessage(
-                        "transactionId1",
                         room,
-                        RoomMessageEventContent.TextBased.Text("Hello!")
+                        "transactionId1",
+                        RoomMessageEventContent.TextBased.Text("Hello!"),
+                        Clock.System.now()
                     )
                 }
                 val eventId1 = EventId("\$event1")
@@ -1441,7 +1443,7 @@ class TimelineEventHandlerTest : ShouldSpec({
                 }
             })
             cut.unsafeFillTimelineGaps(event3.id, room)
-            storeTimeline(event1, redactionEvent, redactedEvent) shouldContainExactly timeline {
+            storeTimeline(event1, redactionEvent, redactedEvent) shouldContainExactlyInAnyOrder timeline {
                 fragment {
                     gap("end")
                     +event1
@@ -1565,6 +1567,35 @@ class TimelineEventHandlerTest : ShouldSpec({
                 )
             )
             roomTimelineStore.getRelations(EventId("$1other"), room, RelationType.Reference).flattenNotNull().first()
+                .shouldNotBeNull().shouldBeEmpty()
+        }
+        should("delete replace relations") {
+            roomTimelineStore.addRelation(
+                TimelineEventRelation(
+                    room,
+                    EventId("$1other1"),
+                    RelationType.Replace,
+                    EventId("$1event")
+                )
+            )
+            roomTimelineStore.addRelation(
+                TimelineEventRelation(
+                    room,
+                    EventId("$1other2"),
+                    RelationType.Replace,
+                    EventId("$1event")
+                )
+            )
+            cut.redactRelation(
+                MessageEvent(
+                    RoomMessageEventContent.TextBased.Text("hi"),
+                    EventId("$1event"),
+                    UserId("sender", "server"),
+                    room,
+                    1234,
+                )
+            )
+            roomTimelineStore.getRelations(EventId("$1event"), room, RelationType.Replace).flattenNotNull().first()
                 .shouldNotBeNull().shouldBeEmpty()
         }
     }

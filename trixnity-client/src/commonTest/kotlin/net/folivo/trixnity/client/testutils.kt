@@ -9,8 +9,11 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.mocks.RepositoryTransactionManagerMock
 import net.folivo.trixnity.client.store.*
+import net.folivo.trixnity.client.store.cache.ObservableCacheStatisticCollector
 import net.folivo.trixnity.client.store.repository.*
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClientImpl
+import net.folivo.trixnity.clientserverapi.model.media.GetMediaConfig
+import net.folivo.trixnity.clientserverapi.model.server.GetVersions
 import net.folivo.trixnity.core.UserInfo
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
@@ -21,7 +24,7 @@ import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.DefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
-import net.folivo.trixnity.testutils.mockEngineFactoryWithEndpoints
+import net.folivo.trixnity.testutils.mockEngineWithEndpoints
 
 fun String.trimToFlatJson() =
     this.trimIndent().lines().filter { it.isNotEmpty() }.joinToString("") { it.replace(": ", ":").trim() }
@@ -37,7 +40,7 @@ fun mockMatrixClientServerApiClient(
     val config = PortableMockEngineConfig()
     val api = MatrixClientServerApiClientImpl(
         json = json,
-        httpClientFactory = mockEngineFactoryWithEndpoints(json, contentMappings, portableConfig = config)
+        httpClientEngine = mockEngineWithEndpoints(json, contentMappings, portableConfig = config)
     )
     return api to config
 }
@@ -45,30 +48,42 @@ fun mockMatrixClientServerApiClient(
 suspend fun getInMemoryAccountStore(scope: CoroutineScope) = AccountStore(
     InMemoryAccountRepository(),
     RepositoryTransactionManagerMock(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply {
+    init(scope)
+    updateAccount { Account("", "", UserId("user", "server"), "", null, null, null, null, null, null, false) }
+}
 
-suspend fun getInMemoryServerVersionsStore(scope: CoroutineScope) = ServerVersionsStore(
-    InMemoryServerVersionsRepository().also { it.save(1, ServerVersions(listOf("v1.11"), mapOf())) },
+suspend fun getInMemoryServerDataStore(scope: CoroutineScope) = ServerDataStore(
+    InMemoryServerDataRepository().also {
+        it.save(
+            1,
+            ServerData(GetVersions.Response(listOf("v1.11"), mapOf()), GetMediaConfig.Response(10_000))
+        )
+    },
     RepositoryTransactionManagerMock(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomAccountDataStore(scope: CoroutineScope) = RoomAccountDataStore(
     InMemoryRoomAccountDataRepository(),
     RepositoryTransactionManagerMock(),
     DefaultEventContentSerializerMappings,
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryGlobalAccountDataStore(scope: CoroutineScope) = GlobalAccountDataStore(
     InMemoryGlobalAccountDataRepository(),
     RepositoryTransactionManagerMock(),
     DefaultEventContentSerializerMappings,
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryOlmStore(scope: CoroutineScope) = OlmCryptoStore(
     InMemoryOlmAccountRepository(),
@@ -79,8 +94,9 @@ suspend fun getInMemoryOlmStore(scope: CoroutineScope) = OlmCryptoStore(
     InMemoryOutboundMegolmSessionRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryKeyStore(scope: CoroutineScope) = KeyStore(
     InMemoryOutdatedKeysRepository(),
@@ -93,53 +109,60 @@ suspend fun getInMemoryKeyStore(scope: CoroutineScope) = KeyStore(
     InMemoryRoomKeyRequestRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomStore(scope: CoroutineScope) = RoomStore(
     InMemoryRoomRepository(),
     RepositoryTransactionManagerMock(),
-    scope,
     MatrixClientConfiguration(),
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    scope,
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomTimelineStore(scope: CoroutineScope) = RoomTimelineStore(
     InMemoryTimelineEventRepository(),
     InMemoryTimelineEventRelationRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomStateStore(scope: CoroutineScope) = RoomStateStore(
     InMemoryRoomStateRepository(),
     RepositoryTransactionManagerMock(),
     DefaultEventContentSerializerMappings,
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomUserStore(scope: CoroutineScope) = RoomUserStore(
     InMemoryRoomUserRepository(),
     InMemoryRoomUserReceiptsRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryMediaCacheMapping(scope: CoroutineScope) = MediaCacheMappingStore(
     InMemoryMediaCacheMappingRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
+    ObservableCacheStatisticCollector(),
     scope
-).apply { init() }
+).apply { init(scope) }
 
 suspend fun getInMemoryRoomOutboxMessageStore(scope: CoroutineScope) = RoomOutboxMessageStore(
     InMemoryRoomOutboxMessageRepository(),
     RepositoryTransactionManagerMock(),
-    scope,
     MatrixClientConfiguration(),
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    scope,
+).apply { init(scope) }
 
 suspend fun ShouldSpecContainerScope.clearOutdatedKeys(keyStoreBuilder: () -> KeyStore) {
     lateinit var coroutineScope: CoroutineScope

@@ -1,6 +1,7 @@
 package net.folivo.trixnity.client.integrationtests
 
 import io.kotest.matchers.types.shouldBeInstanceOf
+import io.ktor.client.engine.java.*
 import io.ktor.http.*
 import kotlinx.coroutines.flow.first
 import net.folivo.trixnity.client.*
@@ -24,7 +25,7 @@ import org.testcontainers.utility.DockerImageName
 import kotlin.random.Random
 
 const val synapseVersion =
-    "v1.114.0" // TODO you should update this from time to time. https://github.com/element-hq/synapse/releases
+    "v1.120.2" // TODO you should update this from time to time. https://github.com/element-hq/synapse/releases
 
 fun synapseDocker() =
     GenericContainer<Nothing>(DockerImageName.parse("docker.io/matrixdotorg/synapse:$synapseVersion"))
@@ -43,6 +44,7 @@ fun synapseDocker() =
             withNetwork(Network.SHARED)
         }
 
+private val javaHttpClientEngine = Java.create() // reuse engine in all tests
 private const val defaultPassword = "user$1passw0rd"
 
 suspend fun MatrixClientServerApiClient.register(
@@ -86,6 +88,7 @@ suspend fun registerAndStartClient(
         getLoginInfo = { it.register(username, defaultPassword, name) },
         configuration = {
             this.name = name
+            httpClientEngine = javaHttpClientEngine
             configuration()
         },
     ).getOrThrow()
@@ -110,6 +113,7 @@ suspend fun startClient(
         mediaStore = InMemoryMediaStore(),
         configuration = {
             this.name = name
+            httpClientEngine = javaHttpClientEngine
             configuration()
         },
     ).getOrThrow()
@@ -128,6 +132,7 @@ suspend fun startClientFromStore(
         mediaStore = InMemoryMediaStore(),
         configuration = {
             this.name = name
+            httpClientEngine = javaHttpClientEngine
             configuration()
         },
     ).getOrThrow()
@@ -138,4 +143,4 @@ suspend fun startClientFromStore(
 }
 
 suspend fun RoomService.waitForOutboxSent() =
-    getOutbox().flattenValues().first { outbox -> outbox.all { it.sentAt != null } }
+    getOutbox().flatten().first { outbox -> outbox.all { it.sentAt != null } }

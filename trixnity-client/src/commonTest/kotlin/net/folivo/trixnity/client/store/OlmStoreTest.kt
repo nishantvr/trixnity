@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import net.folivo.trixnity.client.MatrixClientConfiguration
 import net.folivo.trixnity.client.mocks.RepositoryTransactionManagerMock
+import net.folivo.trixnity.client.store.cache.ObservableCacheStatisticCollector
 import net.folivo.trixnity.client.store.repository.*
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.keys.Key
@@ -36,6 +37,7 @@ class OlmStoreTest : ShouldSpec({
             InMemoryOutboundMegolmSessionRepository(),
             RepositoryTransactionManagerMock(),
             MatrixClientConfiguration(),
+            ObservableCacheStatisticCollector(),
             storeScope
         )
     }
@@ -46,7 +48,7 @@ class OlmStoreTest : ShouldSpec({
         should("load values from database") {
             olmAccountRepository.save(1, "olm_account")
 
-            cut.init()
+            cut.init(this)
 
             cut.updateOlmAccount { "olm_account" }
         }
@@ -84,7 +86,7 @@ class OlmStoreTest : ShouldSpec({
                 )
             )
 
-            cut.init()
+            cut.init(this)
 
             cut.updateOlmAccount { "olm_account" }
 

@@ -1,7 +1,6 @@
 package net.folivo.trixnity.client.key
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import korlibs.io.async.async
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -75,17 +74,16 @@ class OutdatedKeysHandler(
                 val startTrackingKeys = deviceList?.changed?.filter { keyStore.isTracked(it) }?.toSet().orEmpty()
                     .let { if (trackOwnKey) it + userInfo.userId else it } // always track own key
                 val stopTrackingKeys = deviceList?.left.orEmpty() - userInfo.userId // always track own key
-
-                trackKeys(
-                    start = startTrackingKeys,
-                    stop = stopTrackingKeys,
-                    reason = "device list"
+                updateKeyTracking(
+                    startTracking = startTrackingKeys,
+                    stopTracking = stopTrackingKeys,
+                    reason = "device list",
                 )
             } else if (trackOwnKey) {
-                trackKeys(
-                    start = setOf(userInfo.userId),
-                    stop = setOf(),
-                    reason = "device list"
+                updateKeyTracking(
+                    startTracking = setOf(userInfo.userId),
+                    stopTracking = setOf(),
+                    reason = "device list",
                 )
             }
         }
@@ -97,41 +95,42 @@ class OutdatedKeysHandler(
         // We want to load keys lazily. We don't have any e2e sessions in the initial sync, so we can skip it.
         if (syncState != SyncState.INITIAL_SYNC) {
             val stopTrackingKeys = mutableSetOf<UserId>()
-            val joinedEncryptedRooms = async(start = CoroutineStart.LAZY) { roomStore.encryptedJoinedRooms() }
-
+            val joinedEncryptedRooms by lazy { async { roomStore.encryptedJoinedRooms() } }
             events.forEach { event ->
-                val room = roomStore.get(event.roomId).first()
-                if (room?.encrypted == true) {
-                    log.trace { "update keys from changed membership (event=$event)" }
-                    val userId = UserId(event.stateKey)
-                    if (keyStore.isTracked(userId)) {
-                        val isActiveMemberOfAnyOtherEncryptedRoom =
-                            roomStateStore.getByRooms<MemberEventContent>(joinedEncryptedRooms.await(), userId.full)
-                                .any {
-                                    val membership = it.content.membership
+                roomStore.get(event.roomId).first()?.let { room ->
+                    if (room.encrypted) {
+                        log.trace { "update keys from changed membership (event=$event)" }
+                        val userId = UserId(event.stateKey)
+                        if (userId != userInfo.userId && keyStore.isTracked(userId)) {
+                            val isActiveMemberOfAnyOtherEncryptedRoom =
+                                roomStateStore.getByRooms<MemberEventContent>(
+                                    joinedEncryptedRooms.await(),
+                                    userId.full,
+                                ).any { event ->
+                                    val membership = event.content.membership
                                     membership == Membership.JOIN || membership == Membership.INVITE
                                 }
-                        if (!isActiveMemberOfAnyOtherEncryptedRoom) {
-                            stopTrackingKeys.add(userId)
+                            if (!isActiveMemberOfAnyOtherEncryptedRoom) {
+                                stopTrackingKeys.add(userId)
+                            }
                         }
                     }
                 }
             }
-            trackKeys(
-                start = setOf(),
-                stop = stopTrackingKeys,
-                reason = "member event"
+            updateKeyTracking(
+                startTracking = setOf(),
+                stopTracking = stopTrackingKeys,
+                reason = "member event",
             )
-            joinedEncryptedRooms.cancelAndJoin()
         }
     }
 
-    private suspend fun trackKeys(start: Set<UserId>, stop: Set<UserId>, reason: String) {
-        if (start.isNotEmpty() || stop.isNotEmpty()) {
+    private suspend fun updateKeyTracking(startTracking: Set<UserId>, stopTracking: Set<UserId>, reason: String) {
+        if (startTracking.isNotEmpty() || stopTracking.isNotEmpty()) {
             tm.transaction {
-                log.debug { "change tracking keys because of $reason (start=$start stop=$stop)" }
-                keyStore.updateOutdatedKeys { it + start - stop }
-                stop.forEach { userId ->
+                log.debug { "change tracking keys because of $reason (start=$startTracking stop=$stopTracking)" }
+                keyStore.updateOutdatedKeys { it + startTracking - stopTracking }
+                stopTracking.forEach { userId ->
                     keyStore.deleteDeviceKeys(userId)
                     keyStore.deleteCrossSigningKeys(userId)
                 }
@@ -140,7 +139,7 @@ class OutdatedKeysHandler(
     }
 
     private val loopSyncStates = setOf(SyncState.STARTED, SyncState.INITIAL_SYNC, SyncState.RUNNING)
-    internal suspend fun updateLoop() {
+    private suspend fun updateLoop() {
         val requestedState =
             combine(
                 currentSyncState,
@@ -172,15 +171,17 @@ class OutdatedKeysHandler(
             deviceKeys = userIds.associateWith { emptySet() },
         ).getOrThrow()
 
-        val joinedEncryptedRooms = async(start = CoroutineStart.LAZY) { roomStore.encryptedJoinedRooms() }
-        val membershipsAllowedToReceiveKey = async(start = CoroutineStart.LAZY) {
-            val historyVisibilities =
-                roomStateStore.getByRooms<HistoryVisibilityEventContent>(joinedEncryptedRooms.await())
-                    .mapNotNull { event ->
-                        event.roomIdOrNull?.let { it to event.content.historyVisibility }
-                    }
-                    .toMap()
-            joinedEncryptedRooms.await().associateWith { historyVisibilities[it].membershipsAllowedToReceiveKey }
+        val joinedEncryptedRooms by lazy { async { roomStore.encryptedJoinedRooms() } }
+        val membershipsAllowedToReceiveKey by lazy {
+            async {
+                val historyVisibilities =
+                    roomStateStore.getByRooms<HistoryVisibilityEventContent>(joinedEncryptedRooms.await())
+                        .mapNotNull { event ->
+                            event.roomIdOrNull?.let { it to event.content.historyVisibility }
+                        }
+                        .toMap()
+                joinedEncryptedRooms.await().associateWith { historyVisibilities[it].membershipsAllowedToReceiveKey }
+            }
         }
 
         userIds.chunked(25).forEach { userIdChunk ->
@@ -237,8 +238,6 @@ class OutdatedKeysHandler(
             }
             yield()
         }
-        joinedEncryptedRooms.cancelAndJoin()
-        membershipsAllowedToReceiveKey.cancelAndJoin()
         log.debug { "finished update outdated keys of $userIds" }
     }
 

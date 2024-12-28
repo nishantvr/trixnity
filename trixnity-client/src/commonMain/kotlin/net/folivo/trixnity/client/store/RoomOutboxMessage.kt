@@ -16,9 +16,10 @@ import net.folivo.trixnity.core.model.events.MessageEventContent
 
 @Serializable
 data class RoomOutboxMessage<T : MessageEventContent>(
-    val transactionId: String,
     val roomId: RoomId,
+    val transactionId: String,
     val content: T,
+    val createdAt: Instant,
     val sentAt: Instant? = null,
     val eventId: EventId? = null,
     val sendError: SendError? = null,
@@ -74,13 +75,6 @@ data class RoomOutboxMessage<T : MessageEventContent>(
         @Serializable
         @SerialName("encryption_algorithm_not_supported")
         data object EncryptionAlgorithmNotSupported : SendError
-
-        /**
-         * The room does not exist locally. You should wait that a created room exist locally before sending messages.
-         */
-        @Serializable
-        @SerialName("room_not_found_locally")
-        data object RoomDataNotFoundLocally : SendError
 
         @Serializable
         @SerialName("unknown")
