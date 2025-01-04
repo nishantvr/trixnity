@@ -8,6 +8,7 @@ import kotlinx.serialization.Transient
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.WithoutAuth
 
 /**
@@ -17,6 +18,7 @@ import net.folivo.trixnity.core.WithoutAuth
 @Resource("/_matrix/media/v3/thumbnail/{serverName}/{mediaId}")
 @HttpMethod(GET)
 @WithoutAuth
+@RateLimited
 @Deprecated("use DownloadThumbnail instead")
 data class DownloadThumbnailLegacy(
     @SerialName("serverName") val serverName: String,

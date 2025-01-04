@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.WithoutAuth
 
 /**
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.WithoutAuth
 @Resource("/_matrix/media/v3/preview_url")
 @HttpMethod(GET)
 @WithoutAuth
+@RateLimited
 @Deprecated("use GetUrlPreview instead")
 data class GetUrlPreviewLegacy(
     @SerialName("url") val url: String,
