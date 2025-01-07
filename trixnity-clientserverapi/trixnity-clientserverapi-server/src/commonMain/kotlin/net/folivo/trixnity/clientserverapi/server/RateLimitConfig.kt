@@ -15,7 +15,7 @@ val usernameRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
 }
 
 
-val defaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
+val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
     of<Register>(config=registrationRateLimitConfig)
     of<IsUsernameAvailable>(config=usernameRateLimitConfig)
 }

@@ -34,7 +34,7 @@ class AuthenticationRoutesTest {
             installMatrixAccessTokenAuth {
                 authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
-            matrixApiServer(json, defaultClientServerApiRateLimitConfig) {
+            matrixApiServer(json, DefaultClientServerApiRateLimitConfig) {
                 authenticationApiRoutes(handlerMock, json, mapping)
             }
         }
