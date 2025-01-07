@@ -28,7 +28,7 @@ fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitCo
     install(Resources)
     rateLimits?.let {
         install(RateLimit) {
-            it.configs.forEach { (name, configure) ->
+            it.rateLimits.forEach { (name, configure) ->
                 register(name) {
                     configure()
                 }

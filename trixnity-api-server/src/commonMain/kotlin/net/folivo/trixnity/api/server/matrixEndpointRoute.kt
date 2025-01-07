@@ -2,8 +2,8 @@ package net.folivo.trixnity.api.server
 
 import io.ktor.http.*
 import io.ktor.server.application.*
-import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.application.hooks.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -92,6 +92,7 @@ inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLim
     crossinline block: suspend RoutingContext.(ENDPOINT) -> Unit
 ) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
     // if we are rate limiting, wrap the resource with the rate limit configuration, else just use the configuration
+    // TODO is there a good way to figure out what the rate limit name for a particular endpoint is?
     rateLimit(MatrixRateLimitConfig.getRateLimitName<ENDPOINT>()) {
         matrixEndpointResource<ENDPOINT>(block)
     }
