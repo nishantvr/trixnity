@@ -1,7 +1,6 @@
 package net.folivo.trixnity.clientserverapi.server
 
 import io.ktor.http.*
-import io.ktor.server.application.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -11,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import net.folivo.trixnity.api.server.MatrixEndpointContext
+import net.folivo.trixnity.api.server.MatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixEndpointRateLimitMiddleware
 import net.folivo.trixnity.clientserverapi.model.uia.MatrixUIAEndpoint
 import net.folivo.trixnity.clientserverapi.model.uia.RequestWithUIA
@@ -23,9 +23,10 @@ import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappi
 inline fun <reified ENDPOINT : MatrixUIAEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixUIAEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, RequestWithUIA<REQUEST>, ResponseWithUIA<RESPONSE>>.() -> ResponseWithUIA<RESPONSE>,
 ) {
-    matrixEndpointRateLimitMiddleware<ENDPOINT> { endpoint ->
+    matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
         val requestSerializer: KSerializer<REQUEST>? = endpoint.plainRequestSerializerBuilder(mappings, json)
         val requestBody: RequestWithUIA<REQUEST> =
             when {

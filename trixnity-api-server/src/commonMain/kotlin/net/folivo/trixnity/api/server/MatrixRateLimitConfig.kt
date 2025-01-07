@@ -9,6 +9,9 @@ data class MatrixRateLimitConfig(
     val rateLimits: Map<RateLimitName, RateLimitProviderConfig.() -> Unit>,
     val mappings: Map<KClass<out MatrixEndpoint<*, *>>, RateLimitName>
 ) {
+    inline fun <reified C: MatrixEndpoint<*, *>> rateLimitNameFor() = rateLimitNameFor(C::class)
+    fun <C : MatrixEndpoint<*, *>> rateLimitNameFor(matrixEndpointClass : KClass<C>) = mappings[matrixEndpointClass]
+
     companion object {
         inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = getRateLimitName(C::class)
         // prefer simpleName for better readability in logs, but fall back to just a base toString() if we need (should rarely if ever happen)
@@ -35,7 +38,7 @@ class MatrixRateLimitConfigBuilder {
     }
 
     fun <C : MatrixEndpoint<*, *>> of(vararg classes: KClass<C>, config: RateLimitProviderConfig.() -> Unit) {
-        val name = RateLimitName("shared-${sharedConfigNameId}")
+        val name = RateLimitName("trixnity-shared-${sharedConfigNameId}")
         sharedConfigNameId++
         classes.forEach { of(it, name, config) }
     }

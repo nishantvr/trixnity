@@ -13,8 +13,8 @@ import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappi
 
 fun Application.matrixClientServerApiServer(
     accessTokenAuthenticationFunction: AccessTokenAuthenticationFunction,
-    rateLimits: MatrixRateLimitConfig = DefaultClientServerApiRateLimitConfig,
     eventContentSerializerMappings: EventContentSerializerMappings = DefaultEventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig = DefaultClientServerApiRateLimitConfig,
     json: Json = createMatrixEventJson(eventContentSerializerMappings),
     routes: Route.() -> Unit,
 ) {

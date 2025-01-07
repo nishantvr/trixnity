@@ -36,8 +36,9 @@ val withoutAuthAttributeKey = AttributeKey<AuthRequired>("matrixEndpointAuthRequ
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
-    ) = matrixEndpointRateLimitMiddleware<ENDPOINT> { endpoint ->
+    ) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
     val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
     val requestBody: REQUEST =
         when {
@@ -62,17 +63,20 @@ inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUES
 inline fun <reified ENDPOINT : MatrixEndpoint<Unit, Unit>> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, Unit, Unit>.() -> Unit
-) = matrixEndpoint<ENDPOINT, Unit, Unit>(json, mappings, handler = handler)
+) = matrixEndpoint<ENDPOINT, Unit, Unit>(json, mappings, rateLimits, handler = handler)
 
 @JvmName("matrixEndpointWithUnitResponse")
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, Unit>, reified REQUEST> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, Unit>.() -> Unit
 ) = matrixEndpoint<ENDPOINT, REQUEST, Unit>(
     json,
     mappings,
+    rateLimits,
     handler = handler
 )
 
@@ -80,20 +84,21 @@ inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, Unit>, reified REQUEST> R
 inline fun <reified ENDPOINT : MatrixEndpoint<Unit, RESPONSE>, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, Unit, RESPONSE>.() -> RESPONSE
 ) = matrixEndpoint<ENDPOINT, Unit, RESPONSE>(
     json,
     mappings,
+    rateLimits,
     handler = handler
 )
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLimitMiddleware(
+    rateLimits: MatrixRateLimitConfig,
     crossinline block: suspend RoutingContext.(ENDPOINT) -> Unit
 ) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
-    // if we are rate limiting, wrap the resource with the rate limit configuration, else just use the configuration
-    // TODO is there a good way to figure out what the rate limit name for a particular endpoint is?
-    rateLimit(MatrixRateLimitConfig.getRateLimitName<ENDPOINT>()) {
+    rateLimit(rateLimits.rateLimitNameFor<ENDPOINT>() ?: throw IllegalArgumentException("No rate limit name found for annotated endpoint ${ENDPOINT::class.simpleName}")) {
         matrixEndpointResource<ENDPOINT>(block)
     }
 } ?: matrixEndpointResource<ENDPOINT>(block)
