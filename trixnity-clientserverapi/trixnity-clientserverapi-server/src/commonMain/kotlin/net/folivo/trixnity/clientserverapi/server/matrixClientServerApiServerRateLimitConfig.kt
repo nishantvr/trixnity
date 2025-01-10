@@ -28,8 +28,6 @@ val genericRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
     requestKey { it.request.origin.remoteAddress }
 }
 
-val disabledRateLimitConfig: RateLimitProviderConfig.() -> Unit = { RateLimiter.Unlimited }
-
 // these default rate limits are a best-effort attempt to emulate the rate limits of synapse
 // see: https://element-hq.github.io/synapse/latest/usage/configuration/config_documentation.html#ratelimiting
 // Ktor's plugin doesn't currently support a burst-throttle mechanism, so there are some differences,
