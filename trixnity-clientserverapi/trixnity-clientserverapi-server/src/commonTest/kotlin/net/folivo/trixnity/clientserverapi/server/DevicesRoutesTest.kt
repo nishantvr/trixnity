@@ -11,6 +11,7 @@ import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
+import net.folivo.trixnity.api.server.createMatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.devices.DeleteDevices
 import net.folivo.trixnity.clientserverapi.model.devices.Device
@@ -26,6 +27,7 @@ import kotlin.test.Test
 class DevicesRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<DevicesApiHandler>()
 
@@ -34,8 +36,8 @@ class DevicesRoutesTest {
             installMatrixAccessTokenAuth {
                 authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
-            matrixApiServer(json) {
-                devicesApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                devicesApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

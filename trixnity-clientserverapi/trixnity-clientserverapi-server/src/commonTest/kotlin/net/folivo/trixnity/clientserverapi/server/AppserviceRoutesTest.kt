@@ -21,6 +21,7 @@ import kotlin.test.Test
 class AppserviceRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<AppserviceApiHandler>()
 
@@ -29,8 +30,8 @@ class AppserviceRoutesTest {
             installMatrixAccessTokenAuth {
                 authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
-            matrixApiServer(json) {
-                appserviceApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                appserviceApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

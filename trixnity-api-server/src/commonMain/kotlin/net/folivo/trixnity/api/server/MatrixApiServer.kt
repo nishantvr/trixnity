@@ -16,25 +16,23 @@ import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.ErrorResponseSerializer
 import net.folivo.trixnity.core.MatrixServerException
 
-// TODO should rate limits always have a default?
-fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig? = null, routes: Route.() -> Unit) {
+fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig, routes: Route.() -> Unit) {
     installMatrixApiServer(json, rateLimits)
     routing {
         routes()
     }
 }
 
-fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig?) {
+fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig) {
     install(Resources)
-    rateLimits?.let {
-        install(RateLimit) {
-            it.rateLimits.forEach { (name, configure) ->
-                register(name) {
-                    configure()
-                }
+    install(RateLimit) {
+        rateLimits.rateLimits.forEach { (name, configure) ->
+            register(name) {
+                configure()
             }
         }
     }
+
     install(StatusPages) {
         exception { call: ApplicationCall, cause: Throwable ->
             call.application.log.error(cause)

@@ -13,6 +13,7 @@ import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import net.folivo.trixnity.api.server.createMatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.clientserverapi.model.sync.Sync.Response.*
@@ -46,6 +47,7 @@ import kotlin.test.Test
 class SyncRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<SyncApiHandler>()
 
@@ -54,8 +56,8 @@ class SyncRoutesTest {
             installMatrixAccessTokenAuth {
                 authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
-            matrixApiServer(json) {
-                syncApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                syncApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

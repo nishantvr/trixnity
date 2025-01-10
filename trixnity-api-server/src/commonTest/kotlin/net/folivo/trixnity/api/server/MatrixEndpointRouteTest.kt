@@ -24,6 +24,10 @@ import kotlin.test.Test
 class MatrixEndpointRouteTest {
     private val json = createMatrixEventJson()
     private val contentMappings = createDefaultEventContentSerializerMappings()
+    // TODO
+//    private val rateLimits = createMatrixRateLimitConfig {}
+    // TODO we need a better way to handle tests?
+    private val rateLimits = MatrixRateLimitConfig.None
 
     @Serializable
     @Resource("/path/{pathParam}")
@@ -60,7 +64,7 @@ class MatrixEndpointRouteTest {
     fun shouldHandleRequest() = testApplication {
         application {
             matrixApiServer(json) {
-                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings) {
+                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings, rateLimits) {
                     endpoint.pathParam shouldBe "unicorn"
                     endpoint.requestParam shouldBe "2"
                     requestBody.includeDino shouldBe true
@@ -83,11 +87,11 @@ class MatrixEndpointRouteTest {
         var postHasBeenCalled = false
         application {
             matrixApiServer(json) {
-                matrixEndpoint<GetPath, Unit, GetPath.Response>(json, contentMappings) {
+                matrixEndpoint<GetPath, Unit, GetPath.Response>(json, contentMappings, rateLimits) {
                     getHasBeenCalled = true
                     GetPath.Response("anti-dino")
                 }
-                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings) {
+                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings, rateLimits) {
                     postHasBeenCalled = true
                     PostPath.Response("dino")
                 }
@@ -178,7 +182,8 @@ class MatrixEndpointRouteTest {
             matrixApiServer(json) {
                 matrixEndpoint<PostPathWithCustomSerializer, PostPathWithCustomSerializer.Request, PostPathWithCustomSerializer.Response>(
                     json,
-                    contentMappings
+                    contentMappings,
+                    rateLimits
                 ) {
                     requestBody.includeDino shouldBe false
                     PostPathWithCustomSerializer.Response("dino")
@@ -203,7 +208,7 @@ class MatrixEndpointRouteTest {
     fun shouldHandleUnitRequestAndResponse() = testApplication {
         application {
             matrixApiServer(json) {
-                matrixEndpoint<UnitPath, Unit, Unit>(json, contentMappings) {
+                matrixEndpoint<UnitPath, Unit, Unit>(json, contentMappings, rateLimits) {
                     requestBody shouldBe Unit
                 }
             }

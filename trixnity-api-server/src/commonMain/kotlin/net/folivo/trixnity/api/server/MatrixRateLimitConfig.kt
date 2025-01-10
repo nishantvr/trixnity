@@ -7,7 +7,7 @@ import kotlin.reflect.KClass
 
 data class MatrixRateLimitConfig(
     val rateLimits: Map<RateLimitName, RateLimitProviderConfig.() -> Unit>,
-    val mappings: Map<KClass<out MatrixEndpoint<*, *>>, RateLimitName>
+    val mappings: Map<KClass<out MatrixEndpoint<*, *>>, RateLimitName>,
 ) {
     inline fun <reified C: MatrixEndpoint<*, *>> rateLimitNameFor() = rateLimitNameFor(C::class)
     fun <C : MatrixEndpoint<*, *>> rateLimitNameFor(matrixEndpointClass : KClass<C>) = mappings[matrixEndpointClass]
@@ -16,10 +16,12 @@ data class MatrixRateLimitConfig(
         inline fun <reified C: MatrixEndpoint<*, *>> getRateLimitName() = getRateLimitName(C::class)
         // prefer simpleName for better readability in logs, but fall back to just a base toString() if we need (should rarely if ever happen)
         fun <C: MatrixEndpoint<*,*>> getRateLimitName(matrixEndpointClass:  KClass<C>) = RateLimitName("trixnity-${matrixEndpointClass.simpleName ?: matrixEndpointClass.toString()}")
+        val None = MatrixRateLimitConfig(emptyMap(), emptyMap())
     }
 }
 
-fun createMatrixRateLimitConfig(builder: MatrixRateLimitConfigBuilder.() -> Unit): MatrixRateLimitConfig = MatrixRateLimitConfigBuilder().apply(builder).build()
+fun createMatrixRateLimitConfig(builder: MatrixRateLimitConfigBuilder.() -> Unit = {}): MatrixRateLimitConfig = MatrixRateLimitConfigBuilder().apply(builder).build()
+
 
 class MatrixRateLimitConfigBuilder {
     // this serves as a one-up counter for "shared" rate limits
@@ -37,7 +39,7 @@ class MatrixRateLimitConfigBuilder {
         matrixEndpointRateLimitNames[matrixEndpointClass] = rateLimitName
     }
 
-    fun <C : MatrixEndpoint<*, *>> of(vararg classes: KClass<C>, config: RateLimitProviderConfig.() -> Unit) {
+    fun <C : MatrixEndpoint<*, *>> of(vararg classes: KClass<out C>, config: RateLimitProviderConfig.() -> Unit) {
         val name = RateLimitName("trixnity-shared-${sharedConfigNameId}")
         sharedConfigNameId++
         classes.forEach { of(it, name, config) }
