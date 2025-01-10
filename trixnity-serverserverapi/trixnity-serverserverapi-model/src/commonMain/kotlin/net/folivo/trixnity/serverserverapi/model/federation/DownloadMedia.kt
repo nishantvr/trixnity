@@ -8,6 +8,7 @@ import kotlinx.serialization.Transient
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 
 /**
  * @see <a href="https://spec.matrix.org/v1.11/server-server-api/#get_matrixfederationv1mediadownloadmediaid">matrix spec</a>
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.MatrixEndpoint
 @Serializable
 @Resource("/_matrix/federation/v1/media/download/{mediaId}")
 @HttpMethod(GET)
+@RateLimited
 data class DownloadMedia(
     @SerialName("mediaId") val mediaId: String,
     @SerialName("timeout_ms") val timeoutMs: Long? = null,

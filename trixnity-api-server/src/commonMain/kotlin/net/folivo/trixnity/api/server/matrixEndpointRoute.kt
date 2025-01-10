@@ -36,7 +36,7 @@ val withoutAuthAttributeKey = AttributeKey<AuthRequired>("matrixEndpointAuthRequ
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
-    rateLimits: MatrixRateLimitConfig,
+    rateLimits: MatrixRateLimitConfig? = null,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
     ) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
     val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
@@ -95,12 +95,12 @@ inline fun <reified ENDPOINT : MatrixEndpoint<Unit, RESPONSE>, reified RESPONSE>
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLimitMiddleware(
-    rateLimits: MatrixRateLimitConfig,
+    rateLimits: MatrixRateLimitConfig?,
     crossinline block: suspend RoutingContext.(ENDPOINT) -> Unit
 ) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
-    rateLimit(rateLimits.rateLimitNameFor<ENDPOINT>() ?: throw IllegalArgumentException("No rate limit name found for annotated endpoint ${ENDPOINT::class.simpleName}")) {
+    rateLimits?.let {rateLimit(it.rateLimitNameFor<ENDPOINT>() ?: throw IllegalArgumentException("No rate limit name found for annotated endpoint ${ENDPOINT::class.simpleName}")) {
         matrixEndpointResource<ENDPOINT>(block)
-    }
+    }}
 } ?: matrixEndpointResource<ENDPOINT>(block)
 
 
