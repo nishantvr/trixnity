@@ -16,19 +16,21 @@ import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.ErrorResponseSerializer
 import net.folivo.trixnity.core.MatrixServerException
 
-fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig, routes: Route.() -> Unit) {
+fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig? = null, routes: Route.() -> Unit) {
     installMatrixApiServer(json, rateLimits)
     routing {
         routes()
     }
 }
 
-fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig) {
+fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig?) {
     install(Resources)
-    install(RateLimit) {
-        rateLimits.rateLimits.forEach { (name, configure) ->
-            register(name) {
-                configure()
+    rateLimits?.let {
+        install(RateLimit) {
+            it.rateLimits.forEach { (name, configure) ->
+                register(name) {
+                    configure()
+                }
             }
         }
     }
