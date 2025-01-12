@@ -17,6 +17,6 @@ val genericRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
 }
 
 val DefaultServerServerApiRateLimitConfig = createMatrixRateLimitConfig {
-    of<DownloadMedia>(config = genericRateLimitConfig)
-    of<DownloadThumbnail>(config = genericRateLimitConfig)
+    of<DownloadMedia>(genericRateLimitConfig)
+    of<DownloadThumbnail>(genericRateLimitConfig)
 }

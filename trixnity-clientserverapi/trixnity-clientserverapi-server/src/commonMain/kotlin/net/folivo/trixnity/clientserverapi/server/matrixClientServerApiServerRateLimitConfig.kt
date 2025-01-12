@@ -111,24 +111,24 @@ val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
     // assuming all uploads are shared
     of(UploadMedia::class, UploadMediaByContentUri::class, CreateMedia::class, config = mediaCreateRateLimitConfig)
 
-    of<GetMediaConfig>(config = genericRateLimitConfig)
-    of<GetUrlPreview>(config = genericRateLimitConfig)
+    of<GetMediaConfig>(genericRateLimitConfig)
+    of<GetUrlPreview>(genericRateLimitConfig)
 
-    of<DownloadMediaLegacy>(config = genericRateLimitConfig)
-    of<DownloadThumbnailLegacy>(config = genericRateLimitConfig)
-    of<GetMediaConfigLegacy>(config = genericRateLimitConfig)
-    of<GetUrlPreviewLegacy>(config = genericRateLimitConfig)
+    of<DownloadMediaLegacy>(genericRateLimitConfig)
+    of<DownloadThumbnailLegacy>(genericRateLimitConfig)
+    of<GetMediaConfigLegacy>(genericRateLimitConfig)
+    of<GetUrlPreviewLegacy>(genericRateLimitConfig)
 
     // TODO should download have the same rate limits as upload?
-    of<DownloadMedia>(config = genericRateLimitConfig)
-    of<DownloadThumbnail>(config = genericRateLimitConfig)
+    of<DownloadMedia>(genericRateLimitConfig)
+    of<DownloadThumbnail>(genericRateLimitConfig)
 
-    of<SetRoomsKeyBackup>(config = genericRateLimitConfig)
+    of<SetRoomsKeyBackup>(genericRateLimitConfig)
 
     of(GetRoomKeyBackupVersionByVersion::class, GetRoomKeyBackupVersion::class, config = genericRateLimitConfig)
-    of<GetRoomKeyBackup>(config = genericRateLimitConfig)
+    of<GetRoomKeyBackup>(genericRateLimitConfig)
 
-    of<GetRoomsKeyBackup>(config = genericRateLimitConfig)
+    of<GetRoomsKeyBackup>(genericRateLimitConfig)
 
     // group deletes
     of(
@@ -138,74 +138,74 @@ val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
         config = genericRateLimitConfig
     )
 
-    of<DeleteRoomsKeyBackup>(config = genericRateLimitConfig)
+    of<DeleteRoomsKeyBackup>(genericRateLimitConfig)
 
-    of<SetRoomKeyBackup>(config = genericRateLimitConfig)
+    of<SetRoomKeyBackup>(genericRateLimitConfig)
     of(SetRoomKeyBackupVersion::class, SetRoomKeyBackupVersionByVersion::class, config = genericRateLimitConfig)
-    of<SetRoomKeyBackupData>(config = genericRateLimitConfig)
+    of<SetRoomKeyBackupData>(genericRateLimitConfig)
 
-    of<GetRoomKeyBackupData>(config = genericRateLimitConfig)
+    of<GetRoomKeyBackupData>(genericRateLimitConfig)
 
-    of<TimestampToEvent>(config = genericRateLimitConfig)
+    of<TimestampToEvent>(genericRateLimitConfig)
 
-    of<LeaveRoom>(config = genericRateLimitConfig)
+    of<LeaveRoom>(genericRateLimitConfig)
 
-    of<AddThirdPartyIdentifiers>(config = threePidValidationRateLimitConfig)
+    of<AddThirdPartyIdentifiers>(threePidValidationRateLimitConfig)
 
-    of<SearchUsers>(config = genericRateLimitConfig)
+    of<SearchUsers>(genericRateLimitConfig)
 
-    of<SetReceipt>(config = genericRateLimitConfig)
+    of<SetReceipt>(genericRateLimitConfig)
 
-    of<SetAvatarUrl>(config = genericRateLimitConfig)
+    of<SetAvatarUrl>(genericRateLimitConfig)
 
-    of<GetToken>(config = registrationTokenRateLimitConfig)
+    of<GetToken>(registrationTokenRateLimitConfig)
 
-    of<SetDisplayName>(config = genericRateLimitConfig)
+    of<SetDisplayName>(genericRateLimitConfig)
 
-    of<ForgetRoom>(config = genericRateLimitConfig)
+    of<ForgetRoom>(genericRateLimitConfig)
 
     // registration rate limits
-    of<IsUsernameAvailable>(config = registrationRateLimitConfig)
-    of<Register>(config = registrationRateLimitConfig)
+    of<IsUsernameAvailable>(registrationRateLimitConfig)
+    of<Register>(registrationRateLimitConfig)
 
-    of<InviteUser>(config = inviteRateLimitConfig)
+    of<InviteUser>(inviteRateLimitConfig)
 
-    of<GetHierarchy>(config = genericRateLimitConfig)
+    of<GetHierarchy>(genericRateLimitConfig)
 
-    of<GetLoginTypes>(config = genericRateLimitConfig)
+    of<GetLoginTypes>(genericRateLimitConfig)
 
-    of<SetReadMarkers>(config = genericRateLimitConfig)
+    of<SetReadMarkers>(genericRateLimitConfig)
 
-    of<SetPresence>(config = genericRateLimitConfig)
+    of<SetPresence>(genericRateLimitConfig)
 
-    of<JoinRoom>(config = joinRateLimitConfig)
-    of<KnockRoom>(config = joinRateLimitConfig)
+    of<JoinRoom>(joinRateLimitConfig)
+    of<KnockRoom>(joinRateLimitConfig)
 
-    of<DeactivateAccount>(config = genericRateLimitConfig)
+    of<DeactivateAccount>(genericRateLimitConfig)
 
-    of<GetRoomAliases>(config = genericRateLimitConfig)
+    of<GetRoomAliases>(genericRateLimitConfig)
 
-    of<SetPushers>(config = genericRateLimitConfig)
+    of<SetPushers>(genericRateLimitConfig)
 
-    of<Search>(config = genericRateLimitConfig)
-    of<GetCapabilities>(config = genericRateLimitConfig)
+    of<Search>(genericRateLimitConfig)
+    of<GetCapabilities>(genericRateLimitConfig)
 
-    of<SetPushRule>(config = genericRateLimitConfig)
+    of<SetPushRule>(genericRateLimitConfig)
 
-    of<SetTyping>(config = genericRateLimitConfig)
+    of<SetTyping>(genericRateLimitConfig)
 
-    of<GetThreads>(config = genericRateLimitConfig)
+    of<GetThreads>(genericRateLimitConfig)
 
-    of<Refresh>(config = registrationTokenRateLimitConfig)
-    of<Login>(config = loginAddressRateLimitConfig)
+    of<Refresh>(registrationTokenRateLimitConfig)
+    of<Login>(loginAddressRateLimitConfig)
 
-    of<GetOIDCRequestToken>(config = loginAddressRateLimitConfig)
+    of<GetOIDCRequestToken>(loginAddressRateLimitConfig)
 
-    of<BindThirdPartyIdentifiers>(config = threePidValidationRateLimitConfig)
+    of<BindThirdPartyIdentifiers>(threePidValidationRateLimitConfig)
 
-    of<IsRegistrationTokenValid>(config = registrationTokenRateLimitConfig)
+    of<IsRegistrationTokenValid>(registrationTokenRateLimitConfig)
 
-    of<ChangePassword>(config = genericRateLimitConfig)
+    of<ChangePassword>(genericRateLimitConfig)
 
-    of<WhoAmI>(config = genericRateLimitConfig)
+    of<WhoAmI>(genericRateLimitConfig)
 }
