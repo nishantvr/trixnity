@@ -1,9 +1,12 @@
 package net.folivo.trixnity.api.server
 
+import io.ktor.server.auth.*
+import io.ktor.server.plugins.*
 import io.ktor.server.plugins.ratelimit.*
 import net.folivo.trixnity.api.server.MatrixRateLimitConfig.Companion.getRateLimitName
 import net.folivo.trixnity.core.MatrixEndpoint
 import kotlin.reflect.KClass
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Contains configuration for a matrix server-side api to provide rate limiting.
@@ -120,5 +123,19 @@ class MatrixRateLimitConfigBuilder {
     fun <C : MatrixEndpoint<*, *>> of(vararg classes: KClass<out C>, config: RateLimitProviderConfig.() -> Unit) {
         val name = getRateLimitName(*classes)
             classes.forEach { of(it, name, config) }
+    }
+}
+
+// this matches the rate limiting that dendrite uses for all of its endpoints
+// https://github.com/element-hq/dendrite/blob/add73ec8661b2a156f6d217594fe3471951cfb08/dendrite-sample.yaml#L215
+// trixnity currently uses it for most rate limits
+val genericRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
+    rateLimiter(limit = 20, refillPeriod = 10.seconds)
+    // if we can, match on principal, otherwise by ip
+    // TODO principal here may be a single device instead of a user's account
+    // it might be good to create a principal that is for account and device!
+    requestKey {
+        // try principal first, then ip
+        it.principal<UserIdPrincipal>()?.name ?: it.request.origin.remoteAddress
     }
 }

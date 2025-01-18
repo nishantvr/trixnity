@@ -18,12 +18,14 @@ kotlin {
             dependencies {
                 api(projects.trixnityCore)
 
+                api(libs.ktor.server.rate.limit)
+
                 implementation(libs.ktor.server.core)
                 implementation(libs.ktor.server.contentNegotiation)
                 implementation(libs.ktor.server.resources)
                 implementation(libs.ktor.server.statusPages)
                 implementation(libs.ktor.serialization.kotlinx.json)
-                api(libs.ktor.server.rate.limit)
+                implementation(libs.ktor.server.auth)
 
                 implementation(libs.oshai.logging)
             }
