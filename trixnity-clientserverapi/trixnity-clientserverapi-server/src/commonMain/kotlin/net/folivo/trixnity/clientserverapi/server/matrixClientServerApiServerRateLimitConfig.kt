@@ -1,5 +1,7 @@
 package net.folivo.trixnity.clientserverapi.server
 
+import io.ktor.http.*
+import io.ktor.server.auth.*
 import io.ktor.server.plugins.*
 import io.ktor.server.plugins.ratelimit.*
 import net.folivo.trixnity.api.server.createMatrixRateLimitConfig
@@ -16,6 +18,8 @@ import net.folivo.trixnity.clientserverapi.model.users.SearchUsers
 import net.folivo.trixnity.clientserverapi.model.users.SetAvatarUrl
 import net.folivo.trixnity.clientserverapi.model.users.SetDisplayName
 import net.folivo.trixnity.clientserverapi.model.users.SetPresence
+import net.folivo.trixnity.core.ErrorResponse
+import net.folivo.trixnity.core.MatrixServerException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -52,8 +56,7 @@ val loginAddressRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
 // we currently don't do that, so instead pick a rate limit in between the two
 val joinRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
     rateLimiter(limit = 10, refillPeriod = 5.minutes)
-    // TODO account instead once it's ready!
-    requestKey { it.request.origin.remoteAddress }
+    requestKey { it.principal<UserIdPrincipal>()?.name ?: throw MatrixServerException(HttpStatusCode.Unauthorized, ErrorResponse.Unauthorized("Must log in first")) }
 }
 
 val threePidValidationRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
@@ -67,8 +70,7 @@ val inviteRateLimitConfig: RateLimitProviderConfig.() -> Unit = genericRateLimit
 
 val mediaCreateRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
     rateLimiter(limit = 50, refillPeriod = 5.seconds)
-    // TODO account instead once it's ready!
-    requestKey { it.request.origin.remoteAddress }
+    requestKey { it.principal<UserIdPrincipal>()?.name ?: throw MatrixServerException(HttpStatusCode.Unauthorized, ErrorResponse.Unauthorized("Must log in first")) }
 }
 
 val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
