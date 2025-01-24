@@ -1,6 +1,5 @@
 package net.folivo.trixnity.clientserverapi.server
 
-import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.plugins.*
 import io.ktor.server.plugins.ratelimit.*
@@ -18,11 +17,8 @@ import net.folivo.trixnity.clientserverapi.model.users.SearchUsers
 import net.folivo.trixnity.clientserverapi.model.users.SetAvatarUrl
 import net.folivo.trixnity.clientserverapi.model.users.SetDisplayName
 import net.folivo.trixnity.clientserverapi.model.users.SetPresence
-import net.folivo.trixnity.core.ErrorResponse
-import net.folivo.trixnity.core.MatrixServerException
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-
 
 
 // these rate limits are a best-effort attempt to emulate the rate limits of synapse
@@ -56,7 +52,10 @@ val loginAddressRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
 // we currently don't do that, so instead pick a rate limit in between the two
 val joinRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
     rateLimiter(limit = 10, refillPeriod = 5.minutes)
-    requestKey { it.principal<UserIdPrincipal>()?.name ?: throw MatrixServerException(HttpStatusCode.Unauthorized, ErrorResponse.Unauthorized("Must log in first")) }
+    // TODO KTOR currently does not support getting auth results in rate limiting, because the rate limit logic is handled first
+    // using ip as a fallback until principal can be used
+    // see https://youtrack.jetbrains.com/issue/KTOR-8032/RateLimit-Allow-limit-requests-based-on-authentication-result
+    requestKey { it.principal<UserIdPrincipal>()?.name ?: it.request.origin.remoteAddress }
 }
 
 val threePidValidationRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
@@ -70,7 +69,10 @@ val inviteRateLimitConfig: RateLimitProviderConfig.() -> Unit = genericRateLimit
 
 val mediaCreateRateLimitConfig: RateLimitProviderConfig.() -> Unit = {
     rateLimiter(limit = 50, refillPeriod = 5.seconds)
-    requestKey { it.principal<UserIdPrincipal>()?.name ?: throw MatrixServerException(HttpStatusCode.Unauthorized, ErrorResponse.Unauthorized("Must log in first")) }
+    // TODO KTOR currently does not support getting auth results in rate limiting, because the rate limit logic is handled first
+    // using ip as a fallback until principal can be used
+    // see https://youtrack.jetbrains.com/issue/KTOR-8032/RateLimit-Allow-limit-requests-based-on-authentication-result
+    requestKey { it.principal<UserIdPrincipal>()?.name ?: it.request.origin.remoteAddress }
 }
 
 val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
