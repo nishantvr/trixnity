@@ -53,9 +53,7 @@ data class MatrixRateLimitConfig(
                 RateLimitName("trixnity-${matrixEndpointClasses.first().rateLimitName}")
             } else {
                 RateLimitName(
-                    "trixnity-shared-[${
-                        matrixEndpointClasses.map { it.rateLimitName }.sorted().joinToString()
-                    }]"
+                    "trixnity-shared-${matrixEndpointClasses.map { it.rateLimitName }.sorted()}"
                 )
             }
 
