@@ -18,7 +18,7 @@ import net.folivo.trixnity.core.model.UserId
 @Resource("/_matrix/client/v3/register")
 @HttpMethod(POST)
 @RateLimited
-@Auth(AuthRequired.NO)
+@Auth(AuthRequired.NEVER)
 data class Register(
     @SerialName("kind") val kind: AccountType? = null,
 ) : MatrixUIAEndpoint<Register.Request, Register.Response> {
