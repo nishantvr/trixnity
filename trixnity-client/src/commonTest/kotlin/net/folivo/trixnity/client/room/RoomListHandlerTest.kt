@@ -2,8 +2,8 @@ package net.folivo.trixnity.client.room
 
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.core.spec.style.scopes.ShouldSpecContainerScope
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
-import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -14,7 +14,6 @@ import net.folivo.trixnity.client.store.*
 import net.folivo.trixnity.clientserverapi.client.SyncEvents
 import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom
-import net.folivo.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.LeftRoom
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -800,23 +799,7 @@ class RoomListHandlerTest : ShouldSpec({
         }
     }
     context(RoomListHandler::deleteLeftRooms.name) {
-        should("forget rooms on leave when activated") {
-            cut.deleteLeftRooms(
-                SyncEvents(
-                    Sync.Response(
-                        nextBatch = "",
-                        room = Sync.Response.Rooms(
-                            leave = mapOf(roomId to LeftRoom())
-                        )
-                    ),
-                    emptyList()
-                )
-            )
-
-            forgetRooms shouldBe listOf(roomId)
-        }
-        should("not forget rooms on leave when disabled") {
-            config.deleteRoomsOnLeave = false
+        should("forget rooms on forget when activated") {
             roomStore.update(roomId) { simpleRoom.copy(membership = Membership.LEAVE) }
 
             roomStore.getAll().first { it.size == 1 }
@@ -826,13 +809,51 @@ class RoomListHandlerTest : ShouldSpec({
                     Sync.Response(
                         nextBatch = "",
                         room = Sync.Response.Rooms(
-                            leave = mapOf(roomId to LeftRoom())
+                            leave = mapOf()
                         )
                     ), emptyList()
                 )
             )
 
-            roomStore.get(roomId).first() shouldNotBe null
+            forgetRooms shouldBe listOf(roomId)
+        }
+        should("not forget rooms when still part of sync") {
+            config.deleteRoomsOnForget = false
+            roomStore.update(roomId) { simpleRoom.copy(membership = Membership.LEAVE) }
+
+            roomStore.getAll().first { it.size == 1 }
+
+            cut.deleteLeftRooms(
+                SyncEvents(
+                    Sync.Response(
+                        nextBatch = "",
+                        room = Sync.Response.Rooms(
+                            leave = mapOf(roomId to Sync.Response.Rooms.LeftRoom())
+                        )
+                    ), emptyList()
+                )
+            )
+
+            forgetRooms.shouldBeEmpty()
+        }
+        should("not forget rooms on leave when disabled") {
+            config.deleteRoomsOnForget = false
+            roomStore.update(roomId) { simpleRoom.copy(membership = Membership.LEAVE) }
+
+            roomStore.getAll().first { it.size == 1 }
+
+            cut.deleteLeftRooms(
+                SyncEvents(
+                    Sync.Response(
+                        nextBatch = "",
+                        room = Sync.Response.Rooms(
+                            leave = mapOf()
+                        )
+                    ), emptyList()
+                )
+            )
+
+            forgetRooms.shouldBeEmpty()
         }
     }
 })

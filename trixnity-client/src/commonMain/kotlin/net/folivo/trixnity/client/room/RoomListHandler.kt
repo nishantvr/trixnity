@@ -338,18 +338,14 @@ class RoomListHandler(
 
     internal suspend fun deleteLeftRooms(syncEvents: SyncEvents) {
         val syncLeaveRooms = syncEvents.syncResponse.room?.leave?.keys
-        if (syncLeaveRooms != null && config.deleteRoomsOnLeave) {
+        if (syncLeaveRooms != null && config.deleteRoomsOnForget) {
             val existingLeaveRooms = roomStore.getAll().first()
                 .filter { it.value.first()?.membership == Membership.LEAVE }
                 .keys
 
-            if ((existingLeaveRooms - syncLeaveRooms).isNotEmpty()) {
-                log.warn { "there were LEAVE rooms which should have already been deleted (existingLeaveRooms=$existingLeaveRooms syncLeaveRooms=$syncLeaveRooms)" }
-            }
-
-            val forgetRooms = existingLeaveRooms + syncLeaveRooms
-
             log.trace { "existingLeaveRooms=$existingLeaveRooms syncLeaveRooms=$syncLeaveRooms" }
+
+            val forgetRooms = existingLeaveRooms - syncLeaveRooms
             if (forgetRooms.isNotEmpty()) {
                 log.debug { "forget rooms: $forgetRooms" }
                 tm.transaction {

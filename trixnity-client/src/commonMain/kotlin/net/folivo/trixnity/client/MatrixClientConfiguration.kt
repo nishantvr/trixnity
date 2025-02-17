@@ -37,9 +37,9 @@ data class MatrixClientConfiguration(
     var autoJoinUpgradedRooms: Boolean = true,
 
     /**
-     * Delete a room, when it's membership is [Membership.LEAVE].
+     * Delete a room, when it's membership is [Membership.LEAVE] and the user called `/forget` or the homeserver has enabled auto-forget.
      */
-    var deleteRoomsOnLeave: Boolean = true,
+    var deleteRoomsOnForget: Boolean = true,
 
     /**
      * Set the delay, after which a sent outbox message is deleted. The delay is checked each time a sync is received.

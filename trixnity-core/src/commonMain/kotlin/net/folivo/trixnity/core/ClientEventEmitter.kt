@@ -294,13 +294,13 @@ fun <T : List<ClientEvent<*>>> ClientEventEmitter<T>.subscribeAsFlow(priority: I
         awaitClose { unsubscribe() }
     }
 
-/**
+/**^
  * Subscribe with a flow.
  *
  * If you want, that exceptions are passed to the sync loop (so sync is cancelled on an error),
  * you should use [subscribeContent] and unsubscribe.
  */
-fun ClientEventEmitter<*>.subscribeChangeAsFlow(priority: Int = Priority.DEFAULT): Flow<Unit> = callbackFlow {
+fun ClientEventEmitter<*>.subscribeSyncEventsAsFlow(priority: Int = Priority.DEFAULT): Flow<Unit> = callbackFlow {
     val unsubscribe = subscribe(priority) { send(Unit) }
     awaitClose { unsubscribe() }
 }
