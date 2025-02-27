@@ -32,6 +32,7 @@ include(
     "trixnity-client:trixnity-client-repository-indexeddb",
     "trixnity-client:trixnity-client-repository-room",
 )
+include("trixnity-server")
 include("trixnity-applicationservice")
 include("test-utils")
 
