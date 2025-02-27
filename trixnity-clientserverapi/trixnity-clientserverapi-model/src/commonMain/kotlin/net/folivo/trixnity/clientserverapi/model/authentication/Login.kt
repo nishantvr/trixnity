@@ -21,7 +21,7 @@ object Login : MatrixEndpoint<Login.Request, Login.Response> {
     @Serializable
     data class Request(
         @SerialName("type")
-        val type: String,
+        val type: LoginType,
         @SerialName("identifier")
         val identifier: IdentifierType? = null,
         @SerialName("password")
