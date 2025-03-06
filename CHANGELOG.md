@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Possibility to configure a MatrixClientServerApiClient via MatrixClientConfiguration
+- `RoomMessageEventContent` should have `type`
 
 ### Changed
 
@@ -19,11 +19,50 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Send access token to endpoints when server wants to.
-- Redacted TimelineEvent should not be replaced by edits.
-- Fix error enumerating account registration flows
+- Removed replace TimelineEvents content by outbox content to prevent upload:// uris in TimelineEvent
 
 ### Security
+
+## 4.13.1
+
+### Changed
+
+- Improved typing of keys to prevent future signing errors
+
+### Fixed
+
+- Fixed wrong signing of one time keys leading to unencryptable messages
+
+## 4.13.0
+
+### Added
+
+- Event content types for VOIP.
+
+### Changed
+
+- `AccessTokenAuthenticationFunction` now allows servers to set `soft_logout`.
+
+### Removed
+
+- Removed thumbnail creation support (via korge), which never worked reliable.
+
+### Fixed
+
+- Ignore status code for onLogout callback check.
+- Logout and LogoutAll should send empty request body.
+
+## 4.12.3
+
+### Added
+
+- Possibility to configure a MatrixClientServerApiClient via MatrixClientConfiguration.
+
+### Fixed
+
+- Send access token to endpoints when server wants to.
+- Redacted TimelineEvent should not be replaced by edits.
+- Fix error enumerating account registration flows.
 
 ## 4.12.2
 
@@ -35,8 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Fixed use authentication with `GetMediaConfigLegacy`
-- Fixed use authentication with `GetPublicRooms`
+- Fixed use authentication with `GetMediaConfigLegacy`.
+- Fixed use authentication with `GetPublicRooms`.
 
 ## 4.12.0
 
@@ -56,6 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Parameter `from` in `RoomsApiClient::getRelations*` is nullable.
 - Performance improvements in cache: Skip cache, when an entry is not subscribed by anyone.
 - Performance improvements in cache: Don't start coroutine for each cache entry and instead invalidate cache in loop.
+- Account for thumbnail file size in upload progress for files, images and videos
 
 ### Removed
 
