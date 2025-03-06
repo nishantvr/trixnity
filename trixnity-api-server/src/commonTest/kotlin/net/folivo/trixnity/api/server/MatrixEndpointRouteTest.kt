@@ -1,5 +1,7 @@
 package net.folivo.trixnity.api.server
 
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -16,10 +18,12 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
 
 class MatrixEndpointRouteTest {
     private val json = createMatrixEventJson()
@@ -222,4 +226,40 @@ class MatrixEndpointRouteTest {
         response.status shouldBe HttpStatusCode.OK
     }
 
+
+    @Serializable
+    @Resource("/rateLimit")
+    @HttpMethod(net.folivo.trixnity.core.HttpMethodType.GET)
+    @RateLimited
+    object RateLimitPath : MatrixEndpoint<Unit, Unit>
+
+    @Test
+    fun shouldRespondMatrixServerExceptionWhenRateLimited() = testApplication {
+        application {
+            val rateLimitConfig = createMatrixRateLimitConfig {
+                of<RateLimitPath> {
+                    rateLimiter(limit = 1, refillPeriod = 1.days)
+                }
+            }
+            matrixApiServer(json, rateLimitConfig) {
+                matrixEndpoint<RateLimitPath, Unit, Unit>(json, contentMappings, rateLimitConfig) {
+                }
+            }
+        }
+        val okResponse = client.get("/rateLimit") {
+                contentType(ContentType.Application.Json)
+//                setBody("""{}""")
+        }
+
+        okResponse.status shouldBe HttpStatusCode.OK
+
+        val rateLimitedResponse = client.get("/rateLimit") {
+            contentType(ContentType.Application.Json)
+        }
+
+        rateLimitedResponse.status shouldBe HttpStatusCode.TooManyRequests
+        rateLimitedResponse.headers.names() shouldContain "Retry-After"
+        rateLimitedResponse.headers["Retry-After"]?.toIntOrNull().shouldNotBeNull()
+        // TODO body!
+    }
 }
