@@ -90,6 +90,7 @@ val DefaultClientServerApiRateLimitConfig = createMatrixRateLimitConfig {
 
     of<DownloadMedia>(genericRateLimitConfig)
     of<DownloadThumbnail>(genericRateLimitConfig)
+    of<DownloadMediaWithFileName>(genericRateLimitConfig)
 
     // rooms key rate limits
     of<GetRoomsKeyBackup>(genericRateLimitConfig)

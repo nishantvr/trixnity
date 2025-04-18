@@ -1,8 +1,12 @@
 package net.folivo.trixnity.clientserverapi.client
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.client.*
 import io.ktor.client.engine.*
 import io.ktor.http.*
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.DefaultEventContentSerializerMappings
@@ -10,7 +14,10 @@ import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappi
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
+private val log = KotlinLogging.logger {}
+
 interface MatrixClientServerApiClient : AutoCloseable {
+    val baseClient: MatrixClientServerApiBaseClient
     val appservice: AppserviceApiClient
     val authentication: AuthenticationApiClient
     val discovery: DiscoveryApiClient
@@ -50,23 +57,26 @@ interface MatrixClientServerApiClientFactory {
         onLogout: suspend (LogoutInfo) -> Unit = { },
         eventContentSerializerMappings: EventContentSerializerMappings = DefaultEventContentSerializerMappings,
         json: Json = createMatrixEventJson(eventContentSerializerMappings),
+        syncBatchTokenStore: SyncBatchTokenStore = SyncBatchTokenStore.inMemory(),
         syncLoopDelay: Duration = 2.seconds,
         syncLoopErrorDelay: Duration = 5.seconds,
+        syncCoroutineScope: CoroutineScope? = null,
         httpClientEngine: HttpClientEngine? = null,
         httpClientConfig: (HttpClientConfig<*>.() -> Unit)? = null,
-    ): MatrixClientServerApiClient {
-        return MatrixClientServerApiClientImpl(
-            baseUrl,
-            authProvider,
-            onLogout,
-            eventContentSerializerMappings,
-            json,
-            syncLoopDelay,
-            syncLoopErrorDelay,
-            httpClientEngine,
-            httpClientConfig,
+    ): MatrixClientServerApiClient =
+        MatrixClientServerApiClientImpl(
+            baseUrl = baseUrl,
+            authProvider = authProvider,
+            onLogout = onLogout,
+            eventContentSerializerMappings = eventContentSerializerMappings,
+            json = json,
+            syncBatchTokenStore = syncBatchTokenStore,
+            syncLoopDelay = syncLoopDelay,
+            syncLoopErrorDelay = syncLoopErrorDelay,
+            syncCoroutineScope = syncCoroutineScope,
+            httpClientEngine = httpClientEngine,
+            httpClientConfig = httpClientConfig,
         )
-    }
 }
 
 class MatrixClientServerApiClientImpl(
@@ -75,12 +85,14 @@ class MatrixClientServerApiClientImpl(
     onLogout: suspend (LogoutInfo) -> Unit = { },
     override val eventContentSerializerMappings: EventContentSerializerMappings = DefaultEventContentSerializerMappings,
     override val json: Json = createMatrixEventJson(eventContentSerializerMappings),
+    syncBatchTokenStore: SyncBatchTokenStore = SyncBatchTokenStore.inMemory(),
     syncLoopDelay: Duration = 2.seconds,
     syncLoopErrorDelay: Duration = 5.seconds,
+    syncCoroutineScope: CoroutineScope? = null,
     httpClientEngine: HttpClientEngine? = null,
     httpClientConfig: (HttpClientConfig<*>.() -> Unit)? = null,
 ) : MatrixClientServerApiClient {
-    private val httpClient = MatrixClientServerApiHttpClient(
+    override val baseClient = MatrixClientServerApiBaseClient(
         baseUrl = baseUrl,
         authProvider = authProvider,
         onLogout = onLogout,
@@ -90,19 +102,32 @@ class MatrixClientServerApiClientImpl(
         httpClientConfig = httpClientConfig
     )
 
-    override val appservice: AppserviceApiClient = AppserviceApiClientImpl(httpClient)
-    override val authentication = AuthenticationApiClientImpl(httpClient)
-    override val discovery = DiscoveryApiClientImpl(httpClient)
-    override val server = ServerApiClientImpl(httpClient)
-    override val user = UserApiClientImpl(httpClient, eventContentSerializerMappings)
-    override val room = RoomApiClientImpl(httpClient, eventContentSerializerMappings)
-    override val sync = SyncApiClientImpl(httpClient, syncLoopDelay, syncLoopErrorDelay)
-    override val key = KeyApiClientImpl(httpClient, json)
-    override val media = MediaApiClientImpl(httpClient)
-    override val device = DeviceApiClientImpl(httpClient)
-    override val push = PushApiClientImpl(httpClient)
+    private val coroutineExceptionHandler = CoroutineExceptionHandler { _, exception ->
+        log.error(exception) { "There was an unexpected exception in sync. This should never happen!!!" }
+    }
+    private val finalSyncCoroutineScope: CoroutineScope =
+        syncCoroutineScope ?: CoroutineScope(coroutineExceptionHandler)
+
+    override val appservice: AppserviceApiClient = AppserviceApiClientImpl(baseClient)
+    override val authentication = AuthenticationApiClientImpl(baseClient)
+    override val discovery = DiscoveryApiClientImpl(baseClient)
+    override val server = ServerApiClientImpl(baseClient)
+    override val user = UserApiClientImpl(baseClient, eventContentSerializerMappings)
+    override val room = RoomApiClientImpl(baseClient, eventContentSerializerMappings)
+    override val sync = SyncApiClientImpl(
+        baseClient,
+        finalSyncCoroutineScope,
+        syncBatchTokenStore,
+        syncLoopDelay,
+        syncLoopErrorDelay
+    )
+    override val key = KeyApiClientImpl(baseClient, json)
+    override val media = MediaApiClientImpl(baseClient)
+    override val device = DeviceApiClientImpl(baseClient)
+    override val push = PushApiClientImpl(baseClient)
 
     override fun close() {
-        httpClient.close()
+        finalSyncCoroutineScope.cancel()
+        baseClient.close()
     }
 }

@@ -4,9 +4,7 @@ import io.kotest.assertions.nondeterministic.continually
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import net.folivo.trixnity.client.CurrentSyncState
@@ -29,12 +27,33 @@ import net.folivo.trixnity.core.subscribeContent
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class LoadMembersServiceTest : ShouldSpec({
     timeout = 30_000
+    coroutineTestScope = true
+
     val alice = UserId("alice", "server")
     val bob = UserId("bob", "server")
     val roomId = simpleRoom.roomId
+
+    val aliceEvent = StateEvent(
+        MemberEventContent(membership = JOIN),
+        EventId("\$event1"),
+        alice,
+        roomId,
+        1234,
+        stateKey = alice.full
+    )
+    val bobEvent = StateEvent(
+        MemberEventContent(membership = JOIN),
+        EventId("\$event2"),
+        bob,
+        roomId,
+        1234,
+        stateKey = bob.full
+    )
+
     lateinit var roomStore: RoomStore
     lateinit var scope: CoroutineScope
     lateinit var api: MatrixClientServerApiClient
@@ -74,22 +93,6 @@ class LoadMembersServiceTest : ShouldSpec({
             }
         }
         should("load members") {
-            val aliceEvent = StateEvent(
-                MemberEventContent(membership = JOIN),
-                EventId("\$event1"),
-                alice,
-                roomId,
-                1234,
-                stateKey = alice.full
-            )
-            val bobEvent = StateEvent(
-                MemberEventContent(membership = JOIN),
-                EventId("\$event2"),
-                bob,
-                roomId,
-                1234,
-                stateKey = bob.full
-            )
             apiConfig.endpoints {
                 matrixJsonEndpoint(GetMembers(roomId, notMembership = LEAVE)) {
                     GetMembers.Response(
@@ -105,6 +108,34 @@ class LoadMembersServiceTest : ShouldSpec({
             }
             cut(roomId, true)
             roomStore.get(roomId).first { it?.membersLoaded == true }?.membersLoaded shouldBe true
+            newMemberEvents shouldContainExactly listOf(aliceEvent, bobEvent)
+        }
+        should("do nothing when room not loaded yet") {
+            apiConfig.endpoints {
+                matrixJsonEndpoint(GetMembers(roomId, notMembership = LEAVE)) {
+                    GetMembers.Response(
+                        setOf(aliceEvent, bobEvent)
+                    )
+                }
+            }
+            val newMemberEvents = mutableListOf<Event<MemberEventContent>>()
+            api.sync.subscribeContent<MemberEventContent> {
+                newMemberEvents += it
+            }
+
+            val loadMembers = launch {
+                cut(roomId, true)
+            }
+
+            delay(1.seconds)
+            loadMembers.isCompleted shouldBe false
+
+            roomStore.update(roomId) { simpleRoom.copy(roomId = roomId, membersLoaded = false) }
+
+            delay(1.seconds)
+            loadMembers.join()
+            roomStore.get(roomId).first { it?.membersLoaded == true }?.membersLoaded shouldBe true
+            loadMembers.isCompleted shouldBe true
             newMemberEvents shouldContainExactly listOf(aliceEvent, bobEvent)
         }
     }

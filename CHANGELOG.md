@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `RoomMessageEventContent` should have `type`
-
 ### Changed
 
 ### Deprecated
@@ -19,9 +17,98 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Removed replace TimelineEvents content by outbox content to prevent upload:// uris in TimelineEvent
-
 ### Security
+
+## 4.15.0
+
+### Changed
+
+- Allow to remove pusher
+
+## 4.14.4
+
+### Changed
+
+- Restart sync loop when settings change
+
+### Fixed
+
+- fix equality for CrossSignedDeviceVerification in kotlin/js
+- Cancel syncOnce subscriber when sync loop is stopped
+
+## 4.14.3
+
+### Fixed
+
+- Fix UIA handling when refresh token is enabled
+
+## 4.14.2
+
+### Changed
+
+- Upgrade dependencies
+
+## 4.14.1
+
+### Fixed
+
+- Fixed MatrixClientServerApiClientFactory ignore parameter
+
+## 4.14.0
+
+### Added
+
+- Matrix 1.11 Federation-Client support
+
+### Changed
+
+- Changed sync loop to allow for once-syncs in between
+
+### Fixed
+
+- Fix redacted messages not being correctly processed during sync
+
+## 4.13.5
+
+### Changed
+
+- Sync filter includeLeave is true, when deleteOnLeave is disabled
+
+## 4.13.4
+
+### Added
+
+- Test coverage in GitLab
+- Added AuthenticationRequest.Unknown
+
+### Fixed
+
+- Do not remove cache entry again if null
+
+## 4.13.3
+
+### Added
+
+- Extract notifications from a single sync
+- Expose base clients
+
+### Fixed
+
+- Fix check for too many olm inbound sessions
+
+## 4.13.2
+
+### Added
+
+- `RoomMessageEventContent` should have `type`
+
+### Changed
+
+- revert changes to KeyedMutex handling
+
+### Fixed
+
+- Removed replace TimelineEvents content by outbox content to prevent upload:// uris in TimelineEvent
 
 ## 4.13.1
 
