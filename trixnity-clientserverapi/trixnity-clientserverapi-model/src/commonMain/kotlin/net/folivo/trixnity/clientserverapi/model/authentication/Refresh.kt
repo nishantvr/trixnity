@@ -8,6 +8,7 @@ import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 
 /**
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#post_matrixclientv3refresh">matrix spec</a>
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.MatrixEndpoint
 @Serializable
 @Resource("/_matrix/client/v3/refresh")
 @HttpMethod(POST)
+@RateLimited
 @Auth(AuthRequired.NO)
 object Refresh : MatrixEndpoint<Refresh.Request, Refresh.Response> {
     @Serializable

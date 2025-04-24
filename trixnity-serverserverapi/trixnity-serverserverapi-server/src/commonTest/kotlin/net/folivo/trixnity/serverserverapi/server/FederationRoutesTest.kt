@@ -46,6 +46,7 @@ import kotlin.test.Test
 class FederationRoutesTest {
     private val json = createMatrixEventAndDataUnitJson({ "3" })
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultServerServerApiRateLimitConfig
 
     val handlerMock = mock<FederationApiHandler>()
 
@@ -55,8 +56,8 @@ class FederationRoutesTest {
                 authenticationFunction = { SignatureAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
             install(ConvertMediaPlugin)
-            matrixApiServer(json) {
-                federationApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                federationApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

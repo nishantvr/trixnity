@@ -52,6 +52,11 @@ annotation class Auth(val required: AuthRequired)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
 annotation class ForceJson
 
+@OptIn(ExperimentalSerializationApi::class)
+@SerialInfo
+@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
+annotation class RateLimited
+
 enum class AuthRequired {
     /**
      * Client: Send token if available

@@ -2,6 +2,7 @@ package net.folivo.trixnity.clientserverapi.server
 
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
+import net.folivo.trixnity.api.server.MatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixEndpoint
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 
@@ -9,25 +10,26 @@ internal fun Route.keysApiRoutes(
     handler: KeysApiHandler,
     json: Json,
     contentMappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig
 ) {
-    matrixEndpoint(json, contentMappings, handler::setKeys)
-    matrixEndpoint(json, contentMappings, handler::getKeys)
-    matrixEndpoint(json, contentMappings, handler::claimKeys)
-    matrixEndpoint(json, contentMappings, handler::getKeyChanges)
-    matrixUIAEndpoint(json, contentMappings, handler::setCrossSigningKeys)
-    matrixEndpoint(json, contentMappings, handler::addSignatures)
-    matrixEndpoint(json, contentMappings, handler::getRoomsKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::getRoomKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::getRoomKeyBackupData)
-    matrixEndpoint(json, contentMappings, handler::setRoomsKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::setRoomKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::setRoomKeyBackupData)
-    matrixEndpoint(json, contentMappings, handler::deleteRoomsKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::deleteRoomKeyBackup)
-    matrixEndpoint(json, contentMappings, handler::deleteRoomKeyBackupData)
-    matrixEndpoint(json, contentMappings, handler::getRoomKeyBackupVersion)
-    matrixEndpoint(json, contentMappings, handler::getRoomKeyBackupVersionByVersion)
-    matrixEndpoint(json, contentMappings, handler::setRoomKeyBackupVersion)
-    matrixEndpoint(json, contentMappings, handler::setRoomKeyBackupVersionByVersion)
-    matrixEndpoint(json, contentMappings, handler::deleteRoomKeyBackupVersion)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setKeys)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getKeys)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::claimKeys)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getKeyChanges)
+    matrixUIAEndpoint(json, contentMappings, rateLimits, handler::setCrossSigningKeys)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::addSignatures)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getRoomsKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getRoomKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getRoomKeyBackupData)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setRoomsKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setRoomKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setRoomKeyBackupData)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::deleteRoomsKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::deleteRoomKeyBackup)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::deleteRoomKeyBackupData)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getRoomKeyBackupVersion)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::getRoomKeyBackupVersionByVersion)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setRoomKeyBackupVersion)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::setRoomKeyBackupVersionByVersion)
+    matrixEndpoint(json, contentMappings, rateLimits, handler::deleteRoomKeyBackupVersion)
 }

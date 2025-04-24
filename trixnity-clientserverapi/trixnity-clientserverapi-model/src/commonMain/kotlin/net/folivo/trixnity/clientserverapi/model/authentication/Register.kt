@@ -8,6 +8,7 @@ import net.folivo.trixnity.core.Auth
 import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.UserId
 
 /**
@@ -16,6 +17,7 @@ import net.folivo.trixnity.core.model.UserId
 @Serializable
 @Resource("/_matrix/client/v3/register")
 @HttpMethod(POST)
+@RateLimited
 @Auth(AuthRequired.NEVER)
 data class Register(
     @SerialName("kind") val kind: AccountType? = null,

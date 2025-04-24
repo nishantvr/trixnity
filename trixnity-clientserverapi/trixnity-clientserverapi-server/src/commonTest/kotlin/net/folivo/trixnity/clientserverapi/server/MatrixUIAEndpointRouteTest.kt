@@ -25,6 +25,7 @@ import kotlin.test.Test
 class MatrixUIAEndpointRouteTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     @Serializable
     @Resource("/path/{pathParam}")
@@ -60,8 +61,8 @@ class MatrixUIAEndpointRouteTest {
     @Test
     fun shouldHandleRequestWithSuccessResponse() = testApplication {
         application {
-            matrixApiServer(json) {
-                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping) {
+            matrixApiServer(json, rateLimits) {
+                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping, rateLimits) {
                     endpoint.pathParam shouldBe "unicorn"
                     endpoint.requestParam shouldBe "2"
                     requestBody.request.includeDino shouldBe true
@@ -102,8 +103,8 @@ class MatrixUIAEndpointRouteTest {
     @Test
     fun shouldHandleRequestWithStepResponse() = testApplication {
         application {
-            matrixApiServer(json) {
-                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping) {
+            matrixApiServer(json, rateLimits) {
+                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping, rateLimits) {
                     endpoint.pathParam shouldBe "unicorn"
                     endpoint.requestParam shouldBe "2"
                     requestBody.request.includeDino shouldBe true
@@ -184,8 +185,8 @@ class MatrixUIAEndpointRouteTest {
     @Test
     fun shouldHandleRequestWithErrorResponse() = testApplication {
         application {
-            matrixApiServer(json) {
-                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping) {
+            matrixApiServer(json, rateLimits) {
+                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping, rateLimits) {
                     endpoint.pathParam shouldBe "unicorn"
                     endpoint.requestParam shouldBe "2"
                     requestBody.request.includeDino shouldBe true
@@ -213,14 +214,14 @@ class MatrixUIAEndpointRouteTest {
     fun shouldIgnoreWrongHttpMethod() = testApplication {
         var getHasBeenCalled = false
         application {
-            matrixApiServer(json) {
-                matrixUIAEndpoint<GetPath, Unit, GetPath.Response>(json, mapping) {
+            matrixApiServer(json, rateLimits) {
+                matrixUIAEndpoint<GetPath, Unit, GetPath.Response>(json, mapping, rateLimits) {
                     getHasBeenCalled = true
                     ResponseWithUIA.Success(
                         GetPath.Response("anti-dino")
                     )
                 }
-                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping) {
+                matrixUIAEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, mapping, rateLimits) {
                     ResponseWithUIA.Success(
                         PostPath.Response("dino")
                     )

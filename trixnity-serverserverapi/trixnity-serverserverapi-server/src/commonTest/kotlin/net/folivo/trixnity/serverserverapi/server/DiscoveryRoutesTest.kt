@@ -26,6 +26,7 @@ import kotlin.test.Test
 class DiscoveryRoutesTest {
     private val json = createMatrixDataUnitJson({ "3" })
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultServerServerApiRateLimitConfig
 
     val handlerMock = mock<DiscoveryApiHandler>()
 
@@ -35,7 +36,7 @@ class DiscoveryRoutesTest {
                 authenticationFunction = { SignatureAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
             matrixApiServer(json) {
-                discoveryApiRoutes(handlerMock, json, mapping)
+                discoveryApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

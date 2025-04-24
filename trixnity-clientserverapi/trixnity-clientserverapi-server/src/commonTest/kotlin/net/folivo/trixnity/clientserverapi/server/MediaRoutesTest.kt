@@ -14,6 +14,7 @@ import io.ktor.server.testing.*
 import io.ktor.utils.io.*
 import io.ktor.utils.io.charsets.*
 import kotlinx.coroutines.runBlocking
+import net.folivo.trixnity.api.server.createMatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.media.*
 import net.folivo.trixnity.core.model.UserId
@@ -25,6 +26,7 @@ import kotlin.test.Test
 class MediaRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<MediaApiHandler>()
 
@@ -41,8 +43,8 @@ class MediaRoutesTest {
                     )
                 }
             }
-            matrixApiServer(json) {
-                mediaApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                mediaApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

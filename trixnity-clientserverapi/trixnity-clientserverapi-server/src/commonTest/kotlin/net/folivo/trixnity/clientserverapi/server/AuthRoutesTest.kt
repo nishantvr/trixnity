@@ -24,6 +24,7 @@ import kotlin.test.Test
 class AuthRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<AuthenticationApiHandler>()
 
@@ -39,8 +40,8 @@ class AuthRoutesTest {
                     )
                 }
             }
-            matrixApiServer(json) {
-                authenticationApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                authenticationApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

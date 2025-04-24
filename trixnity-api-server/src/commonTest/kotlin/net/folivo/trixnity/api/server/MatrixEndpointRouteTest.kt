@@ -1,5 +1,7 @@
 package net.folivo.trixnity.api.server
 
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
@@ -16,14 +18,20 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import kotlin.test.Test
+import kotlin.time.Duration.Companion.days
 
 class MatrixEndpointRouteTest {
     private val json = createMatrixEventJson()
     private val contentMappings = createDefaultEventContentSerializerMappings()
+    // TODO
+//    private val rateLimits = createMatrixRateLimitConfig {}
+    // TODO we need a better way to handle tests?
+    private val rateLimits = MatrixRateLimitConfig.None
 
     @Serializable
     @Resource("/path/{pathParam}")
@@ -60,7 +68,7 @@ class MatrixEndpointRouteTest {
     fun shouldHandleRequest() = testApplication {
         application {
             matrixApiServer(json) {
-                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings) {
+                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings, rateLimits) {
                     endpoint.pathParam shouldBe "unicorn"
                     endpoint.requestParam shouldBe "2"
                     requestBody.includeDino shouldBe true
@@ -83,11 +91,11 @@ class MatrixEndpointRouteTest {
         var postHasBeenCalled = false
         application {
             matrixApiServer(json) {
-                matrixEndpoint<GetPath, Unit, GetPath.Response>(json, contentMappings) {
+                matrixEndpoint<GetPath, Unit, GetPath.Response>(json, contentMappings, rateLimits) {
                     getHasBeenCalled = true
                     GetPath.Response("anti-dino")
                 }
-                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings) {
+                matrixEndpoint<PostPath, PostPath.Request, PostPath.Response>(json, contentMappings, rateLimits) {
                     postHasBeenCalled = true
                     PostPath.Response("dino")
                 }
@@ -178,7 +186,8 @@ class MatrixEndpointRouteTest {
             matrixApiServer(json) {
                 matrixEndpoint<PostPathWithCustomSerializer, PostPathWithCustomSerializer.Request, PostPathWithCustomSerializer.Response>(
                     json,
-                    contentMappings
+                    contentMappings,
+                    rateLimits
                 ) {
                     requestBody.includeDino shouldBe false
                     PostPathWithCustomSerializer.Response("dino")
@@ -203,7 +212,7 @@ class MatrixEndpointRouteTest {
     fun shouldHandleUnitRequestAndResponse() = testApplication {
         application {
             matrixApiServer(json) {
-                matrixEndpoint<UnitPath, Unit, Unit>(json, contentMappings) {
+                matrixEndpoint<UnitPath, Unit, Unit>(json, contentMappings, rateLimits) {
                     requestBody shouldBe Unit
                 }
             }
@@ -217,4 +226,40 @@ class MatrixEndpointRouteTest {
         response.status shouldBe HttpStatusCode.OK
     }
 
+
+    @Serializable
+    @Resource("/rateLimit")
+    @HttpMethod(net.folivo.trixnity.core.HttpMethodType.GET)
+    @RateLimited
+    object RateLimitPath : MatrixEndpoint<Unit, Unit>
+
+    @Test
+    fun shouldRespondMatrixServerExceptionWhenRateLimited() = testApplication {
+        application {
+            val rateLimitConfig = createMatrixRateLimitConfig {
+                of<RateLimitPath> {
+                    rateLimiter(limit = 1, refillPeriod = 1.days)
+                }
+            }
+            matrixApiServer(json, rateLimitConfig) {
+                matrixEndpoint<RateLimitPath, Unit, Unit>(json, contentMappings, rateLimitConfig) {
+                }
+            }
+        }
+        val okResponse = client.get("/rateLimit") {
+                contentType(ContentType.Application.Json)
+//                setBody("""{}""")
+        }
+
+        okResponse.status shouldBe HttpStatusCode.OK
+
+        val rateLimitedResponse = client.get("/rateLimit") {
+            contentType(ContentType.Application.Json)
+        }
+
+        rateLimitedResponse.status shouldBe HttpStatusCode.TooManyRequests
+        rateLimitedResponse.headers.names() shouldContain "Retry-After"
+        rateLimitedResponse.headers["Retry-After"]?.toIntOrNull().shouldNotBeNull()
+        // TODO body!
+    }
 }

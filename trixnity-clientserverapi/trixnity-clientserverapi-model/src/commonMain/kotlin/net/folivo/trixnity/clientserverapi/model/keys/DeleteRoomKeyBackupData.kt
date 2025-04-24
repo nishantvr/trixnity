@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.DELETE
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.model.UserId
 @Serializable
 @Resource("/_matrix/client/v3/room_keys/keys/{roomId}/{sessionId}")
 @HttpMethod(DELETE)
+@RateLimited
 data class DeleteRoomKeyBackupData(
     @SerialName("roomId") val roomId: RoomId,
     @SerialName("sessionId") val sessionId: String,

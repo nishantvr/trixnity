@@ -5,6 +5,7 @@ import io.ktor.server.auth.*
 import io.ktor.server.plugins.cors.routing.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
+import net.folivo.trixnity.api.server.MatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.DefaultEventContentSerializerMappings
@@ -13,13 +14,14 @@ import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappi
 fun Application.matrixClientServerApiServer(
     accessTokenAuthenticationFunction: AccessTokenAuthenticationFunction,
     eventContentSerializerMappings: EventContentSerializerMappings = DefaultEventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig = DefaultClientServerApiRateLimitConfig,
     json: Json = createMatrixEventJson(eventContentSerializerMappings),
     routes: Route.() -> Unit,
 ) {
     installMatrixAccessTokenAuth("matrix-access-token-auth") {
         this.authenticationFunction = accessTokenAuthenticationFunction
     }
-    matrixApiServer(json) {
+    matrixApiServer(json, rateLimits) {
         createChild(object : RouteSelector() {
             override suspend fun evaluate(context: RoutingResolveContext, segmentIndex: Int): RouteSelectorEvaluation =
                 RouteSelectorEvaluation.Transparent

@@ -28,6 +28,7 @@ import kotlin.test.Test
 class PushRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<PushApiHandler>()
 
@@ -43,8 +44,8 @@ class PushRoutesTest {
                     )
                 }
             }
-            matrixApiServer(json) {
-                pushApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                pushApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

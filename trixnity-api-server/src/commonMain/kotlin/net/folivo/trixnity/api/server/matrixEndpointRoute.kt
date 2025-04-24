@@ -3,6 +3,7 @@ package net.folivo.trixnity.api.server
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.application.hooks.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.request.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.Auth
 import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import kotlin.jvm.JvmName
 
@@ -28,8 +30,9 @@ class MatrixEndpointContext<ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, REQUES
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUEST, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig? = null,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, RESPONSE>.() -> RESPONSE,
-) = matrixEndpointResource<ENDPOINT> { endpoint ->
+    ) = matrixEndpointRateLimitMiddleware<ENDPOINT>(rateLimits) { endpoint ->
     val requestSerializer: KSerializer<REQUEST>? = endpoint.requestSerializerBuilder(mappings, json, null)
     val requestBody: REQUEST =
         when {
@@ -54,17 +57,20 @@ inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, RESPONSE>, reified REQUES
 inline fun <reified ENDPOINT : MatrixEndpoint<Unit, Unit>> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, Unit, Unit>.() -> Unit
-) = matrixEndpoint<ENDPOINT, Unit, Unit>(json, mappings, handler = handler)
+) = matrixEndpoint<ENDPOINT, Unit, Unit>(json, mappings, rateLimits, handler = handler)
 
 @JvmName("matrixEndpointWithUnitResponse")
 inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, Unit>, reified REQUEST> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, REQUEST, Unit>.() -> Unit
 ) = matrixEndpoint<ENDPOINT, REQUEST, Unit>(
     json,
     mappings,
+    rateLimits,
     handler = handler
 )
 
@@ -72,12 +78,26 @@ inline fun <reified ENDPOINT : MatrixEndpoint<REQUEST, Unit>, reified REQUEST> R
 inline fun <reified ENDPOINT : MatrixEndpoint<Unit, RESPONSE>, reified RESPONSE> Route.matrixEndpoint(
     json: Json,
     mappings: EventContentSerializerMappings,
+    rateLimits: MatrixRateLimitConfig,
     crossinline handler: suspend MatrixEndpointContext<ENDPOINT, Unit, RESPONSE>.() -> RESPONSE
 ) = matrixEndpoint<ENDPOINT, Unit, RESPONSE>(
     json,
     mappings,
+    rateLimits,
     handler = handler
 )
+
+@OptIn(ExperimentalSerializationApi::class)
+inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointRateLimitMiddleware(
+    rateLimits: MatrixRateLimitConfig?,
+    crossinline block: suspend RoutingContext.(ENDPOINT) -> Unit
+) = serializer<ENDPOINT>().descriptor.annotations.filterIsInstance<RateLimited>().firstOrNull()?.let {
+    rateLimits?.let {rateLimit(it.rateLimitNameFor<ENDPOINT>() ?: throw IllegalArgumentException("No rate limit name found for annotated endpoint ${ENDPOINT::class.simpleName}")) {
+        matrixEndpointResource<ENDPOINT>(block)
+    }}
+} ?: matrixEndpointResource<ENDPOINT>(block)
+
+
 
 @OptIn(ExperimentalSerializationApi::class)
 inline fun <reified ENDPOINT : MatrixEndpoint<*, *>> Route.matrixEndpointResource(

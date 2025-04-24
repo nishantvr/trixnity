@@ -13,6 +13,7 @@ import io.ktor.utils.io.charsets.*
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import net.folivo.trixnity.api.server.createMatrixRateLimitConfig
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.keys.*
 import net.folivo.trixnity.clientserverapi.model.uia.RequestWithUIA
@@ -30,6 +31,7 @@ class KeysRoutesTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
     private val alice = UserId("alice", "example.com")
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
 
     val handlerMock = mock<KeysApiHandler>()
 
@@ -45,8 +47,8 @@ class KeysRoutesTest {
                     )
                 }
             }
-            matrixApiServer(json) {
-                keysApiRoutes(handlerMock, json, mapping)
+            matrixApiServer(json, rateLimits) {
+                keysApiRoutes(handlerMock, json, mapping, rateLimits)
             }
         }
     }

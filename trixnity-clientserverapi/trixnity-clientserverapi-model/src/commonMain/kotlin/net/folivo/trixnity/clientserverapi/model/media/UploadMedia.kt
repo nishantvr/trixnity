@@ -8,6 +8,7 @@ import kotlinx.serialization.Transient
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 
 /**
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#post_matrixmediav3upload">matrix spec</a>
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.MatrixEndpoint
 @Serializable
 @Resource("/_matrix/media/v3/upload")
 @HttpMethod(POST)
+@RateLimited
 data class UploadMedia(
     @SerialName("filename") val filename: String? = null
 ) : MatrixEndpoint<Media, UploadMedia.Response> {

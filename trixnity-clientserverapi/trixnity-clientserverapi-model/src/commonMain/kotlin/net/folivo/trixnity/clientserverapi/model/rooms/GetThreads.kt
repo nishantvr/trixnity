@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
@@ -17,6 +18,7 @@ import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 @Serializable
 @Resource("/_matrix/client/v1/rooms/{roomId}/threads")
 @HttpMethod(GET)
+@RateLimited
 data class GetThreads(
     @SerialName("roomId") val roomId: RoomId,
     @SerialName("from") val from: String? = null,

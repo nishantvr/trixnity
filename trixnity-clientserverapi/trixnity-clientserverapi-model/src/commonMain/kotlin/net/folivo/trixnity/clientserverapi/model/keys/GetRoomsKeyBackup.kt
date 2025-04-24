@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.keys.RoomsKeyBackup
 
@@ -15,6 +16,7 @@ import net.folivo.trixnity.core.model.keys.RoomsKeyBackup
 @Serializable
 @Resource("/_matrix/client/v3/room_keys/keys")
 @HttpMethod(GET)
+@RateLimited
 data class GetRoomsKeyBackup(
     @SerialName("version") val version: String,
     @SerialName("user_id") val asUserId: UserId? = null

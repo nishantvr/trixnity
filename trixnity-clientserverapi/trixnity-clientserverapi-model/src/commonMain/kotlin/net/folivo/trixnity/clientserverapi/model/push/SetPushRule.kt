@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.PUT
 import net.folivo.trixnity.core.MatrixEndpoint
+import net.folivo.trixnity.core.RateLimited
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.push.PushAction
 import net.folivo.trixnity.core.model.push.PushCondition
@@ -17,6 +18,7 @@ import net.folivo.trixnity.core.model.push.PushRuleKind
 @Serializable
 @Resource("/_matrix/client/v3/pushrules/{scope}/{kind}/{ruleId}")
 @HttpMethod(PUT)
+@RateLimited
 data class SetPushRule(
     @SerialName("scope") val scope: String,
     @SerialName("kind") val kind: PushRuleKind,

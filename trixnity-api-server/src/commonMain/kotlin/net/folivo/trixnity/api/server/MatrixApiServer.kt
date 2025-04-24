@@ -4,6 +4,7 @@ import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.server.application.*
 import io.ktor.server.plugins.contentnegotiation.*
+import io.ktor.server.plugins.ratelimit.*
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.resources.*
 import io.ktor.server.response.*
@@ -15,15 +16,25 @@ import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.ErrorResponseSerializer
 import net.folivo.trixnity.core.MatrixServerException
 
-fun Application.matrixApiServer(json: Json, routes: Route.() -> Unit) {
-    installMatrixApiServer(json)
+fun Application.matrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig? = null, routes: Route.() -> Unit) {
+    installMatrixApiServer(json, rateLimits)
     routing {
         routes()
     }
 }
 
-fun Application.installMatrixApiServer(json: Json) {
+fun Application.installMatrixApiServer(json: Json, rateLimits: MatrixRateLimitConfig?) {
     install(Resources)
+    rateLimits?.let {
+        install(RateLimit) {
+            it.rateLimits.forEach { (name, configure) ->
+                register(name) {
+                    configure()
+                }
+            }
+        }
+    }
+
     install(StatusPages) {
         exception { call: ApplicationCall, cause: Throwable ->
             call.application.log.error(cause)

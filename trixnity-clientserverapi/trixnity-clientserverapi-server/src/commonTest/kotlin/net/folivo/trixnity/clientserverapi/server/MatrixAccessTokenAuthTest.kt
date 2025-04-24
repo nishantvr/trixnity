@@ -28,6 +28,7 @@ import kotlin.test.Test
 class MatrixAccessTokenAuthTest {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val rateLimits = DefaultClientServerApiRateLimitConfig
     private val principal = MatrixClientPrincipal(UserId("user", "server"), "deviceId")
 
     private fun ApplicationTestBuilder.testEndpoint(
@@ -164,7 +165,7 @@ class MatrixAccessTokenAuthTest {
             }
             routing {
                 authenticate {
-                    matrixEndpoint<GetResourceWithAuth, Unit, Unit>(json, mapping) {
+                    matrixEndpoint<GetResourceWithAuth, Unit, Unit>(json, mapping, rateLimits) {
                         call.respond(HttpStatusCode.OK)
                     }
                 }
@@ -192,7 +193,7 @@ class MatrixAccessTokenAuthTest {
             }
             routing {
                 authenticate {
-                    matrixEndpoint<GetResourceWithoutAuth, Unit, Unit>(json, mapping) {
+                    matrixEndpoint<GetResourceWithoutAuth, Unit, Unit>(json, mapping, rateLimits) {
                         call.respond(HttpStatusCode.OK)
                     }
                 }
@@ -222,7 +223,7 @@ class MatrixAccessTokenAuthTest {
             }
             routing {
                 authenticate {
-                    matrixEndpoint<GetResourceWithOptionalAuth, Unit, Unit>(json, mapping) {
+                    matrixEndpoint<GetResourceWithOptionalAuth, Unit, Unit>(json, mapping, rateLimits) {
                         observedPrincipal = call.principal<MatrixClientPrincipal>()
                         call.respond(HttpStatusCode.OK)
                     }
