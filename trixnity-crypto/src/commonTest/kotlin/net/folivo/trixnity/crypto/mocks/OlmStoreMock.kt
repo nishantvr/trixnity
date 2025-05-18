@@ -13,6 +13,7 @@ import net.folivo.trixnity.core.model.keys.EncryptionAlgorithm
 import net.folivo.trixnity.core.model.keys.KeyValue.Curve25519KeyValue
 import net.folivo.trixnity.crypto.key.DeviceTrustLevel
 import net.folivo.trixnity.crypto.olm.*
+import net.folivo.trixnity.utils.encodeUnpaddedBase64
 
 class OlmStoreMock : OlmStore {
     val devices: MutableMap<UserId, Map<String, DeviceKeys>> = mutableMapOf()
@@ -76,7 +77,7 @@ class OlmStoreMock : OlmStore {
         olmAccount.update { updater(it) }
     }
 
-    override suspend fun getOlmPickleKey(): String = ""
+    override suspend fun getOlmPickleKey(): String = ByteArray(32).encodeUnpaddedBase64()
     val forgetFallbackKeyAfter: MutableStateFlow<Instant?> = MutableStateFlow(null)
     override suspend fun getForgetFallbackKeyAfter(): Flow<Instant?> = forgetFallbackKeyAfter
     override suspend fun updateForgetFallbackKeyAfter(updater: suspend (Instant?) -> Instant?) {

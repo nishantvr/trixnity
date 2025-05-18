@@ -19,7 +19,7 @@ kotlin {
             dependencies {
                 api(projects.trixnityCore)
                 api(projects.trixnityCryptoCore)
-                api(projects.trixnityOlm)
+                api(projects.trixnityVodozemac)
                 api(projects.trixnityClientserverapi.trixnityClientserverapiModel)
 
                 implementation(libs.kotlinx.datetime)
