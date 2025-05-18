@@ -1,0 +1,8 @@
+package = com.github.fhilgers.vodozemac
+
+libraryPaths.linux_x64 = ../vodozemac-c/dist/static/linux_x64
+libraryPaths.linux_arm64 = ../vodozemac-c/dist/static/linux_arm64
+libraryPaths.mingw_x64 = ../vodozemac-c/dist/static/mingw_x64
+
+staticLibraries.linux = libvodozemac.a
+staticLibraries.mingw = vodozemac.lib

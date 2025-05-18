@@ -35,8 +35,10 @@ fun KotlinMultiplatformExtension.addJsTarget(
     testEnabled: Boolean = true,
     browserEnabled: Boolean = true,
     nodeJsEnabled: Boolean = true,
+    configure: KotlinJsTargetDsl.() -> Unit = {},
 ): KotlinJsTargetDsl =
     js(IR) {
+        useEsModules()
         if (browserEnabled)
             browser {
                 commonWebpackConfig {
@@ -57,9 +59,11 @@ fun KotlinMultiplatformExtension.addJsTarget(
                         timeout = "30000"
                     }
                     enabled = testEnabled
+                    nodeJsArgs.add("--expose-gc")
                 }
             }
         binaries.executable()
+        configure()
     }
 
 fun KotlinMultiplatformExtension.addNativeTargets(configure: (KotlinNativeTarget.() -> Unit) = {}): Set<KotlinNativeTarget> =
