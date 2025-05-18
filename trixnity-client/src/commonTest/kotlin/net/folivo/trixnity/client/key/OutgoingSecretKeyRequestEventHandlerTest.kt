@@ -1,5 +1,8 @@
 package net.folivo.trixnity.client.key
 
+import com.github.fhilgers.vodozemac.*
+import com.github.fhilgers.vodozemac.olm.Account
+import com.github.fhilgers.vodozemac.pkencryption.PkDecryption
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldHaveSize
@@ -49,10 +52,6 @@ import net.folivo.trixnity.crypto.SecretType
 import net.folivo.trixnity.crypto.core.SecureRandom
 import net.folivo.trixnity.crypto.core.encryptAesHmacSha2
 import net.folivo.trixnity.crypto.olm.DecryptedOlmEventContainer
-import net.folivo.trixnity.olm.OlmAccount
-import net.folivo.trixnity.olm.OlmPkDecryption
-import net.folivo.trixnity.olm.OlmPkSigning
-import net.folivo.trixnity.olm.freeAfter
 import net.folivo.trixnity.test.utils.*
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
@@ -66,6 +65,7 @@ import kotlin.time.Duration.Companion.seconds
 
 @OptIn(MSC3814::class)
 class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
+
     private val alice = UserId("alice", "server")
     private val bob = UserId("bob", "server")
     private val aliceDevice = "ALICEDEVICE"
@@ -97,13 +97,23 @@ class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
         ), bob
     )
 
-    private val _crossSigningKeys by suspendLazy { freeAfter(OlmPkSigning.create(null)) { it.publicKey to it.privateKey } }
-    private val crossSigningPublicKey by suspendLazy { _crossSigningKeys.first }
-    private val crossSigningPrivateKey by suspendLazy { _crossSigningKeys.second }
+    private val _crossSigningKeys = Ed25519SecretKey().use {
+        val privateKey = it.base64
+        val publicKey = it.publicKey.use(Ed25519PublicKey::base64)
 
-    private val _backupKeys by suspendLazy { freeAfter(OlmPkDecryption.create(null)) { it.publicKey to it.privateKey } }
-    private val keyBackupPublicKey by suspendLazy { _backupKeys.first }
-    private val keyBackupPrivateKey by suspendLazy { _backupKeys.second }
+        publicKey to privateKey
+    }
+    private val crossSigningPublicKey = _crossSigningKeys.first
+    private val crossSigningPrivateKey = _crossSigningKeys.second
+
+    private val _backupKeys = PkDecryption().use {
+        val privateKey = it.secretKey.use(Curve25519SecretKey::base64)
+        val publicKey = it.publicKey.use(Curve25519PublicKey::base64)
+
+        publicKey to privateKey
+    }
+    private val keyBackupPublicKey = _backupKeys.first
+    private val keyBackupPrivateKey = _backupKeys.second
 
     private val aliceDevice2Key = Key.Ed25519Key(aliceDevice, "aliceDevice2KeyValue")
 
@@ -219,7 +229,11 @@ class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
         runTest {
             setDeviceKeys(true)
             setRequest(SecretType.M_CROSS_SIGNING_USER_SIGNING, setOf(aliceDevice))
-            setCrossSigningKeys(freeAfter(OlmPkSigning.create(null)) { it.publicKey })
+            setCrossSigningKeys(
+                Ed25519SecretKey()
+                    .use(Ed25519SecretKey::publicKey)
+                    .use(Ed25519PublicKey::base64)
+            )
             val secretEventContent = UserSigningKeyEventContent(mapOf())
             globalAccountDataStore.save(GlobalAccountDataEvent(secretEventContent))
             cut.handleOutgoingKeyRequestAnswer(
@@ -241,7 +255,11 @@ class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
             keyBackup.returnKeyBackupCanBeTrusted = false
             setDeviceKeys(true)
             setRequest(SecretType.M_MEGOLM_BACKUP_V1, setOf(aliceDevice))
-            returnRoomKeysVersion(freeAfter(OlmPkDecryption.create(null)) { it.publicKey })
+            returnRoomKeysVersion(
+                PkDecryption()
+                    .use(PkDecryption::publicKey)
+                    .use(Curve25519PublicKey::base64)
+            )
             val secretEventContent = MegolmBackupV1EventContent(mapOf())
             globalAccountDataStore.save(GlobalAccountDataEvent(secretEventContent))
             cut.handleOutgoingKeyRequestAnswer(
@@ -751,7 +769,7 @@ class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
                     deviceData =
                         with(
                             encryptAesHmacSha2(
-                                (pickle ?: freeAfter(OlmAccount.create()) { it.pickle("") }).encodeToByteArray(),
+                                (pickle ?: Account().pickle(PickleKey(ByteArray(32)))).encodeToByteArray(),
                                 key.decodeUnpaddedBase64Bytes(),
                                 DehydratedDeviceData.DehydrationV2Compatibility.ALGORITHM
                             )

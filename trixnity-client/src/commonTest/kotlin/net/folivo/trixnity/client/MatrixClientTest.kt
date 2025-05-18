@@ -1,5 +1,6 @@
 package net.folivo.trixnity.client
 
+import com.github.fhilgers.vodozemac.PickleKey
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.*
@@ -25,19 +26,19 @@ import net.folivo.trixnity.core.model.events.m.room.MemberEventContent
 import net.folivo.trixnity.core.model.events.m.room.Membership.JOIN
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
-import net.folivo.trixnity.olm.OlmAccount
-import net.folivo.trixnity.olm.freeAfter
 import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.test.utils.runTest
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
 import net.folivo.trixnity.testutils.scopedMockEngine
 import net.folivo.trixnity.testutils.scopedMockEngineWithEndpoints
+import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
+import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
 
 class MatrixClientTest : TrixnityBaseTest() {
 
@@ -59,11 +60,15 @@ class MatrixClientTest : TrixnityBaseTest() {
     )
     private val userId = UserId("user", "localhost")
 
+    private val accountPickle = OlmAccount().use {
+        it.pickle(PickleKey(ByteArray(32)))
+    }
+
     @Test
     fun `MatrixClientImpl displayName » get the display name and avatar URL from the profile API when initially logging in`() =
         runTest {
             val olmAccountRepository = InMemoryOlmAccountRepository().apply {
-                save(1, freeAfter(OlmAccount.create()) { it.pickle("") })
+                save(1, accountPickle)
             }
             val repositoriesModule = createInMemoryRepositoriesModule().apply {
                 includes(
@@ -143,7 +148,7 @@ class MatrixClientTest : TrixnityBaseTest() {
                 matrixClient.avatarUrl.value shouldBe "mxc://localhost/123456"
             }
                 .onFailure {
-                    fail(it.message)
+                    fail(it.message, it)
                 }
 
             cut.getOrNull()?.close()
@@ -155,7 +160,7 @@ class MatrixClientTest : TrixnityBaseTest() {
             val accountRepository = InMemoryAccountRepository().apply {
                 save(
                     1, Account(
-                        olmPickleKey = "",
+                        olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
                         accessToken = "abcdef",
                         refreshToken = "ghijk",
                         userId = userId,
@@ -170,7 +175,7 @@ class MatrixClientTest : TrixnityBaseTest() {
                 )
             }
             val olmAccountRepository = InMemoryOlmAccountRepository().apply {
-                save(1, freeAfter(OlmAccount.create()) { it.pickle("") })
+                save(1, accountPickle)
             }
             val repositoriesModule = createInMemoryRepositoriesModule().apply {
                 includes(
@@ -407,7 +412,7 @@ class MatrixClientTest : TrixnityBaseTest() {
 
     private suspend fun TestScope.loginStateSetup(): MatrixClient {
         val account = Account(
-            olmPickleKey = "",
+            olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
             accessToken = "abcdef",
             refreshToken = "ghijk",
             userId = userId,
@@ -423,7 +428,7 @@ class MatrixClientTest : TrixnityBaseTest() {
             save(1, account)
         }
         val olmAccountRepository = InMemoryOlmAccountRepository().apply {
-            save(1, freeAfter(OlmAccount.create()) { it.pickle("") })
+            save(1, accountPickle)
         }
         val repositoriesModule = createInMemoryRepositoriesModule().apply {
             includes(
@@ -493,7 +498,7 @@ class MatrixClientTest : TrixnityBaseTest() {
         val accountRepository = InMemoryAccountRepository().apply {
             save(
                 1, Account(
-                    olmPickleKey = "",
+                    olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
                     accessToken = "abcdef",
                     refreshToken = "ghijk",
                     userId = userId,
@@ -508,7 +513,7 @@ class MatrixClientTest : TrixnityBaseTest() {
             )
         }
         val olmAccountRepository = InMemoryOlmAccountRepository().apply {
-            save(1, freeAfter(OlmAccount.create()) { it.pickle("") })
+            save(1, accountPickle)
         }
         return createInMemoryRepositoriesModule().apply {
             includes(

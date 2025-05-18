@@ -22,7 +22,7 @@ import net.folivo.trixnity.test.utils.testClock
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 
-class RoomOutboxMessageStoreTest : TrixnityBaseTest() {
+class RoomOutboxMegolmPkEncryptionByteMessageStoreTest : TrixnityBaseTest() {
 
     private val room = RoomId("room", "server")
 

@@ -11,6 +11,7 @@ import net.folivo.trixnity.client.MatrixClient.LoginState.*
 import net.folivo.trixnity.client.media.MediaStore
 import net.folivo.trixnity.client.store.*
 import net.folivo.trixnity.client.utils.RetryLoopFlowState.RUN
+import net.folivo.trixnity.crypto.of
 import net.folivo.trixnity.client.utils.retryWhen
 import net.folivo.trixnity.clientserverapi.client.*
 import net.folivo.trixnity.clientserverapi.model.authentication.IdentifierType
@@ -25,8 +26,8 @@ import net.folivo.trixnity.core.model.keys.Key
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import net.folivo.trixnity.core.subscribeAsFlow
 import net.folivo.trixnity.crypto.sign.SignService
-import net.folivo.trixnity.olm.OlmAccount
-import net.folivo.trixnity.olm.freeAfter
+import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
+import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
@@ -34,6 +35,8 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
+import com.github.fhilgers.vodozemac.PickleKey as PickleKey
+import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
 
 private val log = KotlinLogging.logger("net.folivo.trixnity.client.MatrixClient")
 
@@ -319,7 +322,7 @@ suspend fun MatrixClient.Companion.loginWith(
     val di = koinApplication.koin
 
     val accountStore = di.get<AccountStore>()
-    val olmPickleKey = ""
+    val olmPickleKey = ByteArray(32).encodeUnpaddedBase64()
 
     accountStore.updateAccount {
         Account(
@@ -497,15 +500,16 @@ private suspend fun <T : MatrixClient?> KoinApplication.createMatrixClient(
         syncLoopDelay = config.syncLoopDelays.syncLoopDelay,
         syncLoopErrorDelay = config.syncLoopDelays.syncLoopErrorDelay
     )
-    val (signingKey, identityKey) = freeAfter(
-        olmCryptoStore.getOlmAccount()
-            ?.let { OlmAccount.unpickle(olmPickleKey, it) }
-            ?: OlmAccount.create()
-                .also { olmAccount -> olmCryptoStore.updateOlmAccount { olmAccount.pickle(olmPickleKey) } }
-    ) {
-        Key.Ed25519Key(deviceId, it.identityKeys.ed25519) to
-                Key.Curve25519Key(deviceId, it.identityKeys.curve25519)
-    }
+
+    val pickleKey = PickleKey(olmPickleKey)
+
+    val account = olmCryptoStore.getOlmAccount()
+        ?.let { OlmAccount.fromPickle(it, PickleKey(olmPickleKey))}
+        ?: OlmAccount().also { account -> olmCryptoStore.updateOlmAccount { account.pickle(pickleKey) } }
+
+    val signingKey = Key.of(deviceId, account.ed25519Key)
+    val identityKey = Key.of(deviceId, account.curve25519Key)
+
     modules(module {
         single { UserInfo(userId, deviceId, signingKey, identityKey) }
         single<MatrixClientServerApiClient> { api }
