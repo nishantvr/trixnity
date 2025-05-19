@@ -1,8 +1,8 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.megolm.ExportedSessionKey
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.megolm.ExportedSessionKey
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.comparables.shouldBeLessThanOrEqualTo
 import io.kotest.matchers.maps.shouldHaveSize
@@ -47,8 +47,8 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 class OutgoingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
     private val alice = UserId("alice", "server")

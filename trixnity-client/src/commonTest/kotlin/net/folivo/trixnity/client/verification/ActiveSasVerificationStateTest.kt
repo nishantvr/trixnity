@@ -1,6 +1,6 @@
 package net.folivo.trixnity.client.verification
 
-import com.github.fhilgers.vodozemac.sas.Sas
+import net.folivo.trixnity.vodozemac.sas.Sas
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldNotBeBlank

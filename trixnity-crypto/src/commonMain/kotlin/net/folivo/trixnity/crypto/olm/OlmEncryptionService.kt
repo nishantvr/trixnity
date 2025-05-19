@@ -1,14 +1,14 @@
 package net.folivo.trixnity.crypto.olm
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.PickleKey
-import com.github.fhilgers.vodozemac.VodozemacException
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
-import com.github.fhilgers.vodozemac.megolm.MegolmMessage
-import com.github.fhilgers.vodozemac.olm.Account
-import com.github.fhilgers.vodozemac.olm.OlmMessage
-import com.github.fhilgers.vodozemac.olm.Session
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.megolm.MegolmMessage
+import net.folivo.trixnity.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.olm.OlmMessage
+import net.folivo.trixnity.vodozemac.olm.Session
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.Clock

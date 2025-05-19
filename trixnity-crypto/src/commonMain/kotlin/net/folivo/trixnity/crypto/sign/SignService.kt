@@ -1,9 +1,9 @@
 package net.folivo.trixnity.crypto.sign
 
-import com.github.fhilgers.vodozemac.Ed25519PublicKey
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
-import com.github.fhilgers.vodozemac.Ed25519Signature
-import com.github.fhilgers.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.Ed25519PublicKey
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.Ed25519Signature
+import net.folivo.trixnity.vodozemac.olm.Account
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -15,7 +15,7 @@ import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.model.keys.KeyValue.SignedCurve25519KeyValue.SignedCurve25519KeyValueSignable
 import net.folivo.trixnity.core.serialization.canonicalJsonString
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 interface SignService {
     suspend fun getSelfSignedDeviceKeys(): Signed<DeviceKeys, UserId>

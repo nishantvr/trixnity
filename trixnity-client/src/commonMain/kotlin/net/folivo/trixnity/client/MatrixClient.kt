@@ -35,8 +35,8 @@ import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
 
 private val log = KotlinLogging.logger("net.folivo.trixnity.client.MatrixClient")
 

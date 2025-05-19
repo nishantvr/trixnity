@@ -1,7 +1,7 @@
 package net.folivo.trixnity.client.verification
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.sas.Sas
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.sas.Sas
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContain

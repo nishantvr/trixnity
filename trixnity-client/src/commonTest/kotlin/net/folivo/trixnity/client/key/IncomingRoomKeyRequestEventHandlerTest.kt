@@ -1,7 +1,7 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import net.folivo.trixnity.client.getInMemoryAccountStore
@@ -32,8 +32,8 @@ import net.folivo.trixnity.testutils.PortableMockEngineConfig
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
 import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.test.Test
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 class IncomingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
 

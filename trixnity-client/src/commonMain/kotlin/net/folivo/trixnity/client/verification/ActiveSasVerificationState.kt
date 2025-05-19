@@ -1,6 +1,6 @@
 package net.folivo.trixnity.client.verification
 
-import com.github.fhilgers.vodozemac.sas.EstablishedSas
+import net.folivo.trixnity.vodozemac.sas.EstablishedSas
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.key.getAllKeysFromUser

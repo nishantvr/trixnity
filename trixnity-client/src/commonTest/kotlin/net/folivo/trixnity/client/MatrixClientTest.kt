@@ -1,6 +1,6 @@
 package net.folivo.trixnity.client
 
-import com.github.fhilgers.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.PickleKey
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.*
@@ -38,7 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.fail
 import kotlin.time.Duration.Companion.milliseconds
-import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
+import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
 
 class MatrixClientTest : TrixnityBaseTest() {
 

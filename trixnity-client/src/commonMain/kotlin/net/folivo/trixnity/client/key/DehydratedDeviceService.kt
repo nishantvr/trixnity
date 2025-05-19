@@ -1,8 +1,8 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
-import com.github.fhilgers.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
+import net.folivo.trixnity.vodozemac.PickleKey
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.utils.io.CancellationException
 import kotlinx.coroutines.*

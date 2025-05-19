@@ -1,11 +1,11 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.Curve25519SecretKey
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
-import com.github.fhilgers.vodozemac.pkencryption.PkDecryption
-import com.github.fhilgers.vodozemac.pkencryption.PkEncryption
+import net.folivo.trixnity.vodozemac.Curve25519SecretKey
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.pkencryption.PkDecryption
+import net.folivo.trixnity.vodozemac.pkencryption.PkEncryption
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.maps.shouldBeEmpty
@@ -61,8 +61,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 class KeyBackupServiceTest : TrixnityBaseTest() {
 

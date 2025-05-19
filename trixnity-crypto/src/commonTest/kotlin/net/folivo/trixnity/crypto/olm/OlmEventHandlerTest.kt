@@ -1,10 +1,10 @@
 package net.folivo.trixnity.crypto.olm
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.VodozemacException
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.olm.Account
-import com.github.fhilgers.vodozemac.olm.OlmMessage
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.olm.OlmMessage
 import io.kotest.assertions.assertSoftly
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.beEmpty
@@ -44,7 +44,7 @@ import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 class OlmEventHandlerTest : TrixnityBaseTest() {
     private val alice = UserId("alice", "server")

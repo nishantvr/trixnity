@@ -1,6 +1,6 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.ktor.util.*

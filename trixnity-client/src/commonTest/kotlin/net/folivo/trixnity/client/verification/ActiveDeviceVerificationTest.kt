@@ -1,6 +1,6 @@
 package net.folivo.trixnity.client.verification
 
-import com.github.fhilgers.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.VodozemacException
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import kotlinx.coroutines.ExperimentalCoroutinesApi

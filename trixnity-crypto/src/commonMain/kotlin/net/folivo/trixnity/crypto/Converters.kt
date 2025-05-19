@@ -1,11 +1,11 @@
 package net.folivo.trixnity.crypto
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.Ed25519PublicKey
-import com.github.fhilgers.vodozemac.megolm.*
-import com.github.fhilgers.vodozemac.olm.OlmMessage
-import com.github.fhilgers.vodozemac.pkencryption.PkEncryptionMessage
-import com.github.fhilgers.vodozemac.sas.Mac
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.Ed25519PublicKey
+import net.folivo.trixnity.vodozemac.megolm.*
+import net.folivo.trixnity.vodozemac.olm.OlmMessage
+import net.folivo.trixnity.vodozemac.pkencryption.PkEncryptionMessage
+import net.folivo.trixnity.vodozemac.sas.Mac
 import net.folivo.trixnity.core.*
 import net.folivo.trixnity.core.model.events.m.room.EncryptedToDeviceEventContent.OlmEncryptedToDeviceEventContent.CiphertextInfo
 import net.folivo.trixnity.core.model.events.m.room.EncryptedToDeviceEventContent.OlmEncryptedToDeviceEventContent.CiphertextInfo.OlmMessageType

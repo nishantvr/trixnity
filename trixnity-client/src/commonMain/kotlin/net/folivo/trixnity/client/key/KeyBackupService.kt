@@ -1,14 +1,14 @@
 package net.folivo.trixnity.client.key
 
 import arrow.core.flatMap
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.Curve25519SecretKey
-import com.github.fhilgers.vodozemac.megolm.ExportedSessionKey
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
-import com.github.fhilgers.vodozemac.pkencryption.PkDecryption
-import com.github.fhilgers.vodozemac.pkencryption.PkEncryption
-import com.github.fhilgers.vodozemac.PickleKey
-import com.github.fhilgers.vodozemac.pkencryption.PkEncryptionMessage
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.Curve25519SecretKey
+import net.folivo.trixnity.vodozemac.megolm.ExportedSessionKey
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.pkencryption.PkDecryption
+import net.folivo.trixnity.vodozemac.pkencryption.PkEncryption
+import net.folivo.trixnity.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.pkencryption.PkEncryptionMessage
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.http.*
 import kotlinx.coroutines.*

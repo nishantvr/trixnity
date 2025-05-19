@@ -1,7 +1,7 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.megolm.ExportedSessionKey
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.megolm.ExportedSessionKey
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -28,8 +28,8 @@ import net.folivo.trixnity.crypto.olm.StoredInboundMegolmSession
 import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
 import net.folivo.trixnity.utils.nextString
 import kotlin.time.Duration.Companion.days
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 private val log = KotlinLogging.logger("net.folivo.trixnity.client.key.OutgoingRoomKeyRequestEventHandler")
 

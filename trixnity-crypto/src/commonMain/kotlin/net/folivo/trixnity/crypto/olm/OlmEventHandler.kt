@@ -1,10 +1,10 @@
 package net.folivo.trixnity.crypto.olm
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.VodozemacException
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
-import com.github.fhilgers.vodozemac.megolm.SessionKey
-import com.github.fhilgers.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.megolm.SessionKey
+import net.folivo.trixnity.vodozemac.olm.Account
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -29,8 +29,8 @@ import net.folivo.trixnity.crypto.sign.SignService
 import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
 import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.time.Duration.Companion.hours
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
-import com.github.fhilgers.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 private val log = KotlinLogging.logger("net.folivo.trixnity.crypto.olm.OlmEventHandler")
 

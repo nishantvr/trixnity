@@ -1,7 +1,7 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.megolm.InboundGroupSession
-import com.github.fhilgers.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
+import net.folivo.trixnity.vodozemac.PickleKey
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow

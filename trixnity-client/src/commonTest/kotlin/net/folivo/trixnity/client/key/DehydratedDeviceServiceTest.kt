@@ -1,10 +1,10 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.olm.Account as OlmAccount
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
-import com.github.fhilgers.vodozemac.PickleKey
-import com.github.fhilgers.vodozemac.megolm.GroupSession
-import com.github.fhilgers.vodozemac.olm.OlmMessage
+import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.megolm.GroupSession
+import net.folivo.trixnity.vodozemac.olm.OlmMessage
 import io.github.oshai.kotlinlogging.Level
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe

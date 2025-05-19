@@ -1,8 +1,8 @@
 package net.folivo.trixnity.client.verification
 
-import com.github.fhilgers.vodozemac.Curve25519PublicKey
-import com.github.fhilgers.vodozemac.sas.EstablishedSas
-import com.github.fhilgers.vodozemac.sas.Sas
+import net.folivo.trixnity.vodozemac.Curve25519PublicKey
+import net.folivo.trixnity.vodozemac.sas.EstablishedSas
+import net.folivo.trixnity.vodozemac.sas.Sas
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

@@ -1,9 +1,9 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.Ed25519PublicKey
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
-import com.github.fhilgers.vodozemac.PickleKey
-import com.github.fhilgers.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.Ed25519PublicKey
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.PickleKey
+import net.folivo.trixnity.vodozemac.olm.Account
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.ktor.util.reflect.*
 import kotlinx.coroutines.CoroutineScope

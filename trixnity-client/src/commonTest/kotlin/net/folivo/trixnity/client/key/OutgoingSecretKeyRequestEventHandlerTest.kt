@@ -1,8 +1,8 @@
 package net.folivo.trixnity.client.key
 
-import com.github.fhilgers.vodozemac.*
-import com.github.fhilgers.vodozemac.olm.Account
-import com.github.fhilgers.vodozemac.pkencryption.PkDecryption
+import net.folivo.trixnity.vodozemac.*
+import net.folivo.trixnity.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.pkencryption.PkDecryption
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldHaveSize

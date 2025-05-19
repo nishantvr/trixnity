@@ -1,9 +1,9 @@
 package net.folivo.trixnity.crypto.olm
 
-import com.github.fhilgers.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.olm.Account
 import net.folivo.trixnity.core.model.keys.Key
 import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 data class OlmPublicKeys(
     val signingKey: Key.Ed25519Key,

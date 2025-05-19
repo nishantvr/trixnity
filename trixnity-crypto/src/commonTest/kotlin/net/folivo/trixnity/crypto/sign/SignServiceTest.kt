@@ -1,7 +1,7 @@
 package net.folivo.trixnity.crypto.sign
 
-import com.github.fhilgers.vodozemac.Ed25519SecretKey
-import com.github.fhilgers.vodozemac.olm.Account
+import net.folivo.trixnity.vodozemac.Ed25519SecretKey
+import net.folivo.trixnity.vodozemac.olm.Account
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldHaveSize
@@ -33,7 +33,7 @@ import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.test.utils.runTest
 import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.test.Test
-import com.github.fhilgers.vodozemac.PickleKey as PickleKey
+import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 class SignServiceTest : TrixnityBaseTest() {
 
