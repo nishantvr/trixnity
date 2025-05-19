@@ -2633,7 +2633,6 @@ vary@^1, vary@~1.1.2:
 
 "vodozemac@https://gitlab.com/api/v4/projects/trixnity%2Ftrixnity-vodozemac-binaries/packages/generic/libvodozemac/testabc/libvodozemac-web-npm.tar.gz#eecf8dc1de7eb028ccdce6c5b4d399fcd37d5801":
   version "1.0.0"
-  uid eecf8dc1de7eb028ccdce6c5b4d399fcd37d5801
   resolved "https://gitlab.com/api/v4/projects/trixnity%2Ftrixnity-vodozemac-binaries/packages/generic/libvodozemac/testabc/libvodozemac-web-npm.tar.gz#eecf8dc1de7eb028ccdce6c5b4d399fcd37d5801"
 
 void-elements@^2.0.0:
