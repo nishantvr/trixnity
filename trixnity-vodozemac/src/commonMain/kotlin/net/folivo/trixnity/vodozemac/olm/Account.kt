@@ -223,6 +223,26 @@ class Account internal constructor(ptr: NativePointer) : Managed(ptr, AccountBin
 
                 Account(result[1])
             }
+
+        fun fromLibolmPickle(pickle: String, pickleKey: String): Account = interopScope {
+            val pickleBytes = pickle.encodeToByteArray()
+            val pickleKeyBytes = pickleKey.encodeToByteArray()
+
+            val result =
+                withResult(NativePointerArray(3)) {
+                    AccountBindings.fromLibolmPickle(
+                        it,
+                        pickleBytes.toInterop(),
+                        pickleBytes.size,
+                        pickleKeyBytes.toInterop(),
+                        pickleKeyBytes.size)
+                }
+
+            if (result[0].intValue != 0)
+                throw VodozemacException(result[1].toByteArray(result[2].intValue).decodeToString())
+
+            Account(result[1])
+        }
     }
 
     data class OneTimeKeyGenerationResult(

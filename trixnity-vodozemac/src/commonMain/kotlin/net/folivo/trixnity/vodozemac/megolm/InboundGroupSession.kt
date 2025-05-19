@@ -109,6 +109,28 @@ class InboundGroupSession internal constructor(ptr: NativePointer) :
 
             return InboundGroupSession(ptr)
         }
+
+        fun fromLibolmPickle(pickle: String, pickleKey: String): InboundGroupSession =
+            interopScope {
+                val pickleBytes = pickle.encodeToByteArray()
+                val pickleKeyBytes = pickleKey.encodeToByteArray()
+
+                val result =
+                    withResult(NativePointerArray(3)) {
+                        InboundGroupSessionBindings.fromLibolmPickle(
+                            it,
+                            pickleBytes.toInterop(),
+                            pickleBytes.size,
+                            pickleKeyBytes.toInterop(),
+                            pickleKeyBytes.size)
+                    }
+
+                if (result[0].intValue != 0)
+                    throw VodozemacException(
+                        result[1].toByteArray(result[2].intValue).decodeToString())
+
+                InboundGroupSession(result[1])
+            }
     }
 
     enum class SessionOrdering {

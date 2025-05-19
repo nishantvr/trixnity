@@ -49,5 +49,25 @@ class PkDecryption internal constructor(ptr: NativePointer) :
 
         operator fun invoke(secretKey: Curve25519SecretKey): PkDecryption =
             PkDecryption(PkDecryptionBindings.fromKey(secretKey.ptr))
+
+        fun fromLibolmPickle(pickle: String, pickleKey: String): PkDecryption = interopScope {
+            val pickleBytes = pickle.encodeToByteArray()
+            val pickleKeyBytes = pickleKey.encodeToByteArray()
+
+            val result =
+                withResult(NativePointerArray(3)) {
+                    PkDecryptionBindings.fromLibolmPickle(
+                        it,
+                        pickleBytes.toInterop(),
+                        pickleBytes.size,
+                        pickleKeyBytes.toInterop(),
+                        pickleKeyBytes.size)
+                }
+
+            if (result[0].intValue != 0)
+                throw VodozemacException(result[1].toByteArray(result[2].intValue).decodeToString())
+
+            PkDecryption(result[1])
+        }
     }
 }

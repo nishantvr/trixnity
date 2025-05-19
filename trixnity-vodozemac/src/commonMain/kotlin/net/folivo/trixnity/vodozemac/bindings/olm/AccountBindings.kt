@@ -96,6 +96,16 @@ internal object AccountBindings {
     ) =
         vodozemac_olm_account_from_dehydrated_device(
             result, ciphertext, ciphertextSize, nonce, nonceSize, key)
+
+    fun fromLibolmPickle(
+        result: InteropPointer,
+        pickle: InteropPointer,
+        pickleSize: Int,
+        pickleKey: InteropPointer,
+        pickleKeySize: Int,
+    ) =
+        vodozemac_olm_account_from_libolm_pickle(
+            result, pickle, pickleSize, pickleKey, pickleKeySize)
 }
 
 @ModuleImport("vodozemac", "vodozemac_olm_account_new")
@@ -226,4 +236,14 @@ private external fun vodozemac_olm_account_from_dehydrated_device(
     nonce: InteropPointer,
     nonce_size: Int,
     key: InteropPointer,
+)
+
+@ModuleImport("vodozemac", "vodozemac_olm_account_from_libolm_pickle")
+@ExternalSymbolName("vodozemac_olm_account_from_libolm_pickle")
+private external fun vodozemac_olm_account_from_libolm_pickle(
+    result: InteropPointer,
+    pickle: InteropPointer,
+    pickle_size: Int,
+    pickle_key: InteropPointer,
+    pickle_key_size: Int,
 )

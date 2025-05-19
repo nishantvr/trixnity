@@ -72,5 +72,25 @@ class GroupSession internal constructor(ptr: NativePointer) :
 
             GroupSession(ptr)
         }
+
+        fun fromLibolmPickle(pickle: String, pickleKey: String): GroupSession = interopScope {
+            val pickleBytes = pickle.encodeToByteArray()
+            val pickleKeyBytes = pickleKey.encodeToByteArray()
+
+            val result =
+                withResult(NativePointerArray(3)) {
+                    GroupSessionBindings.fromLibolmPickle(
+                        it,
+                        pickleBytes.toInterop(),
+                        pickleBytes.size,
+                        pickleKeyBytes.toInterop(),
+                        pickleKeyBytes.size)
+                }
+
+            if (result[0].intValue != 0)
+                throw VodozemacException(result[1].toByteArray(result[2].intValue).decodeToString())
+
+            GroupSession(result[1])
+        }
     }
 }
