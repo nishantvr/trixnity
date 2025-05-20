@@ -1,9 +1,7 @@
 package net.folivo.trixnity.vodozemac.megolm
 
-import net.folivo.trixnity.vodozemac.PickleKey
-import net.folivo.trixnity.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.*
 import net.folivo.trixnity.vodozemac.bindings.megolm.GroupSessionBindings
-import net.folivo.trixnity.vodozemac.toByteArray
 import net.folivo.trixnity.vodozemac.utils.*
 import net.folivo.trixnity.vodozemac.utils.interopScope
 
@@ -41,7 +39,7 @@ class GroupSession internal constructor(ptr: NativePointer) :
     fun encrypt(plaintext: String): MegolmMessage.Text =
         encryptRaw(plaintext.encodeToByteArray(), MegolmMessage::Text)
 
-    fun pickle(pickleKey: PickleKey): String = managedReachableScope {
+    fun pickle(pickleKey: PickleKey? = null): String = managedReachableScope {
         val (ptr, size) =
             withResult(NativePointerArray(2)) {
                 GroupSessionBindings.pickle(it, ptr, pickleKey.value.toInterop())
@@ -54,7 +52,7 @@ class GroupSession internal constructor(ptr: NativePointer) :
             sessionConfig: MegolmSessionConfig = MegolmSessionConfig.v1()
         ): GroupSession = GroupSession(GroupSessionBindings.new(sessionConfig.ptr))
 
-        fun fromPickle(pickle: String, pickleKey: PickleKey): GroupSession = interopScope {
+        fun fromPickle(pickle: String, pickleKey: PickleKey? = null): GroupSession = interopScope {
             val pickleBytes = pickle.encodeToByteArray()
 
             val (tag, ptr, size) =

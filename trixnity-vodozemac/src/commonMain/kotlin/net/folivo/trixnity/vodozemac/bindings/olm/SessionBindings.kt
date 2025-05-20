@@ -43,14 +43,14 @@ internal object SessionBindings {
         sessionKeys: NativePointer,
     ) = vodozemac_olm_session_decrypt(result, session, message, sessionKeys)
 
-    fun pickle(result: InteropPointer, session: NativePointer, pickleKey: InteropPointer) =
+    fun pickle(result: InteropPointer, session: NativePointer, pickleKey: InteropPointer?) =
         vodozemac_olm_session_pickle(result, session, pickleKey)
 
     fun fromPickle(
         result: InteropPointer,
         ciphertext: InteropPointer,
         ciphertextSize: Int,
-        pickleKey: InteropPointer,
+        pickleKey: InteropPointer?,
     ) = vodozemac_olm_session_from_pickle(result, ciphertext, ciphertextSize, pickleKey)
 
     fun fromLibolmPickle(
@@ -110,7 +110,7 @@ private external fun vodozemac_olm_session_decrypt(
 private external fun vodozemac_olm_session_pickle(
     result: InteropPointer,
     session: NativePointer,
-    pickle_key: InteropPointer /* must be 32 bytes */
+    pickle_key: InteropPointer? /* must be 32 bytes */
 )
 
 @ModuleImport("vodozemac", "vodozemac_olm_session_from_pickle")
@@ -119,7 +119,7 @@ private external fun vodozemac_olm_session_from_pickle(
     result: InteropPointer,
     ciphertext: InteropPointer,
     ciphertext_size: Int,
-    pickle_key: InteropPointer, /* must be 32 bytes */
+    pickle_key: InteropPointer?, /* must be 32 bytes */
 )
 
 @ModuleImport("vodozemac", "vodozemac_olm_session_from_libolm_pickle")

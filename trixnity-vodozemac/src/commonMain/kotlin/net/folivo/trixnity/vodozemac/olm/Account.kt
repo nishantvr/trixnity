@@ -155,7 +155,7 @@ class Account internal constructor(ptr: NativePointer) : Managed(ptr, AccountBin
         AccountBindings.markKeysSsPublished(ptr)
     }
 
-    fun pickle(pickleKey: PickleKey): String = managedReachableScope {
+    fun pickle(pickleKey: PickleKey? = null): String = managedReachableScope {
         val (ptr, size) =
             withResult(NativePointerArray(2)) {
                 AccountBindings.pickle(it, ptr, pickleKey.value.toInterop())
@@ -186,7 +186,7 @@ class Account internal constructor(ptr: NativePointer) : Managed(ptr, AccountBin
 
         operator fun invoke(): Account = Account(AccountBindings.new())
 
-        fun fromPickle(pickle: String, pickleKey: PickleKey): Account = interopScope {
+        fun fromPickle(pickle: String, pickleKey: PickleKey? = null): Account = interopScope {
             val pickleBytes = pickle.encodeToByteArray()
 
             val result =

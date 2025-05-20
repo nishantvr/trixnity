@@ -192,3 +192,8 @@ value class PickleKey internal constructor(val value: ByteArray) {
         operator fun invoke(base64: String): PickleKey = PickleKey(UnpaddedBase64.decode(base64))
     }
 }
+
+val PickleKey?.value: Nothing?
+    get() = null
+
+fun Nothing?.toInterop(): InteropPointer? = null

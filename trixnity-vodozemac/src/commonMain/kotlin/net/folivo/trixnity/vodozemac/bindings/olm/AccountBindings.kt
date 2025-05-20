@@ -73,14 +73,14 @@ internal object AccountBindings {
     fun markKeysSsPublished(account: NativePointer) =
         vodozemac_olm_account_mark_keys_as_published(account)
 
-    fun pickle(result: InteropPointer, account: NativePointer, pickleKey: InteropPointer) =
+    fun pickle(result: InteropPointer, account: NativePointer, pickleKey: InteropPointer?) =
         vodozemac_olm_account_pickle(result, account, pickleKey)
 
     fun fromPickle(
         result: InteropPointer,
         ciphertext: InteropPointer,
         ciphertextSize: Int,
-        pickleKey: InteropPointer
+        pickleKey: InteropPointer?
     ) = vodozemac_olm_account_from_pickle(result, ciphertext, ciphertextSize, pickleKey)
 
     fun toDehydratedDevice(result: InteropPointer, account: NativePointer, key: InteropPointer) =
@@ -207,7 +207,7 @@ private external fun vodozemac_olm_account_mark_keys_as_published(account: Nativ
 private external fun vodozemac_olm_account_pickle(
     result: InteropPointer,
     account: NativePointer,
-    pickle_key: InteropPointer /* Must be exactly 32 bytes */
+    pickle_key: InteropPointer? /* Must be exactly 32 bytes */
 )
 
 @ModuleImport("vodozemac", "vodozemac_olm_account_from_pickle")
@@ -216,7 +216,7 @@ private external fun vodozemac_olm_account_from_pickle(
     result: InteropPointer,
     ciphertext: InteropPointer,
     ciphertext_size: Int,
-    pickle_key: InteropPointer, /* Must be exactly 32 bytes */
+    pickle_key: InteropPointer?, /* Must be exactly 32 bytes */
 )
 
 @ModuleImport("vodozemac", "vodozemac_olm_account_to_dehydrated_device")

@@ -69,7 +69,7 @@ class InboundGroupSession internal constructor(ptr: NativePointer) :
         ExportedSessionKey(InboundGroupSessionBindings.exportAtFirstKnownIndex(ptr))
     }
 
-    fun pickle(pickleKey: PickleKey): String = managedReachableScope {
+    fun pickle(pickleKey: PickleKey? = null): String = managedReachableScope {
         val (ptr, size) =
             withResult(NativePointerArray(2)) {
                 InboundGroupSessionBindings.pickle(it, ptr, pickleKey.value.toInterop())
@@ -92,7 +92,7 @@ class InboundGroupSession internal constructor(ptr: NativePointer) :
             InboundGroupSession(
                 InboundGroupSessionBindings.import(sessionKey.ptr, sessionConfig.ptr))
 
-        fun fromPickle(pickle: String, pickleKey: PickleKey): InboundGroupSession {
+        fun fromPickle(pickle: String, pickleKey: PickleKey? = null): InboundGroupSession {
             val pickleBytes = pickle.encodeToByteArray()
 
             val (tag, ptr, size) =

@@ -57,14 +57,14 @@ internal object InboundGroupSessionBindings {
     fun pickle(
         result: InteropPointer,
         inboundGroupSession: NativePointer,
-        pickleKey: InteropPointer
+        pickleKey: InteropPointer?
     ) = vodozemac_megolm_inbound_group_session_pickle(result, inboundGroupSession, pickleKey)
 
     fun fromPickle(
         result: InteropPointer,
         ciphertext: InteropPointer,
         ciphertextSize: Int,
-        pickleKey: InteropPointer
+        pickleKey: InteropPointer?
     ) =
         vodozemac_megolm_inbound_group_session_from_pickle(
             result, ciphertext, ciphertextSize, pickleKey)
@@ -167,7 +167,7 @@ private external fun vodozemac_megolm_inbound_group_session_export_at_first_know
 private external fun vodozemac_megolm_inbound_group_session_pickle(
     result: InteropPointer,
     inbound_group_session: NativePointer,
-    pickle_key: InteropPointer,
+    pickle_key: InteropPointer?,
 )
 
 @ModuleImport("vodozemac", "vodozemac_megolm_inbound_group_session_from_pickle")
@@ -176,7 +176,7 @@ private external fun vodozemac_megolm_inbound_group_session_from_pickle(
     result: InteropPointer,
     ciphertext: InteropPointer,
     ciphertext_size: Int,
-    pickle_key: InteropPointer,
+    pickle_key: InteropPointer?,
 )
 
 @ModuleImport("vodozemac", "vodozemac_megolm_inbound_group_session_from_libolm_pickle")

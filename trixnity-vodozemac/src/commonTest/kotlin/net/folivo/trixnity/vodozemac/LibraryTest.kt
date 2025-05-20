@@ -10,6 +10,7 @@ import net.folivo.trixnity.vodozemac.olm.OlmMessage
 import net.folivo.trixnity.vodozemac.olm.OlmSessionConfig
 import net.folivo.trixnity.vodozemac.olm.OlmSessionConfig.Version.VERSION_1
 import net.folivo.trixnity.vodozemac.olm.OlmSessionConfig.Version.VERSION_2
+import net.folivo.trixnity.vodozemac.olm.Session
 import net.folivo.trixnity.vodozemac.sas.Sas
 
 inline fun <T> assertNotFails(block: () -> T): T = checkResultIsSuccess(null, runCatching(block))
@@ -30,6 +31,39 @@ internal fun <T> checkResultIsSuccess(message: String?, blockResult: Result<T>):
 internal fun messagePrefix(message: String?) = if (message == null) "" else "$message. "
 
 class Abc {
+
+    @Test
+    fun noKeyPickles() {
+        val alice = Account()
+        val bob = Account()
+
+        bob.generateOneTimeKeys(1)
+        val bobOtk = bob.oneTimeKeys.values.first()
+
+        val aliceSession =
+            alice.createOutboundSession(
+                identityKey = bob.curve25519Key,
+                oneTimeKey = bobOtk,
+            )
+
+        val firstMessage = aliceSession.encrypt("Hello Bob") as OlmMessage.PreKey.Text
+
+        val (_, bobSession) = bob.createInboundSession(preKeyMessage = firstMessage)
+
+        assertNotFails { alice.use(Account::pickle).let(Account::fromPickle) }
+        assertNotFails { bob.use(Account::pickle).let(Account::fromPickle) }
+        assertNotFails { aliceSession.use(Session::pickle).let(Session::fromPickle) }
+        assertNotFails { bobSession.use(Session::pickle).let(Session::fromPickle) }
+
+        val group = GroupSession()
+        val participant = InboundGroupSession(sessionKey = group.sessionKey)
+
+        assertNotFails { group.use(GroupSession::pickle).let(GroupSession::fromPickle) }
+        assertNotFails {
+            participant.use(InboundGroupSession::pickle).let(InboundGroupSession::fromPickle)
+        }
+    }
+
     @Test
     fun scenario() {
         val configV1 = MegolmSessionConfig.v1()

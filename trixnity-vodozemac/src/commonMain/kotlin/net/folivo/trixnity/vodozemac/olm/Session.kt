@@ -1,10 +1,7 @@
 package net.folivo.trixnity.vodozemac.olm
 
-import net.folivo.trixnity.vodozemac.PickleKey
-import net.folivo.trixnity.vodozemac.Plaintext
-import net.folivo.trixnity.vodozemac.VodozemacException
+import net.folivo.trixnity.vodozemac.*
 import net.folivo.trixnity.vodozemac.bindings.olm.SessionBindings
-import net.folivo.trixnity.vodozemac.toByteArray
 import net.folivo.trixnity.vodozemac.utils.*
 
 class Session internal constructor(ptr: NativePointer) : Managed(ptr, SessionBindings::free) {
@@ -72,7 +69,7 @@ class Session internal constructor(ptr: NativePointer) : Managed(ptr, SessionBin
 
     fun decrypt(message: OlmMessage.Text): String = decryptRaw(message, Plaintext.Text::of).value
 
-    fun pickle(pickleKey: PickleKey): String = managedReachableScope {
+    fun pickle(pickleKey: PickleKey? = null): String = managedReachableScope {
         val (ptr, size) =
             withResult(NativePointerArray(2)) {
                 SessionBindings.pickle(it, ptr, pickleKey.value.toInterop())
@@ -82,7 +79,7 @@ class Session internal constructor(ptr: NativePointer) : Managed(ptr, SessionBin
     }
 
     companion object {
-        fun fromPickle(pickle: String, pickleKey: PickleKey): Session = interopScope {
+        fun fromPickle(pickle: String, pickleKey: PickleKey? = null): Session = interopScope {
             val pickleBytes = pickle.encodeToByteArray()
 
             val result =
