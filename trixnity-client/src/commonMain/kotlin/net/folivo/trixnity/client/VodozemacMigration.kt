@@ -9,8 +9,7 @@ import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
 import net.folivo.trixnity.vodozemac.olm.Session
 import org.koin.core.KoinApplication
 
-
-internal suspend fun KoinApplication.applyVodozemacMigrations() {
+suspend fun KoinApplication.applyVodozemacMigrations() {
     val transactionManager = koin.get<RepositoryTransactionManager>()
     val accountRepository = koin.get<AccountRepository>()
     val olmAccountRepository = koin.get<OlmAccountRepository>()

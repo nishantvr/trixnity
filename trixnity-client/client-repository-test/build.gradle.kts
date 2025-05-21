@@ -24,6 +24,8 @@ kotlin {
                 api(libs.kotest.common)
                 api(libs.kotest.framework.engine)
                 implementation(libs.kotest.assertions.core)
+
+                api(projects.trixnityTestUtils)
             }
         }
     }
