@@ -31,9 +31,7 @@ import net.folivo.trixnity.crypto.of
 import net.folivo.trixnity.crypto.olm.getOlmPublicKeys
 import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.test.utils.runTest
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.test.Test
-import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 class SignServiceTest : TrixnityBaseTest() {
 
@@ -44,29 +42,28 @@ class SignServiceTest : TrixnityBaseTest() {
     private val aliceDevice = "AAAAAA"
     private val bob = UserId("bob", "server")
     private val aliceOlmKeys = getOlmPublicKeys(
-        ByteArray(32).encodeUnpaddedBase64(),
-        aliceSigningAccount.pickle(PickleKey(ByteArray(32))),
-        aliceDevice
+        pickledOlmAccount = aliceSigningAccount.pickle(),
+        deviceId = aliceDevice,
     )
 
     private val aliceSigningAccountSignService = SignServiceImpl(
         UserInfo(alice, aliceDevice, aliceOlmKeys.signingKey, aliceOlmKeys.identityKey),
         json,
         object : SignServiceStore {
-            override suspend fun getOlmAccount(): String = aliceSigningAccount.pickle(PickleKey(ByteArray(32)))
-            override suspend fun getOlmPickleKey(): String = ByteArray(32).encodeUnpaddedBase64()
+            override suspend fun getOlmAccount(): String = aliceSigningAccount.pickle()
+            override suspend fun getOlmPickleKey(): String? = null
         },
     )
     private val cut = run {
         val olmAccount = Account()
-        val pickled = olmAccount.pickle(PickleKey(ByteArray(32)))
-        val olmKeys = getOlmPublicKeys(ByteArray(32).encodeUnpaddedBase64(), pickled, aliceDevice)
+        val pickled = olmAccount.pickle()
+        val olmKeys = getOlmPublicKeys(pickledOlmAccount = pickled, deviceId = aliceDevice)
         SignServiceImpl(
             UserInfo(ownUserId, "ABCDEF", olmKeys.signingKey, olmKeys.identityKey),
             json,
             object : SignServiceStore {
                 override suspend fun getOlmAccount(): String = pickled
-                override suspend fun getOlmPickleKey(): String = ByteArray(32).encodeUnpaddedBase64()
+                override suspend fun getOlmPickleKey(): String? = null
             },
         )
     }

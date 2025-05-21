@@ -190,7 +190,7 @@ class OutgoingSecretKeyRequestEventHandler(
                                     ),
                                     content.secret.decodeUnpaddedBase64Bytes(), deviceData.algorithm
                                 ).decodeToString()
-                                Account.fromPickle(olmPickle, PickleKey(ByteArray(32)))
+                                Account.fromPickle(olmPickle)
                                 true
                             }
 

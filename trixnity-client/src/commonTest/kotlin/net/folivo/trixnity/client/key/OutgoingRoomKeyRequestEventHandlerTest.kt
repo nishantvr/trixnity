@@ -60,8 +60,7 @@ class OutgoingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
     private val senderSigningKey = Key.Ed25519Key(null, "senderSigning")
     private val forwardingSenderKey = Key.Curve25519Key(null, "forwardingSenderKey")
 
-    private val accountStore =
-        getInMemoryAccountStore { updateAccount { it?.copy(olmPickleKey = ByteArray(32).encodeUnpaddedBase64()) } }
+    private val accountStore = getInMemoryAccountStore()
     private val olmCryptoStore = getInMemoryOlmStore()
     private val keyStore = getInMemoryKeyStore()
 
@@ -401,7 +400,7 @@ class OutgoingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
     private fun sessionKey() = sessionKeys(0).first()
     private fun pickleToInbound(sessionKey: ExportedSessionKeyValue) =
         InboundGroupSession.import(sessionKey = ExportedSessionKey.of(sessionKey))
-            .use { it.pickle(PickleKey(ByteArray(32))) }
+            .use(InboundGroupSession::pickle)
 
     private suspend fun TestScope.setRequest(receiverDeviceIds: Set<String>) {
         keyStore.addRoomKeyRequest(

@@ -1,7 +1,6 @@
 package net.folivo.trixnity.crypto.olm
 
 import net.folivo.trixnity.vodozemac.Curve25519PublicKey
-import net.folivo.trixnity.vodozemac.PickleKey
 import net.folivo.trixnity.vodozemac.VodozemacException
 import net.folivo.trixnity.vodozemac.megolm.GroupSession
 import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
@@ -129,7 +128,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             )
         )
         olmStoreMock.roomMembers[room] = setOf(alice, bob)
-        olmStoreMock.olmAccount.value = aliceAccount.pickle(PickleKey(ByteArray(32)))
+        olmStoreMock.olmAccount.value = aliceAccount.pickle()
         mockSignService.returnVerify = VerifyResult.Valid
     }
 
@@ -162,7 +161,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
         return oneTimeKeys.values.first()
             .also {
                 markKeysAsPublished()
-                if (store) olmStoreMock.olmAccount.value = pickle(PickleKey(ByteArray(32)))
+                if (store) olmStoreMock.olmAccount.value = pickle()
             }
     }
 
@@ -274,7 +273,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession.pickle(PickleKey(ByteArray(32)))
+            aliceSession.pickle()
         )
 
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(storedOlmSession)
@@ -319,7 +318,6 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
 
         val account = Account.fromPickle(
             pickle = olmStoreMock.olmAccount.value.shouldNotBeNull(),
-            pickleKey = PickleKey(ByteArray(32))
         )
 
         // we check, that the one time key cannot be used twice
@@ -390,7 +388,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
                     pseudoSessionId.toString(),
                     testClock.now(),
                     testClock.now(),
-                    aliceSession.pickle(PickleKey(ByteArray(32)))
+                    aliceSession.pickle()
                 )
             }.toSet()
 
@@ -465,7 +463,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession.pickle(PickleKey(ByteArray(32)))
+            aliceSession.pickle()
         )
 
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(storedOlmSession)
@@ -512,21 +510,21 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession1.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession1.pickle(PickleKey(ByteArray(32)))
+            aliceSession1.pickle()
         )
         val storedOlmSession2 = StoredOlmSession(
             bobCurveKey.value,
             aliceSession2.sessionId,
             fromEpochMilliseconds(24),
             Clock.System.now(),
-            aliceSession2.pickle(PickleKey(ByteArray(32)))
+            aliceSession2.pickle()
         )
         val storedOlmSession3 = StoredOlmSession(
             bobCurveKey.value,
             aliceSession3.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession3.pickle(PickleKey(ByteArray(32)))
+            aliceSession3.pickle()
         )
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(
             storedOlmSession2,
@@ -562,7 +560,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession.pickle(PickleKey(ByteArray(32)))
+            aliceSession.pickle()
         )
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(storedOlmSession)
 
@@ -607,7 +605,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession.pickle(PickleKey(ByteArray(32)))
+            aliceSession.pickle()
         )
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(storedOlmSession)
 
@@ -652,7 +650,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             aliceSession.sessionId,
             Clock.System.now(),
             Clock.System.now(),
-            aliceSession.pickle(PickleKey(ByteArray(32)))
+            aliceSession.pickle()
         )
         olmStoreMock.olmSessions[bobCurveKey.value] = setOf(storedOlmSession)
 
@@ -711,7 +709,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             room shouldBe room
         }
 
-        val outboundSession = GroupSession.fromPickle(storedOutboundSession.pickled, PickleKey(ByteArray(32)))
+        val outboundSession = GroupSession.fromPickle(storedOutboundSession.pickled)
 
         assertSoftly(result) {
             this.senderKey shouldBe aliceCurveKey.value
@@ -756,7 +754,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             room shouldBe room
         }
 
-        val inboundSession = InboundGroupSession.fromPickle(storedInboundSession.pickled, PickleKey(ByteArray(32)))
+        val inboundSession = InboundGroupSession.fromPickle(storedInboundSession.pickled)
 
         json.decodeFromString(
             decryptedMegolmEventSerializer,
@@ -818,7 +816,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
                 roomId = room,
                 encryptedMessageCount = 23,
                 newDevices = mapOf(bob to setOf(bobDeviceId)),
-                pickled = outboundSession.pickle(PickleKey(ByteArray(32)))
+                pickled = outboundSession.pickle()
             )
 
         val inboundSession = InboundGroupSession(
@@ -834,7 +832,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             hasBeenBackedUp = false,
             isTrusted = true,
             forwardingCurve25519KeyChain = listOf(),
-            pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+            pickled = inboundSession.pickle()
         )
     }
 
@@ -881,7 +879,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             hasBeenBackedUp = false,
             isTrusted = true,
             forwardingCurve25519KeyChain = listOf(),
-            pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+            pickled = inboundSession.pickle()
         )
         val ciphertext =
             outboundSession.encrypt(json.encodeToString(decryptedMegolmEventSerializer, decryptedMegolmEvent))
@@ -926,7 +924,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             hasBeenBackedUp = false,
             isTrusted = true,
             forwardingCurve25519KeyChain = listOf(),
-            pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+            pickled = inboundSession.pickle()
         )
         cut.decryptMegolm(
             MessageEvent(
@@ -981,7 +979,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             hasBeenBackedUp = false,
             isTrusted = true,
             forwardingCurve25519KeyChain = listOf(),
-            pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+            pickled = inboundSession.pickle()
         )
         val ciphertext = outboundSession.encrypt(
             json.encodeToString(
@@ -1020,7 +1018,7 @@ class OlmEncryptionServiceTest : TrixnityBaseTest() {
             hasBeenBackedUp = false,
             isTrusted = true,
             forwardingCurve25519KeyChain = listOf(),
-            pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+            pickled = inboundSession.pickle()
         )
         val ciphertext =
             outboundSession.encrypt(json.encodeToString(decryptedMegolmEventSerializer, decryptedMegolmEvent))

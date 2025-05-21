@@ -44,17 +44,13 @@ import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
-import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 class OlmEventHandlerTest : TrixnityBaseTest() {
     private val alice = UserId("alice", "server")
     private val bob = UserId("bob", "server")
     private val roomId = RoomId("room", "server")
 
-    private val dummyPickledAccount = run {
-        val account = Account()
-        account.pickle(PickleKey(ByteArray(32)))
-    }
+    private val dummyPickledAccount = Account().use(Account::pickle)
 
     private val olmStoreMock = OlmStoreMock().apply {
         olmAccount.value = dummyPickledAccount
@@ -119,7 +115,7 @@ class OlmEventHandlerTest : TrixnityBaseTest() {
         decryptedMessage shouldBe "Hello bob , this is alice!"
 
         val olmInfos = OlmInfos(
-            olmAccount = bobAccount.pickle(PickleKey(ByteArray(32))),
+            olmAccount = bobAccount.pickle(),
             fallbackKey = bobFallbackKey.base64,
         )
         olmStoreMock.olmAccount.value = olmInfos.olmAccount
@@ -132,7 +128,7 @@ class OlmEventHandlerTest : TrixnityBaseTest() {
 
         olmStoreMock.olmAccount.first { it != olmInfos.olmAccount }
 
-        val unpickledBobAccount = Account.fromPickle(olmStoreMock.olmAccount.value, PickleKey(ByteArray(32)))
+        val unpickledBobAccount = Account.fromPickle(olmStoreMock.olmAccount.value)
         val newAliceAccount = Account()
 
         val newBobIdentityKey = bobAccount.identityKeys.curve25519

@@ -56,21 +56,17 @@ import net.folivo.trixnity.test.utils.runTest
 import net.folivo.trixnity.test.utils.suspendLazy
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertNotNull
 import kotlin.time.Duration.Companion.seconds
-import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
-import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 class KeyBackupServiceTest : TrixnityBaseTest() {
 
     private val ownUserId = UserId("alice", "server")
     private val ownDeviceId = "DEV"
 
-    private val accountStore =
-        getInMemoryAccountStore { updateAccount { it?.copy(olmPickleKey = ByteArray(32).encodeUnpaddedBase64()) } }
+    private val accountStore = getInMemoryAccountStore()
     private val olmCryptoStore = getInMemoryOlmStore()
     private val keyStore = getInMemoryKeyStore()
 
@@ -521,7 +517,7 @@ class KeyBackupServiceTest : TrixnityBaseTest() {
     private fun createPickle(): String {
         val outbound = GroupSession()
         val inbound = InboundGroupSession(sessionKey = outbound.sessionKey)
-        return inbound.pickle(PickleKey(ByteArray(32)))
+        return inbound.pickle()
     }
 
     private val pickle1 = createPickle()

@@ -186,10 +186,14 @@ value class PickleKey internal constructor(val value: ByteArray) {
         require(value.size == 32) { "invalid key size: ${value.size}" }
     }
 
+    val base64: String
+        get() = UnpaddedBase64.encode(value)
+
     companion object {
         operator fun invoke(bytes: ByteArray): PickleKey = PickleKey(bytes)
-
+        operator fun invoke(bytes: ByteArray?): PickleKey? = bytes?.let(PickleKey::invoke)
         operator fun invoke(base64: String): PickleKey = PickleKey(UnpaddedBase64.decode(base64))
+        operator fun invoke(base64: String?): PickleKey? = base64?.let(PickleKey::invoke)
     }
 }
 

@@ -2,7 +2,6 @@ package net.folivo.trixnity.crypto.olm
 
 import net.folivo.trixnity.vodozemac.olm.Account
 import net.folivo.trixnity.core.model.keys.Key
-import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
 import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
 
 data class OlmPublicKeys(
@@ -10,7 +9,11 @@ data class OlmPublicKeys(
     val identityKey: Key.Curve25519Key,
 )
 
-fun getOlmPublicKeys(olmPickleKey: String, pickledOlmAccount: String, deviceId: String): OlmPublicKeys {
+fun getOlmPublicKeys(
+    pickledOlmAccount: String,
+    deviceId: String,
+    olmPickleKey: String? = null,
+): OlmPublicKeys {
     val account =
         Account.fromPickle(pickledOlmAccount, PickleKey(olmPickleKey))
     return OlmPublicKeys(

@@ -1,6 +1,5 @@
 package net.folivo.trixnity.client
 
-import net.folivo.trixnity.vodozemac.PickleKey
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.*
@@ -31,7 +30,6 @@ import net.folivo.trixnity.test.utils.runTest
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
 import net.folivo.trixnity.testutils.scopedMockEngine
 import net.folivo.trixnity.testutils.scopedMockEngineWithEndpoints
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import kotlin.test.Test
@@ -60,9 +58,7 @@ class MatrixClientTest : TrixnityBaseTest() {
     )
     private val userId = UserId("user", "localhost")
 
-    private val accountPickle = OlmAccount().use {
-        it.pickle(PickleKey(ByteArray(32)))
-    }
+    private val accountPickle = OlmAccount().use(OlmAccount::pickle)
 
     @Test
     fun `MatrixClientImpl displayName » get the display name and avatar URL from the profile API when initially logging in`() =
@@ -160,7 +156,7 @@ class MatrixClientTest : TrixnityBaseTest() {
             val accountRepository = InMemoryAccountRepository().apply {
                 save(
                     1, Account(
-                        olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
+                        olmPickleKey = null,
                         accessToken = "abcdef",
                         refreshToken = "ghijk",
                         userId = userId,
@@ -412,7 +408,7 @@ class MatrixClientTest : TrixnityBaseTest() {
 
     private suspend fun TestScope.loginStateSetup(): MatrixClient {
         val account = Account(
-            olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
+            olmPickleKey = null,
             accessToken = "abcdef",
             refreshToken = "ghijk",
             userId = userId,
@@ -498,7 +494,7 @@ class MatrixClientTest : TrixnityBaseTest() {
         val accountRepository = InMemoryAccountRepository().apply {
             save(
                 1, Account(
-                    olmPickleKey = ByteArray(32).encodeUnpaddedBase64(),
+                    olmPickleKey = null,
                     accessToken = "abcdef",
                     refreshToken = "ghijk",
                     userId = userId,

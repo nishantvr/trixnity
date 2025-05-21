@@ -115,7 +115,7 @@ class DehydratedDeviceService(
                     ),
                     dehydratedDeviceKey, deviceData.algorithm
                 ).decodeToString()
-                val olmAccount = OlmAccount.fromPickle(olmAccountPickle, PickleKey(ByteArray(32)))
+                val olmAccount = OlmAccount.fromPickle(olmAccountPickle)
                 val deviceId = olmAccount.curve25519Key.base64
                 val identityKey = Key.of(deviceId, olmAccount.curve25519Key)
                 val signingKey = Key.of(deviceId, olmAccount.ed25519Key)
@@ -202,8 +202,8 @@ class DehydratedDeviceService(
             userInfo = userInfo,
             json = json,
             store = object : SignServiceStore {
-                override suspend fun getOlmAccount(): String = olmAccount.pickle(PickleKey(ByteArray(32)))
-                override suspend fun getOlmPickleKey(): String = ByteArray(32).encodeUnpaddedBase64()
+                override suspend fun getOlmAccount(): String = olmAccount.pickle()
+                override suspend fun getOlmPickleKey(): String? = null
             }
         )
         olmAccount.generateOneTimeKeys(olmAccount.maxNumberOfOneTimeKeys)
@@ -241,7 +241,7 @@ class DehydratedDeviceService(
             deviceId = deviceId,
             deviceData = with(
                 encryptAesHmacSha2(
-                    content = olmAccount.pickle(PickleKey(ByteArray(32))).encodeToByteArray(),
+                    content = olmAccount.pickle().encodeToByteArray(),
                     key = dehydratedDeviceKey,
                     name = DehydratedDeviceData.DehydrationV2Compatibility.ALGORITHM
                 )

@@ -10,6 +10,7 @@ import net.folivo.trixnity.client.MatrixClient.*
 import net.folivo.trixnity.client.MatrixClient.LoginState.*
 import net.folivo.trixnity.client.media.MediaStore
 import net.folivo.trixnity.client.store.*
+import net.folivo.trixnity.client.store.repository.*
 import net.folivo.trixnity.client.utils.RetryLoopFlowState.RUN
 import net.folivo.trixnity.crypto.of
 import net.folivo.trixnity.client.utils.retryWhen
@@ -26,8 +27,6 @@ import net.folivo.trixnity.core.model.keys.Key
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 import net.folivo.trixnity.core.subscribeAsFlow
 import net.folivo.trixnity.crypto.sign.SignService
-import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import org.koin.core.Koin
 import org.koin.core.KoinApplication
 import org.koin.core.module.Module
@@ -322,11 +321,10 @@ suspend fun MatrixClient.Companion.loginWith(
     val di = koinApplication.koin
 
     val accountStore = di.get<AccountStore>()
-    val olmPickleKey = ByteArray(32).encodeUnpaddedBase64()
 
     accountStore.updateAccount {
         Account(
-            olmPickleKey = olmPickleKey,
+            olmPickleKey = null,
             baseUrl = baseUrl.toString(),
             accessToken = loginInfo.accessToken,
             refreshToken = loginInfo.refreshToken,
@@ -345,7 +343,7 @@ suspend fun MatrixClient.Companion.loginWith(
         baseUrl = baseUrl,
         userId = loginInfo.userId,
         deviceId = loginInfo.deviceId,
-        olmPickleKey = olmPickleKey,
+        olmPickleKey = null,
         json = di.get(),
         eventContentSerializerMappings = di.get(),
         accountStore = accountStore,
@@ -402,44 +400,43 @@ suspend fun MatrixClient.Companion.fromStore(
     val accountStore = di.get<AccountStore>()
     val olmCryptoStore = di.get<OlmCryptoStore>()
 
-    val account = accountStore.getAccount()
-    val baseUrl = account?.baseUrl?.let { Url(it) }
-    val userId = account?.userId
-    val deviceId = account?.deviceId
-    val olmPickleKey = account?.olmPickleKey
-    val olmAccount = olmCryptoStore.getOlmAccount()
+    val account = accountStore.getAccount() ?: return@runCatching null
+    if (olmCryptoStore.getOlmAccount() == null) return@runCatching null
 
-    if (olmPickleKey != null && userId != null && deviceId != null && baseUrl != null && olmAccount != null) {
-        koinApplication.createMatrixClient(
-            baseUrl = baseUrl,
-            userId = userId,
-            deviceId = deviceId,
-            olmPickleKey = olmPickleKey,
-            json = di.get(),
-            eventContentSerializerMappings = di.get(),
-            accountStore = accountStore,
-            olmCryptoStore = olmCryptoStore,
-            config = config
-        ) { matrixClient ->
-            val accessToken = account.accessToken ?: onSoftLogin?.let {
-                val (identifier, password, token, loginType) = onSoftLogin()
-                matrixClient.api.authentication.login(
-                    identifier = identifier,
-                    password = password,
-                    token = token,
-                    type = loginType,
-                    deviceId = deviceId,
-                    refreshToken = true
-                ).getOrThrow().accessToken
-                    .also { accountStore.updateAccount { account -> account?.copy(accessToken = it) } }
-            }
-            if (accessToken != null) {
-                MatrixClientImpl(baseUrl, di).also {
-                    log.trace { "finished creating MatrixClient" }
-                }
-            } else null
+    val baseUrl = account.baseUrl.let(::Url)
+    val userId = account.userId
+    val deviceId = account.deviceId
+    val olmPickleKey = account.olmPickleKey
+
+    koinApplication.createMatrixClient(
+        baseUrl = baseUrl,
+        userId = userId,
+        deviceId = deviceId,
+        olmPickleKey = olmPickleKey,
+        json = di.get(),
+        eventContentSerializerMappings = di.get(),
+        accountStore = accountStore,
+        olmCryptoStore = olmCryptoStore,
+        config = config
+    ) { matrixClient ->
+        val accessToken = account.accessToken ?: onSoftLogin?.let {
+            val (identifier, password, token, loginType) = onSoftLogin()
+            matrixClient.api.authentication.login(
+                identifier = identifier,
+                password = password,
+                token = token,
+                type = loginType,
+                deviceId = deviceId,
+                refreshToken = true
+            ).getOrThrow().accessToken
+                .also { accountStore.updateAccount { account -> account?.copy(accessToken = it) } }
         }
-    } else null
+        if (accessToken != null) {
+            MatrixClientImpl(baseUrl, di).also {
+                log.trace { "finished creating MatrixClient" }
+            }
+        } else null
+    }
 }
 
 private suspend fun initMatrixClientKoinApplication(
@@ -462,7 +459,10 @@ private suspend fun initMatrixClientKoinApplication(
         })
         modules(repositoriesModule)
         modules(config.modules ?: config.modulesFactory?.invoke() ?: config.modulesFactories.map { it.invoke() })
+    }.apply {
+        applyVodozemacMigrations()
     }
+
     val di = koinApplication.koin
     val rootStore = di.get<RootStore>()
     rootStore.init(di.get())
@@ -473,7 +473,7 @@ private suspend fun <T : MatrixClient?> KoinApplication.createMatrixClient(
     baseUrl: Url,
     userId: UserId,
     deviceId: String,
-    olmPickleKey: String,
+    olmPickleKey: String?,
     json: Json,
     eventContentSerializerMappings: EventContentSerializerMappings,
     accountStore: AccountStore,
@@ -504,7 +504,7 @@ private suspend fun <T : MatrixClient?> KoinApplication.createMatrixClient(
     val pickleKey = PickleKey(olmPickleKey)
 
     val account = olmCryptoStore.getOlmAccount()
-        ?.let { OlmAccount.fromPickle(it, PickleKey(olmPickleKey))}
+        ?.let { OlmAccount.fromPickle(it, pickleKey)}
         ?: OlmAccount().also { account -> olmCryptoStore.updateOlmAccount { account.pickle(pickleKey) } }
 
     val signingKey = Key.of(deviceId, account.ed25519Key)

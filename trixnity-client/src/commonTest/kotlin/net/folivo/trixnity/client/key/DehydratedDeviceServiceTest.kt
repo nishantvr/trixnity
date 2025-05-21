@@ -69,7 +69,7 @@ class DehydratedDeviceServiceTest : TrixnityBaseTest() {
     private val keyStore = getInMemoryKeyStore()
     private val olmCryptoStore = getInMemoryOlmStore()
     private val olmStore = ClientOlmStore(
-        accountStore = getInMemoryAccountStore { updateAccount { it?.copy(olmPickleKey = ByteArray(32).encodeUnpaddedBase64()) } },
+        accountStore = getInMemoryAccountStore(),
         olmCryptoStore = olmCryptoStore,
         keyStore = keyStore,
         roomStateStore = getInMemoryRoomStateStore(),
@@ -174,7 +174,6 @@ class DehydratedDeviceServiceTest : TrixnityBaseTest() {
                 key = dehydratedDeviceKey,
                 name = DehydratedDeviceData.DehydrationV2Compatibility.ALGORITHM
             ).decodeToString(),
-            PickleKey(ByteArray(32))
         )
 
         setDehydratedDevice.deviceId shouldBe dehydratedDeviceAccount.curve25519Key.base64
@@ -196,7 +195,7 @@ class DehydratedDeviceServiceTest : TrixnityBaseTest() {
         val bobAccount = OlmAccount()
 
         val encryptedData = encryptAesHmacSha2(
-            content = dehydratedDeviceAccount.pickle(PickleKey(ByteArray(32))).encodeToByteArray(),
+            content = dehydratedDeviceAccount.pickle().encodeToByteArray(),
             key = dehydratedDeviceKey,
             name = DehydratedDeviceData.DehydrationV2Compatibility.ALGORITHM
         )

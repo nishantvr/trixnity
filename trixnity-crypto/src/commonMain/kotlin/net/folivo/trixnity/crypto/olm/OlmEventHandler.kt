@@ -26,11 +26,8 @@ import net.folivo.trixnity.core.model.keys.KeyAlgorithm
 import net.folivo.trixnity.core.model.keys.Keys
 import net.folivo.trixnity.crypto.of
 import net.folivo.trixnity.crypto.sign.SignService
-import net.folivo.trixnity.utils.decodeUnpaddedBase64Bytes
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.time.Duration.Companion.hours
 import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
-import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 private val log = KotlinLogging.logger("net.folivo.trixnity.crypto.olm.OlmEventHandler")
 

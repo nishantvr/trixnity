@@ -18,7 +18,7 @@ fun ShouldSpec.accountRepositoryTest(diReceiver: () -> Koin) {
     }
     should("accountRepositoryTest: save, get and delete") {
         val account = Account(
-            olmPickleKey = "",
+            olmPickleKey = null,
             baseUrl = "http://host",
             userId = UserId("alice", "server"),
             deviceId = "aliceDevice",

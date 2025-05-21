@@ -30,10 +30,7 @@ import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.test.utils.runTest
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
 import net.folivo.trixnity.testutils.matrixJsonEndpoint
-import net.folivo.trixnity.utils.encodeUnpaddedBase64
 import kotlin.test.Test
-import net.folivo.trixnity.vodozemac.PickleKey as PickleKey
-import net.folivo.trixnity.vodozemac.megolm.MegolmSessionConfig as MegolmSessionConfig
 
 class IncomingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
 
@@ -46,8 +43,7 @@ class IncomingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
     private val aliceDevice = "ALICEDEVICE"
     private val bobDevice = "BOBDEVICE"
 
-    private val accountStore =
-        getInMemoryAccountStore { updateAccount { it?.copy(olmPickleKey = ByteArray(32).encodeUnpaddedBase64()) } }
+    private val accountStore = getInMemoryAccountStore()
     private val keyStore = getInMemoryKeyStore()
     private val olmStore = getInMemoryOlmStore()
 
@@ -228,7 +224,7 @@ class IncomingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
                 hasBeenBackedUp = true,
                 isTrusted = true,
                 forwardingCurve25519KeyChain = listOf(),
-                pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+                pickled = inboundSession.pickle(),
             )
         }
     }
@@ -262,7 +258,7 @@ class IncomingRoomKeyRequestEventHandlerTest : TrixnityBaseTest() {
                 hasBeenBackedUp = true,
                 isTrusted = true,
                 forwardingCurve25519KeyChain = listOf(),
-                pickled = inboundSession.pickle(PickleKey(ByteArray(32)))
+                pickled = inboundSession.pickle(),
             )
         }
     }

@@ -769,7 +769,7 @@ class OutgoingSecretKeyRequestEventHandlerTest : TrixnityBaseTest() {
                     deviceData =
                         with(
                             encryptAesHmacSha2(
-                                (pickle ?: Account().pickle(PickleKey(ByteArray(32)))).encodeToByteArray(),
+                                (pickle ?: Account().pickle()).encodeToByteArray(),
                                 key.decodeUnpaddedBase64Bytes(),
                                 DehydratedDeviceData.DehydrationV2Compatibility.ALGORITHM
                             )

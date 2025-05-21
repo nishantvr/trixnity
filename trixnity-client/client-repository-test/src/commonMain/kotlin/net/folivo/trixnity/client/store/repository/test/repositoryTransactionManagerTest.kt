@@ -31,7 +31,7 @@ fun ShouldSpec.repositoryTransactionManagerTest(
     suspend fun testWrite(key: Int) {
         cut.save(
             key.toLong(), Account(
-                olmPickleKey = "",
+                olmPickleKey = null,
                 baseUrl = "",
                 userId = UserId("userId"),
                 deviceId = "",

@@ -77,7 +77,7 @@ class OlmStoreMock : OlmStore {
         olmAccount.update { updater(it) }
     }
 
-    override suspend fun getOlmPickleKey(): String = ByteArray(32).encodeUnpaddedBase64()
+    override suspend fun getOlmPickleKey(): String? = null
     val forgetFallbackKeyAfter: MutableStateFlow<Instant?> = MutableStateFlow(null)
     override suspend fun getForgetFallbackKeyAfter(): Flow<Instant?> = forgetFallbackKeyAfter
     override suspend fun updateForgetFallbackKeyAfter(updater: suspend (Instant?) -> Instant?) {
