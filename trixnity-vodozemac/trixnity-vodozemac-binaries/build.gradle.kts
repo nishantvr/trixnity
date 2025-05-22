@@ -15,10 +15,10 @@ registerLibvodozemac(
         version = "testabc",
         hashes =
             Hashes(
-                jvmJni = "0e38b4d248b5f5bea030f51163417cf26e1ffc862afcd34a3b0ce31f047c794c",
-                androidJni = "dd0933d0a5e4448643fe815262efb0970da560f7dd573d3b9434c5cf1400afa5",
-                native = "66ec05f96354085b909f16adb6c12dc36ac088de0dc1134453ef98d75263a925",
-                webNpm = "eecf8dc1de7eb028ccdce6c5b4d399fcd37d5801")))
+                jvmJni = "86294f6463b13b90b8d70c5ed22ba6650d48921c21c1b708e035a50b6cc2aac3",
+                androidJni = "9701a9ca016ce24cdb111a9dca9c81ef462782d3567610fa6892cb80d8446789",
+                native = "b2582faa5fabf35a8cc705a1208d59cb0628175eaa6d1ff733bd1d0358341ea0",
+                webNpm = "fe19441db1ec2305e37d0b2a751328743e22b05d")))
 
 kotlin {
     addJvmTarget()
