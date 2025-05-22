@@ -13,12 +13,7 @@ internal class IndexedDBAccountRepository(json: Json) : AccountRepository,
     IndexedDBFullRepository<Long, Account>(
         objectStoreName = objectStoreName,
         keySerializer = { arrayOf(it.toString()) },
-        valueSerializer = try {
-            json.serializersModule.serializer(typeOf<Account>()) as KSerializer<Account>
-        } catch (t: Throwable) {
-            println(t.stackTraceToString())
-            throw t
-        },
+        valueSerializer = serializer(),
         json = json
     ) {
     companion object {
