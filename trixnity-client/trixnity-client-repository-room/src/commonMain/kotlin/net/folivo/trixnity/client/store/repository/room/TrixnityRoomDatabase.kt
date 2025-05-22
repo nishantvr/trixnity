@@ -31,7 +31,10 @@ import androidx.room.*
         RoomTimelineEventRelation::class,
         RoomTimelineEvent::class,
     ],
-    version = 3, // tick this value when any entity classes change
+    version = 4, // tick this value when any entity classes change
+    autoMigrations = [
+        AutoMigration(from = 3, to = 4)
+    ],
     exportSchema = true,
 )
 @TypeConverters(
