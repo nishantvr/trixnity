@@ -39,37 +39,37 @@ internal actual fun reachabilityBarrier(obj: Any) {
 internal actual class InteropScopeImpl : InteropScope {
     private val elements = mutableListOf<Pinned<*>>()
 
-    override fun ByteArray.toInterop(): InteropPointer = toInteropImpl()
+    actual override fun ByteArray.toInterop(): InteropPointer = toInteropImpl()
 
-    override fun ByteArray.toInteropForResult(): InteropPointer = toInteropImpl()
+    actual override fun ByteArray.toInteropForResult(): InteropPointer = toInteropImpl()
 
-    override fun ByteArray.fromInterop(ptr: InteropPointer) {}
+    actual override fun ByteArray.fromInterop(ptr: InteropPointer) {}
 
-    override fun ShortArray.toInterop(): InteropPointer = toInteropImpl()
+    actual override fun ShortArray.toInterop(): InteropPointer = toInteropImpl()
 
-    override fun ShortArray.toInteropForResult(): InteropPointer = toInteropImpl()
+    actual override fun ShortArray.toInteropForResult(): InteropPointer = toInteropImpl()
 
-    override fun ShortArray.fromInterop(ptr: InteropPointer) {}
+    actual override fun ShortArray.fromInterop(ptr: InteropPointer) {}
 
-    override fun IntArray.toInterop(): InteropPointer = toInteropImpl()
+    actual override fun IntArray.toInterop(): InteropPointer = toInteropImpl()
 
-    override fun IntArray.toInteropForResult(): InteropPointer = toInteropImpl()
+    actual override fun IntArray.toInteropForResult(): InteropPointer = toInteropImpl()
 
-    override fun IntArray.fromInterop(ptr: InteropPointer) {}
+    actual override fun IntArray.fromInterop(ptr: InteropPointer) {}
 
-    override fun LongArray.toInterop(): InteropPointer = toInteropImpl()
+    actual override fun LongArray.toInterop(): InteropPointer = toInteropImpl()
 
-    override fun LongArray.toInteropForResult(): InteropPointer = toInteropImpl()
+    actual override fun LongArray.toInteropForResult(): InteropPointer = toInteropImpl()
 
-    override fun LongArray.fromInterop(ptr: InteropPointer) {}
+    actual override fun LongArray.fromInterop(ptr: InteropPointer) {}
 
-    override fun NativePointerArray.toPtrInterop(): InteropPointer = toInteropImpl()
+    actual override fun NativePointerArray.toPtrInterop(): InteropPointer = toInteropImpl()
 
-    override fun NativePointerArray.toPtrInteropForResult(): InteropPointer = toInteropImpl()
+    actual override fun NativePointerArray.toPtrInteropForResult(): InteropPointer = toInteropImpl()
 
-    override fun NativePointerArray.fromPtrInterop(ptr: InteropPointer) {}
+    actual override fun NativePointerArray.fromPtrInterop(ptr: InteropPointer) {}
 
-    override fun close() {
+    actual override fun close() {
         elements.forEach { it.unpin() }
     }
 

@@ -120,7 +120,39 @@ internal inline fun withResult(
 
 internal expect fun reachabilityBarrier(obj: Any)
 
-internal expect class InteropScopeImpl() : InteropScope
+internal expect class InteropScopeImpl() : InteropScope {
+    override fun ByteArray.fromInterop(ptr: InteropPointer)
+
+    override fun ByteArray.toInterop(): InteropPointer
+
+    override fun ByteArray.toInteropForResult(): InteropPointer
+
+    override fun ShortArray.fromInterop(ptr: InteropPointer)
+
+    override fun ShortArray.toInterop(): InteropPointer
+
+    override fun ShortArray.toInteropForResult(): InteropPointer
+
+    override fun IntArray.fromInterop(ptr: InteropPointer)
+
+    override fun IntArray.toInterop(): InteropPointer
+
+    override fun IntArray.toInteropForResult(): InteropPointer
+
+    override fun LongArray.fromInterop(ptr: InteropPointer)
+
+    override fun LongArray.toInterop(): InteropPointer
+
+    override fun LongArray.toInteropForResult(): InteropPointer
+
+    override fun NativePointerArray.fromPtrInterop(ptr: InteropPointer)
+
+    override fun NativePointerArray.toPtrInterop(): InteropPointer
+
+    override fun NativePointerArray.toPtrInteropForResult(): InteropPointer
+
+    override fun close()
+}
 
 @OptIn(ExperimentalContracts::class)
 internal inline fun <T> interopScope(crossinline block: InteropScope.() -> T): T {

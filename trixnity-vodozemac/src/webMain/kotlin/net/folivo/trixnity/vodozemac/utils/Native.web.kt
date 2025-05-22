@@ -31,60 +31,63 @@ internal actual class InteropScopeImpl : InteropScope {
 
     private val elements = mutableListOf<Element>()
 
-    override fun ByteArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
+    actual override fun ByteArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
 
-    override fun ByteArray.toInteropForResult(): InteropPointer = toInterop(copyArrayToWasm = false)
-
-    override fun ByteArray.fromInterop(ptr: InteropPointer) {
-        if (isEmpty()) return
-
-        fromWasm(ptr, this)
-    }
-
-    override fun ShortArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
-
-    override fun ShortArray.toInteropForResult(): InteropPointer =
+    actual override fun ByteArray.toInteropForResult(): InteropPointer =
         toInterop(copyArrayToWasm = false)
 
-    override fun ShortArray.fromInterop(ptr: InteropPointer) {
+    actual override fun ByteArray.fromInterop(ptr: InteropPointer) {
         if (isEmpty()) return
 
         fromWasm(ptr, this)
     }
 
-    override fun IntArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
+    actual override fun ShortArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
 
-    override fun IntArray.toInteropForResult(): InteropPointer = toInterop(copyArrayToWasm = false)
+    actual override fun ShortArray.toInteropForResult(): InteropPointer =
+        toInterop(copyArrayToWasm = false)
 
-    override fun IntArray.fromInterop(ptr: InteropPointer) {
+    actual override fun ShortArray.fromInterop(ptr: InteropPointer) {
         if (isEmpty()) return
 
         fromWasm(ptr, this)
     }
 
-    override fun LongArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
+    actual override fun IntArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
 
-    override fun LongArray.toInteropForResult(): InteropPointer = toInterop(copyArrayToWasm = false)
+    actual override fun IntArray.toInteropForResult(): InteropPointer =
+        toInterop(copyArrayToWasm = false)
 
-    override fun LongArray.fromInterop(ptr: InteropPointer) {
+    actual override fun IntArray.fromInterop(ptr: InteropPointer) {
         if (isEmpty()) return
 
         fromWasm(ptr, this)
     }
 
-    override fun NativePointerArray.toPtrInterop(): InteropPointer =
+    actual override fun LongArray.toInterop(): InteropPointer = toInterop(copyArrayToWasm = true)
+
+    actual override fun LongArray.toInteropForResult(): InteropPointer =
+        toInterop(copyArrayToWasm = false)
+
+    actual override fun LongArray.fromInterop(ptr: InteropPointer) {
+        if (isEmpty()) return
+
+        fromWasm(ptr, this)
+    }
+
+    actual override fun NativePointerArray.toPtrInterop(): InteropPointer =
         toInterop(copyArrayToWasm = true)
 
-    override fun NativePointerArray.toPtrInteropForResult(): InteropPointer =
+    actual override fun NativePointerArray.toPtrInteropForResult(): InteropPointer =
         toInterop(copyArrayToWasm = false)
 
-    override fun NativePointerArray.fromPtrInterop(ptr: InteropPointer) {
+    actual override fun NativePointerArray.fromPtrInterop(ptr: InteropPointer) {
         if (isEmpty()) return
 
         fromWasm(ptr, this)
     }
 
-    override fun close() {
+    actual override fun close() {
         elements.forEach { it.drop() }
     }
 
