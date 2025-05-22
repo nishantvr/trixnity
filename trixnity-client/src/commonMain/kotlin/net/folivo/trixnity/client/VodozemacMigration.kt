@@ -1,5 +1,6 @@
 package net.folivo.trixnity.client
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import net.folivo.trixnity.client.store.Account
 import net.folivo.trixnity.client.store.repository.*
 import net.folivo.trixnity.vodozemac.PickleKey
@@ -8,6 +9,8 @@ import net.folivo.trixnity.vodozemac.megolm.InboundGroupSession
 import net.folivo.trixnity.vodozemac.olm.Account as OlmAccount
 import net.folivo.trixnity.vodozemac.olm.Session
 import org.koin.core.KoinApplication
+
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.VodozemacMigration")
 
 suspend fun KoinApplication.applyVodozemacMigrations() {
     val transactionManager = koin.get<RepositoryTransactionManager>()
@@ -21,7 +24,7 @@ suspend fun KoinApplication.applyVodozemacMigrations() {
         val oldPickleKey = requireNotNull(account.olmPickleKey) {
             "V1 pickle keys cannot not be null"
         }
-        val newPickleKey = oldPickleKey.takeIf(String::isNotEmpty)?.let(PickleKey::invoke)
+        val newPickleKey = PickleKey(oldPickleKey.takeIf(String::isNotEmpty))
 
         fun OlmAccount.Companion.migrate(pickle: String)
             = libolmMigration(oldPickleKey, newPickleKey)(pickle)
@@ -96,14 +99,61 @@ private suspend fun InboundMegolmSessionRepository.updatePickles(block: suspend 
         }
 }
 
-private fun OlmAccount.Companion.libolmMigration(oldPickleKey: String, newPickleKey: PickleKey? = null): (String) -> String
-        = { fromLibolmPickle(it, oldPickleKey).pickle(newPickleKey) }
+private typealias PickleMigration = (oldPickle: String) -> String
 
-private fun Session.Companion.libolmMigration(oldPickleKey: String, newPickleKey: PickleKey? = null): (String) -> String
-        = { fromLibolmPickle(it, oldPickleKey).pickle(newPickleKey) }
+private inline fun <T> pickleMigration(
+    name: String,
+    oldPickleKey: String,
+    newPickleKey: PickleKey? = null,
+    crossinline fromLibolmPickle: (pickle: String, key: String) -> T,
+    crossinline intoPickle: T.(PickleKey?) -> String,
+): PickleMigration = { oldPickle ->
+    log.trace { "Migrating legacy $name: $oldPickle"}
+    val newPickle = fromLibolmPickle(oldPickle, oldPickleKey).intoPickle(newPickleKey)
+    log.debug { "Migrated $name (old=$oldPickle, new=$newPickle"}
+    newPickle
+}
 
-private fun GroupSession.Companion.libolmMigration(oldPickleKey: String, newPickleKey: PickleKey? = null): (String) -> String
-        = { fromLibolmPickle(it, oldPickleKey).pickle(newPickleKey) }
+private fun OlmAccount.Companion.libolmMigration(
+    oldPickleKey: String,
+    newPickleKey: PickleKey? = null,
+): PickleMigration = pickleMigration(
+    name = "Account",
+    oldPickleKey = oldPickleKey,
+    newPickleKey = newPickleKey,
+    fromLibolmPickle = ::fromLibolmPickle,
+    intoPickle = OlmAccount::pickle
+)
 
-private fun InboundGroupSession.Companion.libolmMigration(oldPickleKey: String, newPickleKey: PickleKey? = null): (String) -> String
-        = { fromLibolmPickle(it, oldPickleKey).pickle(newPickleKey) }
+private fun Session.Companion.libolmMigration(
+    oldPickleKey: String,
+    newPickleKey: PickleKey? = null,
+): PickleMigration = pickleMigration(
+    name = "Session",
+    oldPickleKey = oldPickleKey,
+    newPickleKey = newPickleKey,
+    fromLibolmPickle = ::fromLibolmPickle,
+    intoPickle = Session::pickle
+)
+
+private fun GroupSession.Companion.libolmMigration(
+    oldPickleKey: String,
+    newPickleKey: PickleKey? = null,
+): PickleMigration = pickleMigration(
+    name = "GroupSession",
+    oldPickleKey = oldPickleKey,
+    newPickleKey = newPickleKey,
+    fromLibolmPickle = ::fromLibolmPickle,
+    intoPickle = GroupSession::pickle
+)
+
+private fun InboundGroupSession.Companion.libolmMigration(
+    oldPickleKey: String,
+    newPickleKey: PickleKey? = null,
+): PickleMigration = pickleMigration(
+    name = "GroupSession",
+    oldPickleKey = oldPickleKey,
+    newPickleKey = newPickleKey,
+    fromLibolmPickle = ::fromLibolmPickle,
+    intoPickle = InboundGroupSession::pickle
+)
