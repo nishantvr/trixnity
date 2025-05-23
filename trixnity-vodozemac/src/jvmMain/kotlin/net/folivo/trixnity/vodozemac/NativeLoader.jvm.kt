@@ -14,9 +14,9 @@ import kotlin.io.path.pathString
  * user's application data directory.
  */
 internal object NativeLoader {
-    private const val PLATFORM_WINDOWS: String = "windows"
+    private const val PLATFORM_WINDOWS: String = "win32"
     private const val PLATFORM_LINUX: String = "linux"
-    private const val PLATFORM_MACOS: String = "macos" // "Stop calling it OSX!"
+    private const val PLATFORM_MACOS: String = "darwin"
 
     // If you change this, make sure to update the same code in build.gradle.kts too
     private val architecture: String =

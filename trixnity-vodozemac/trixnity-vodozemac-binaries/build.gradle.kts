@@ -172,7 +172,7 @@ private fun registerLibvodozemac(remoteBinaries: VodozemacBinaries.Remote) {
             nativeLibDir = directories.native
             defFile = layout.buildDirectory.file("binaries/libvodozemac.def")
             targets =
-                project.provider {
+                provider {
                     kotlin.targets.withType<KotlinNativeTarget>().map { it.konanTarget }
                 }
         }
