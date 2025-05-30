@@ -5,13 +5,15 @@ import dev.mokkery.answering.returns
 import dev.mokkery.matcher.any
 import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldStartWith
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.testing.*
+import io.ktor.utils.io.*
 import io.ktor.utils.io.charsets.*
-import io.ktor.utils.io.charsets.Charsets.UTF_8
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
@@ -33,14 +35,16 @@ import net.folivo.trixnity.core.model.keys.Key.Curve25519Key
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventAndDataUnitJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.serverserverapi.model.SignedPersistentDataUnit
 import net.folivo.trixnity.serverserverapi.model.federation.*
 import net.folivo.trixnity.serverserverapi.model.federation.OnBindThirdPid.Request.ThirdPartyInvite
 import net.folivo.trixnity.serverserverapi.model.federation.SendTransaction.Response.PDUProcessingResult
+import net.folivo.trixnity.serverserverapi.model.federation.ThumbnailResizingMethod.SCALE
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class FederationRoutesTest {
+class FederationRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventAndDataUnitJson({ "3" })
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -51,6 +55,7 @@ class FederationRoutesTest {
             installMatrixSignatureAuth(hostname = "") {
                 authenticationFunction = { SignatureAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
             }
+            install(ConvertMediaPlugin)
             matrixApiServer(json) {
                 federationApiRoutes(handlerMock, json, mapping)
             }
@@ -154,7 +159,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "pdus": {
@@ -205,7 +210,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "auth_chain": [$pduJson]
@@ -236,7 +241,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "origin": "matrix.org",
@@ -285,7 +290,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "origin": "matrix.org",
@@ -323,7 +328,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "origin": "matrix.org",
@@ -354,7 +359,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "auth_chain": [$pduJson],
@@ -385,7 +390,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "auth_chain_ids": ["$1event"],
@@ -430,7 +435,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "event": {
@@ -535,7 +540,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "auth_chain":[$pduJson],
@@ -629,7 +634,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "event": {
@@ -710,7 +715,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "knock_room_state": [
@@ -849,7 +854,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "event": {
@@ -950,7 +955,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "event": {
@@ -1015,7 +1020,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe "{}"
         }
         verifySuspend {
@@ -1088,7 +1093,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe "{}"
         }
         verifySuspend {
@@ -1157,7 +1162,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe "{}"
         }
         verifySuspend {
@@ -1229,7 +1234,7 @@ class FederationRoutesTest {
             }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "chunk": [
@@ -1302,7 +1307,7 @@ class FederationRoutesTest {
             }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "chunk": [
@@ -1393,7 +1398,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "children": [
@@ -1487,7 +1492,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "room_id": "!roomid1234:example.org",
@@ -1521,7 +1526,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "avatar_url": "mxc://matrix.org/MyC00lAvatar",
@@ -1551,7 +1556,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "sub": "@alice:example.com"
@@ -1633,7 +1638,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "devices": [
@@ -1705,9 +1710,10 @@ class FederationRoutesTest {
                         UserId("@alice:example.com") to mapOf(
                             "JLAFKJWSCS" to keysOf(
                                 Key.SignedCurve25519Key(
-                                    "AAAAHg",
-                                    "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs",
-                                    mapOf(
+                                    id = "AAAAHg",
+                                    value = "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs",
+                                    fallback = true,
+                                    signatures = mapOf(
                                         UserId("@alice:example.com") to keysOf(
                                             Ed25519Key(
                                                 "JLAFKJWSCS",
@@ -1715,7 +1721,6 @@ class FederationRoutesTest {
                                             )
                                         )
                                     ),
-                                    true,
                                 )
                             )
                         )
@@ -1739,7 +1744,7 @@ class FederationRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                 {
                   "one_time_keys":{
@@ -1938,6 +1943,168 @@ class FederationRoutesTest {
                 it.endpoint.roomId shouldBe RoomId("room", "server")
                 it.endpoint.timestamp shouldBe 24
                 it.endpoint.dir shouldBe TimestampToEvent.Direction.FORWARDS
+            })
+        }
+    }
+
+    @Test
+    fun downloadMediaStream() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadMedia(any()) }
+            .returns(
+                Media.Stream(
+                    ByteReadChannel("a multiline\r\ntext file"),
+                    22,
+                    ContentType.Text.Plain,
+                    ContentDisposition("attachment").withParameter("filename", "example.txt"),
+                )
+            )
+        val response =
+            client.get("/_matrix/federation/v1/media/download/mediaId123") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType()?.toString() shouldStartWith ContentType.MultiPart.Mixed.toString()
+            val boundary = this.contentType()?.parameter("boundary")
+            this.body<String>() shouldBe """
+                --$boundary
+                Content-Type: application/json
+                
+                {}
+                --$boundary
+                Content-Length: 22
+                Content-Type: text/plain
+                Content-Disposition: attachment; filename=example.txt
+                
+                a multiline
+                text file
+                --$boundary--
+                
+            """.trimIndent().replace("\n", "\r\n")
+        }
+        verifySuspend {
+            handlerMock.downloadMedia(assert {
+                it.endpoint.mediaId shouldBe "mediaId123"
+            })
+        }
+    }
+
+    @Test
+    fun downloadMediaRedirect() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadMedia(any()) }
+            .returns(
+                Media.Redirect("https://example.org/mediablabla")
+            )
+        val response =
+            client.get("/_matrix/federation/v1/media/download/mediaId123") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType()?.toString() shouldStartWith ContentType.MultiPart.Mixed.toString()
+            val boundary = this.contentType()?.parameter("boundary")
+            this.body<String>() shouldBe """
+                --$boundary
+                Content-Type: application/json
+                
+                {}
+                --$boundary
+                Location: https://example.org/mediablabla
+                
+                
+                --$boundary--
+                
+            """.trimIndent().replace("\n", "\r\n")
+        }
+        verifySuspend {
+            handlerMock.downloadMedia(assert {
+                it.endpoint.mediaId shouldBe "mediaId123"
+            })
+        }
+    }
+
+    @Test
+    fun downloadThumbnailStream() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadThumbnail(any()) }
+            .returns(
+                Media.Stream(
+                    ByteReadChannel("a multiline\r\ntext file"),
+                    22,
+                    ContentType.Text.Plain,
+                    ContentDisposition("attachment").withParameter("filename", "example.txt"),
+                )
+            )
+        val response =
+            client.get("/_matrix/federation/v1/media/thumbnail/mediaId123?width=64&height=64&method=scale") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType()?.toString() shouldStartWith ContentType.MultiPart.Mixed.toString()
+            val boundary = this.contentType()?.parameter("boundary")
+            this.body<String>() shouldBe """
+                --$boundary
+                Content-Type: application/json
+                
+                {}
+                --$boundary
+                Content-Length: 22
+                Content-Type: text/plain
+                Content-Disposition: attachment; filename=example.txt
+                
+                a multiline
+                text file
+                --$boundary--
+                
+            """.trimIndent().replace("\n", "\r\n")
+        }
+        verifySuspend {
+            handlerMock.downloadThumbnail(assert {
+                it.endpoint.mediaId shouldBe "mediaId123"
+                it.endpoint.width shouldBe 64
+                it.endpoint.height shouldBe 64
+                it.endpoint.method shouldBe SCALE
+            })
+        }
+    }
+
+    @Test
+    fun downloadThumbnailRedirect() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadThumbnail(any()) }
+            .returns(
+                Media.Redirect("https://example.org/mediablabla")
+            )
+        val response =
+            client.get("/_matrix/federation/v1/media/thumbnail/mediaId123?width=64&height=64&method=scale") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType()?.toString() shouldStartWith ContentType.MultiPart.Mixed.toString()
+            val boundary = this.contentType()?.parameter("boundary")
+            this.body<String>() shouldBe """
+                --$boundary
+                Content-Type: application/json
+                
+                {}
+                --$boundary
+                Location: https://example.org/mediablabla
+                
+                
+                --$boundary--
+                
+            """.trimIndent().replace("\n", "\r\n")
+        }
+        verifySuspend {
+            handlerMock.downloadThumbnail(assert {
+                it.endpoint.mediaId shouldBe "mediaId123"
+                it.endpoint.width shouldBe 64
+                it.endpoint.height shouldBe 64
+                it.endpoint.method shouldBe SCALE
             })
         }
     }

@@ -5,8 +5,15 @@ import io.ktor.http.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.folivo.trixnity.clientserverapi.model.media.*
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 interface MediaApiClient {
+    /**
+     * @see [GetMediaConfigLegacy]
+     */
+    @Deprecated("use getConfig instead")
+    suspend fun getConfigLegacy(): Result<GetMediaConfigLegacy.Response>
+
     /**
      * @see [GetMediaConfig]
      */
@@ -38,32 +45,32 @@ interface MediaApiClient {
     ): Result<Unit>
 
     /**
-     * @see [DownloadMedia]
+     * @see [DownloadMediaLegacy]
      */
-    @Deprecated("use download with downloadHandler")
-    suspend fun download(
+    @Deprecated("use download instead")
+    suspend fun <T> downloadLegacy(
         mxcUri: String,
         allowRemote: Boolean? = null,
         progress: MutableStateFlow<FileTransferProgress?>? = null,
         timeout: Duration = Duration.INFINITE,
-    ): Result<Media>
+        downloadHandler: suspend (Media) -> T
+    ): Result<T>
 
     /**
      * @see [DownloadMedia]
      */
-    suspend fun download(
+    suspend fun <T> download(
         mxcUri: String,
-        allowRemote: Boolean? = null,
         progress: MutableStateFlow<FileTransferProgress?>? = null,
-        timeout: Duration = Duration.INFINITE,
-        downloadHandler: suspend (Media) -> Unit
-    ): Result<Unit>
+        timeout: Duration? = null,
+        downloadHandler: suspend (Media) -> T
+    ): Result<T>
 
     /**
-     * @see [DownloadThumbnail]
+     * @see [DownloadThumbnailLegacy]
      */
-    @Deprecated("use downloadThumbnail with downloadHandler")
-    suspend fun downloadThumbnail(
+    @Deprecated("use downloadThumbnail instead")
+    suspend fun <T> downloadThumbnailLegacy(
         mxcUri: String,
         width: Long,
         height: Long,
@@ -71,21 +78,31 @@ interface MediaApiClient {
         allowRemote: Boolean? = null,
         progress: MutableStateFlow<FileTransferProgress?>? = null,
         timeout: Duration = Duration.INFINITE,
-    ): Result<Media>
+        downloadHandler: suspend (Media) -> T
+    ): Result<T>
 
     /**
      * @see [DownloadThumbnail]
      */
-    suspend fun downloadThumbnail(
+    suspend fun <T> downloadThumbnail(
         mxcUri: String,
         width: Long,
         height: Long,
         method: ThumbnailResizingMethod,
-        allowRemote: Boolean? = null,
+        animated: Boolean? = null,
         progress: MutableStateFlow<FileTransferProgress?>? = null,
-        timeout: Duration = Duration.INFINITE,
-        downloadHandler: suspend (Media) -> Unit
-    ): Result<Unit>
+        timeout: Duration? = null,
+        downloadHandler: suspend (Media) -> T
+    ): Result<T>
+
+    /**
+     * @see [GetUrlPreviewLegacy]
+     */
+    @Deprecated("use getUrlPreview instead")
+    suspend fun getUrlPreviewLegacy(
+        url: String,
+        timestamp: Long? = null,
+    ): Result<GetUrlPreviewLegacy.Response>
 
     /**
      * @see [GetUrlPreview]
@@ -96,20 +113,26 @@ interface MediaApiClient {
     ): Result<GetUrlPreview.Response>
 }
 
-class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient) : MediaApiClient {
+class MediaApiClientImpl(
+    private val baseClient: MatrixClientServerApiBaseClient
+) : MediaApiClient {
+
+    @Deprecated("use getConfig instead")
+    override suspend fun getConfigLegacy(): Result<GetMediaConfigLegacy.Response> =
+        baseClient.request(GetMediaConfigLegacy)
 
     override suspend fun getConfig(): Result<GetMediaConfig.Response> =
-        httpClient.request(GetMediaConfig)
+        baseClient.request(GetMediaConfig)
 
     override suspend fun createMedia(): Result<CreateMedia.Response> =
-        httpClient.request(CreateMedia)
+        baseClient.request(CreateMedia)
 
     override suspend fun upload(
         media: Media,
         progress: MutableStateFlow<FileTransferProgress?>?,
         timeout: Duration,
     ): Result<UploadMedia.Response> =
-        httpClient.request(UploadMedia(media.filename), media) {
+        baseClient.request(UploadMedia(media.contentDisposition?.parameter("filename")), media) {
             timeout {
                 requestTimeoutMillis = timeout.inWholeMilliseconds
             }
@@ -126,7 +149,13 @@ class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient
         progress: MutableStateFlow<FileTransferProgress?>?,
         timeout: Duration,
     ): Result<Unit> =
-        httpClient.request(UploadMediaByContentUri(serverName, mediaId, media.filename), media) {
+        baseClient.request(
+            UploadMediaByContentUri(
+                serverName,
+                mediaId,
+                media.contentDisposition?.parameter("filename")
+            ), media
+        ) {
             timeout {
                 requestTimeoutMillis = timeout.inWholeMilliseconds
             }
@@ -136,42 +165,20 @@ class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient
                 }
         }
 
-    @Deprecated("use download with downloadHandler")
-    override suspend fun download(
+    @Deprecated("use download instead")
+    override suspend fun <T> downloadLegacy(
         mxcUri: String,
         allowRemote: Boolean?,
         progress: MutableStateFlow<FileTransferProgress?>?,
         timeout: Duration,
-    ): Result<Media> {
+        downloadHandler: suspend (Media) -> T
+    ): Result<T> {
         val uri = Url(mxcUri)
         if (uri.protocol.name != "mxc") return Result.failure(IllegalArgumentException("url protocol was not mxc"))
         val (serverName, mediaId) = mxcUri.removePrefix("mxc://")
             .let { it.substringBefore("/") to it.substringAfter("/") }
-        return httpClient.request(DownloadMedia(serverName, mediaId, allowRemote)) {
-            method = HttpMethod.Get
-            timeout {
-                requestTimeoutMillis = timeout.inWholeMilliseconds
-            }
-            if (progress != null)
-                onDownload { transferred, total ->
-                    progress.value = FileTransferProgress(transferred, total)
-                }
-        }
-    }
-
-    override suspend fun download(
-        mxcUri: String,
-        allowRemote: Boolean?,
-        progress: MutableStateFlow<FileTransferProgress?>?,
-        timeout: Duration,
-        downloadHandler: suspend (Media) -> Unit
-    ): Result<Unit> {
-        val uri = Url(mxcUri)
-        if (uri.protocol.name != "mxc") return Result.failure(IllegalArgumentException("url protocol was not mxc"))
-        val (serverName, mediaId) = mxcUri.removePrefix("mxc://")
-            .let { it.substringBefore("/") to it.substringAfter("/") }
-        return httpClient.withRequest(
-            endpoint = DownloadMedia(serverName, mediaId, allowRemote),
+        return baseClient.withRequest(
+            endpoint = DownloadMediaLegacy(serverName, mediaId, allowRemote, timeoutMs = timeout.inWholeMilliseconds),
             requestBuilder = {
                 method = HttpMethod.Get
                 timeout {
@@ -186,42 +193,36 @@ class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient
         )
     }
 
-    @Deprecated("use downloadThumbnail with downloadHandler")
-    override suspend fun downloadThumbnail(
+    override suspend fun <T> download(
         mxcUri: String,
-        width: Long,
-        height: Long,
-        method: ThumbnailResizingMethod,
-        allowRemote: Boolean?,
         progress: MutableStateFlow<FileTransferProgress?>?,
-        timeout: Duration,
-    ): Result<Media> {
+        timeout: Duration?,
+        downloadHandler: suspend (Media) -> T
+    ): Result<T> {
         val uri = Url(mxcUri)
         if (uri.protocol.name != "mxc") return Result.failure(IllegalArgumentException("url protocol was not mxc"))
         val (serverName, mediaId) = mxcUri.removePrefix("mxc://")
             .let { it.substringBefore("/") to it.substringAfter("/") }
-        return httpClient.request(
-            DownloadThumbnail(
-                serverName = serverName,
-                mediaId = mediaId,
-                width = width,
-                height = height,
-                method = method,
-                allowRemote = allowRemote,
-            )
-        ) {
-            this.method = HttpMethod.Get
-            timeout {
-                requestTimeoutMillis = timeout.inWholeMilliseconds
-            }
-            if (progress != null)
-                onDownload { transferred, total ->
-                    progress.value = FileTransferProgress(transferred, total)
-                }
-        }
+        return baseClient.withRequest(
+            endpoint = DownloadMedia(serverName, mediaId, timeout?.inWholeMilliseconds),
+            requestBuilder = {
+                method = HttpMethod.Get
+                if (timeout != null)
+                    timeout {
+                        requestTimeoutMillis =
+                            timeout.plus(10.seconds).inWholeMilliseconds
+                    }
+                if (progress != null)
+                    onDownload { transferred, total ->
+                        progress.value = FileTransferProgress(transferred, total)
+                    }
+            },
+            responseHandler = downloadHandler
+        )
     }
 
-    override suspend fun downloadThumbnail(
+    @Deprecated("use downloadThumbnail instead")
+    override suspend fun <T> downloadThumbnailLegacy(
         mxcUri: String,
         width: Long,
         height: Long,
@@ -229,20 +230,21 @@ class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient
         allowRemote: Boolean?,
         progress: MutableStateFlow<FileTransferProgress?>?,
         timeout: Duration,
-        downloadHandler: suspend (Media) -> Unit
-    ): Result<Unit> {
+        downloadHandler: suspend (Media) -> T
+    ): Result<T> {
         val uri = Url(mxcUri)
         if (uri.protocol.name != "mxc") return Result.failure(IllegalArgumentException("url protocol was not mxc"))
         val (serverName, mediaId) = mxcUri.removePrefix("mxc://")
             .let { it.substringBefore("/") to it.substringAfter("/") }
-        return httpClient.withRequest(
-            endpoint = DownloadThumbnail(
+        return baseClient.withRequest(
+            endpoint = DownloadThumbnailLegacy(
                 serverName = serverName,
                 mediaId = mediaId,
                 width = width,
                 height = height,
                 method = method,
                 allowRemote = allowRemote,
+                timeoutMs = timeout.inWholeMilliseconds,
             ),
             requestBuilder = {
                 this.method = HttpMethod.Get
@@ -258,9 +260,55 @@ class MediaApiClientImpl(private val httpClient: MatrixClientServerApiHttpClient
         )
     }
 
+    override suspend fun <T> downloadThumbnail(
+        mxcUri: String,
+        width: Long,
+        height: Long,
+        method: ThumbnailResizingMethod,
+        animated: Boolean?,
+        progress: MutableStateFlow<FileTransferProgress?>?,
+        timeout: Duration?,
+        downloadHandler: suspend (Media) -> T
+    ): Result<T> {
+        val uri = Url(mxcUri)
+        if (uri.protocol.name != "mxc") return Result.failure(IllegalArgumentException("url protocol was not mxc"))
+        val (serverName, mediaId) = mxcUri.removePrefix("mxc://")
+            .let { it.substringBefore("/") to it.substringAfter("/") }
+        return baseClient.withRequest(
+            endpoint = DownloadThumbnail(
+                serverName = serverName,
+                mediaId = mediaId,
+                width = width,
+                height = height,
+                method = method,
+                animated = animated,
+                timeoutMs = timeout?.inWholeMilliseconds
+            ),
+            requestBuilder = {
+                this.method = HttpMethod.Get
+                if (timeout != null)
+                    timeout {
+                        requestTimeoutMillis = timeout.plus(10.seconds).inWholeMilliseconds
+                    }
+                if (progress != null)
+                    onDownload { transferred, total ->
+                        progress.value = FileTransferProgress(transferred, total)
+                    }
+            },
+            responseHandler = downloadHandler
+        )
+    }
+
+    @Deprecated("use getUrlPreview instead")
+    override suspend fun getUrlPreviewLegacy(
+        url: String,
+        timestamp: Long?,
+    ): Result<GetUrlPreviewLegacy.Response> =
+        baseClient.request(GetUrlPreviewLegacy(url, timestamp))
+
     override suspend fun getUrlPreview(
         url: String,
         timestamp: Long?,
     ): Result<GetUrlPreview.Response> =
-        httpClient.request(GetUrlPreview(url, timestamp))
+        baseClient.request(GetUrlPreview(url, timestamp))
 }

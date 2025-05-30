@@ -1,5 +1,7 @@
 package net.folivo.trixnity.client.integrationtests
 
+import androidx.room.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.zaxxer.hikari.HikariConfig
 import com.zaxxer.hikari.HikariDataSource
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -15,15 +17,17 @@ import kotlinx.datetime.Clock
 import kotlinx.datetime.Instant
 import net.folivo.trixnity.client.MatrixClient
 import net.folivo.trixnity.client.MatrixClientConfiguration
-import net.folivo.trixnity.client.createTrixnityBotModules
+import net.folivo.trixnity.client.createTrixnityBotModuleFactories
 import net.folivo.trixnity.client.room.decrypt
 import net.folivo.trixnity.client.room.encrypt
 import net.folivo.trixnity.client.roomEventEncryptionServices
 import net.folivo.trixnity.client.store.repository.createInMemoryRepositoriesModule
 import net.folivo.trixnity.client.store.repository.exposed.createExposedRepositoriesModule
-import net.folivo.trixnity.client.store.repository.realm.createRealmRepositoriesModule
+import net.folivo.trixnity.client.store.repository.room.TrixnityRoomDatabase
+import net.folivo.trixnity.client.store.repository.room.createRoomRepositoriesModule
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClientImpl
 import net.folivo.trixnity.clientserverapi.model.users.Filters
+import net.folivo.trixnity.core.ClientEventEmitter
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 import net.folivo.trixnity.core.model.events.InitialStateEvent
 import net.folivo.trixnity.core.model.events.RoomEventContent
@@ -40,6 +44,7 @@ import net.folivo.trixnity.core.subscribeContentList
 import net.folivo.trixnity.core.subscribeEventList
 import net.folivo.trixnity.utils.nextString
 import org.jetbrains.exposed.sql.Database
+import org.openjdk.jol.info.GraphStats
 import org.testcontainers.containers.Network
 import org.testcontainers.containers.PostgreSQLContainer
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -47,56 +52,90 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.integrationtests.PerformanceIT")
 
 @Testcontainers
 class PerformanceIT {
 
     @Test
     fun realmVsExposedSyncSpeed(): Unit = runBlocking(Dispatchers.Default) {
-        val results = syncSpeed(false, { baseUrl ->
-            registerAndStartClient(
-                "exposed", "exposed", baseUrl,
-                repositoriesModule = createExposedRepositoriesModule(newDatabase()),
-            ).client
-        },
+        val results = measureSync(
             { baseUrl ->
                 registerAndStartClient(
-                    "realm", "realm", baseUrl,
-                    repositoriesModule = createRealmRepositoriesModule {
-                        inMemory()
-                        directory("build/test-db/${Random.nextString(22)}")
-                    },
+                    "exposed", "exposed", baseUrl,
+                    repositoriesModule = createExposedRepositoriesModule(
+                        Database.connect("jdbc:h2:./build/tmp/test/${Random.nextString(22)};DB_CLOSE_DELAY=-1;")
+                    ),
+                ).client
+            },
+            { baseUrl ->
+                registerAndStartClient(
+                    "room", "room", baseUrl,
+                    repositoriesModule = createRoomRepositoriesModule(
+                        Room.databaseBuilder<TrixnityRoomDatabase>("build/tmp/test/${Random.nextString(22)}.db").apply {
+                            setDriver(BundledSQLiteDriver())
+                        }),
                 ).client
             }
         )
 
         val exposedDuration = results.total[0].duration
-        val realmDuration = results.total[1].duration
+        val roomDuration = results.total[1].duration
 
-        val diff = (exposedDuration / realmDuration) * 100
+        val diff = (exposedDuration / roomDuration) * 100
 
         println("################################")
         println("exposedDuration: $exposedDuration")
         println("################################")
-        println("realmDuration: $realmDuration")
+        println("roomDuration: $roomDuration")
         println("################################")
         println("diff: ${diff.roundToInt()}%")
         println("################################")
 
-        diff shouldBeLessThan 150.0 // %
-        diff shouldBeGreaterThan 50.0 // %
+        roomDuration shouldBeLessThan 2.seconds
+        diff shouldBeGreaterThan 120.0 // % (room is faster)
+    }
+
+    @Test
+    fun syncSpeedAndMemoryUsage(): Unit = runBlocking(Dispatchers.Default) {
+        fun client(name: String): suspend (Url) -> MatrixClient = { baseUrl ->
+            registerAndStartClient(
+                name, baseUrl = baseUrl,
+                repositoriesModule = createInMemoryRepositoriesModule(),
+            ).client
+        }
+
+        val repeat = 10
+        val results = measureSync(
+            *(0..repeat).map { client("measure-$it") }.toTypedArray(),
+            timeout = 4.minutes,
+            roomsCount = 10,
+            messagesCount = 5,
+        ).total
+            .drop(1) // warmup
+
+        val duration = results.fold(0.seconds) { current, next -> current + next.duration } / repeat
+        val memoryUsage = results.fold(0L) { current, next -> current + next.memoryUsage } / repeat
+        val memoryFootprint = results.fold(0L) { current, next -> current + next.memoryFootprint } / repeat
+
+        println("duration = $duration ${results.map { it.duration }}")
+        println("memoryUsage = ${memoryUsage / 1_000} KB ${results.map { (it.memoryUsage / 1_000).toString() + " KB" }}")
+        println("memoryFootprint = ${memoryFootprint / 1_000} KB ${results.map { (it.memoryFootprint / 1_000).toString() + " KB" }}")
+        duration shouldBeLessThan 100.milliseconds
+        (memoryUsage / 1_000) shouldBeLessThan 1_000
+        (memoryFootprint / 1_000) shouldBeLessThan 50_000
     }
 
     @Test
     fun fullClientVsBotModeSyncSpeed(): Unit = runBlocking(Dispatchers.Default) {
         val matrixPostgresql1 = PostgreSQLContainer("postgres:16").apply { start() }
         val matrixPostgresql2 = PostgreSQLContainer("postgres:16").apply { start() }
-        val results = syncSpeed(true,
+        val results = measureSync(
             { baseUrl ->
                 registerAndStartClient(
                     "fullClient", baseUrl = baseUrl,
@@ -108,7 +147,7 @@ class PerformanceIT {
                     "bot", baseUrl = baseUrl,
                     repositoriesModule = createExposedRepositoriesModule(matrixPostgresql2.getDatabase()),
                 ) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                 }.client
             },
             { baseUrl ->
@@ -116,12 +155,13 @@ class PerformanceIT {
                     "inMemoryBot", baseUrl = baseUrl,
                     repositoriesModule = createInMemoryRepositoriesModule(),
                 ) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                 }.client
-            }
+            },
+            decrypt = true
         )
 
-        fun printTable(name: String, r: List<SyncSpeedResult>) {
+        fun printTable(name: String, r: List<MeasureSyncResult>) {
             println(
                 """
             #####################################################################
@@ -132,6 +172,8 @@ class PerformanceIT {
             |sync time       |${r.joinToString("|") { "%-16s".format(it.duration.toString()) }}|
             |RoomEvent count |${r.joinToString("|") { "%-16s".format(it.roomEventsCount.toString()) }}|
             |speed/RoomEvent |${r.joinToString("|") { "%-16s".format((it.duration / it.roomEventsCount).toString()) }}|
+            |memory usage    |${r.joinToString("|") { "%-16s".format((it.memoryUsage / 1_000).toString() + " KB") }}|
+            |memory footprint|${r.joinToString("|") { "%-16s".format((it.memoryFootprint / 1_000_000).toString() + " MB") }}|
         """.trimIndent()
             )
         }
@@ -148,28 +190,29 @@ class PerformanceIT {
     }
 
     data class SyncSpeedResults(
-        val createRoom: List<SyncSpeedResult>,
-        val initialMessages: List<SyncSpeedResult>,
-        val messages: List<SyncSpeedResult>,
+        val createRoom: List<MeasureSyncResult>,
+        val initialMessages: List<MeasureSyncResult>,
+        val messages: List<MeasureSyncResult>,
     ) {
-        val total: List<SyncSpeedResult> =
+        val total: List<MeasureSyncResult> =
             List(createRoom.size) { index ->
-                SyncSpeedResult(
+                MeasureSyncResult(
                     duration = createRoom[index].duration + initialMessages[index].duration + messages[index].duration,
                     roomEventsCount = createRoom[index].roomEventsCount + initialMessages[index].roomEventsCount + messages[index].roomEventsCount,
+                    memoryUsage = createRoom[index].memoryUsage + initialMessages[index].memoryUsage + messages[index].memoryUsage,
+                    memoryFootprint = (createRoom[index].memoryFootprint + initialMessages[index].memoryFootprint + messages[index].memoryFootprint) / 3
                 )
             }
     }
 
-    private suspend fun syncSpeed(
+    private suspend fun measureSync(
+        vararg clientFactories: suspend (Url) -> MatrixClient,
         decrypt: Boolean = false,
-        clientFactory: suspend (Url) -> MatrixClient,
-        vararg moreClientFactories: suspend (Url) -> MatrixClient,
+        timeout: Duration = 4.minutes,
+        roomsCount: Int = 40,
+        messagesCount: Int = 10,
     ): SyncSpeedResults =
-        withTimeout(4.minutes) {
-            val roomsCount = 40
-            val messagesCount = 10
-
+        withTimeout(timeout) {
             val network = Network.newNetwork()
             val synapsePostgresql = PostgreSQLContainer("postgres:16").apply {
                 withNetworkAliases("synapse-postgresql")
@@ -188,12 +231,12 @@ class PerformanceIT {
                 host = synapse.host,
                 port = synapse.firstMappedPort
             ).build()
-            val clients = (listOf(clientFactory) + moreClientFactories).map { it(baseUrl) }
-            clients.map { async { it.stopSync(true) } }.awaitAll()
+            val clients = clientFactories.map { it(baseUrl) }
+            clients.map { async { it.stopSync() } }.awaitAll()
 
             val prepareTestClients = (1..roomsCount).withLimitedParallelism { i ->
                 registerAndStartClient("prepare-$i", "prepare-$i", baseUrl, createInMemoryRepositoriesModule()) {
-                    modules = createTrixnityBotModules()
+                    modulesFactories = createTrixnityBotModuleFactories()
                     cacheExpireDurations = MatrixClientConfiguration.CacheExpireDurations.default(5.seconds)
                 }.client
             }
@@ -205,12 +248,12 @@ class PerformanceIT {
                     invite = clients.map { it.userId }.toSet(),
                 ).getOrThrow()
                 clients.forEach { it.api.room.joinRoom(roomId).getOrThrow() }
-                it.cancelSync(true)
+                it.cancelSync()
                 userId to roomId
             }.toMap()
             log.info { "all rooms created" }
 
-            val createRoomResults = clients.measureSyncSpeed(decrypt)
+            val createRoomResults = clients.measureSync(decrypt)
 
             prepareTestClients.withLimitedParallelism {
                 it.startSync()
@@ -221,11 +264,11 @@ class PerformanceIT {
                     ?.getOrThrow()
                 encryptedEvent.shouldNotBeNull()
                 api.room.sendMessageEvent(roomId, encryptedEvent).getOrThrow()
-                it.cancelSync(true)
+                it.cancelSync()
             }
             log.info { "all initial messages sent" }
 
-            val initialMessageResults = clients.measureSyncSpeed(decrypt)
+            val initialMessageResults = clients.measureSync(decrypt)
 
             prepareTestClients.withLimitedParallelism {
                 it.startSync()
@@ -238,13 +281,13 @@ class PerformanceIT {
                     encryptedEvent.shouldNotBeNull()
                     api.room.sendMessageEvent(roomId, encryptedEvent).getOrThrow()
                 }
-                it.stop()
+                it.close()
             }
             log.info { "all messages sent" }
 
-            val messagesResults = clients.measureSyncSpeed(decrypt)
+            val messagesResults = clients.measureSync(decrypt)
 
-            clients.forEach { it.stop() }
+            clients.forEach { it.close() }
             synapse.stop()
             synapsePostgresql.stop()
 
@@ -255,9 +298,11 @@ class PerformanceIT {
             )
         }
 
-    data class SyncSpeedResult(
+    data class MeasureSyncResult(
         val duration: Duration,
         val roomEventsCount: Int,
+        val memoryUsage: Long,
+        val memoryFootprint: Long,
     )
 
     private suspend fun <S, T> Iterable<S>.withLimitedParallelism(
@@ -274,15 +319,21 @@ class PerformanceIT {
         }.awaitAll()
     }
 
-    private suspend fun List<MatrixClient>.measureSyncSpeed(decrypt: Boolean): List<SyncSpeedResult> =
+    private suspend fun List<MatrixClient>.measureSync(decrypt: Boolean): List<MeasureSyncResult> =
         map { client ->
             var syncTime = Duration.ZERO
             var syncStartInstant: Instant? = null
-            val unsubscribe1 = client.api.sync.subscribe(Int.MAX_VALUE) {
+            var memBefore: Long? = null
+            var memAfter: Long? = null
+
+            val unsubscribe1 = client.api.sync.subscribe(ClientEventEmitter.Priority.FIRST) {
+                System.gc()
+                memBefore = GraphStats.parseInstance(client).totalSize()
                 syncStartInstant = Clock.System.now()
             }
-            val unsubscribe2 = client.api.sync.subscribe(Int.MIN_VALUE) {
+            val unsubscribe2 = client.api.sync.subscribe(ClientEventEmitter.Priority.LAST) {
                 syncTime += Clock.System.now() - checkNotNull(syncStartInstant)
+                memAfter = GraphStats.parseInstance(client).totalSize()
             }
 
             val roomEventsCount = MutableStateFlow(0)
@@ -316,25 +367,12 @@ class PerformanceIT {
 
             delay(1.seconds) // cool down
 
-            SyncSpeedResult(syncTime, roomEventsCount.value)
-        }
-
-    @Test
-    fun fullClientVsBotModeThroughput(): Unit =
-        runBlocking(Dispatchers.Default) {
-            val fullClientSyncTime = throughput()
-            val botSyncTime = throughput { modules = createTrixnityBotModules() }
-            val diff = (botSyncTime / fullClientSyncTime) * 100
-            println("################################")
-            println("fullClientSyncTime: $fullClientSyncTime")
-            println("################################")
-            println("botSyncTime: $botSyncTime")
-            println("################################")
-            println("diff: ${diff.roundToInt()}%")
-            println("################################")
-
-            // diff can be very small, because many components are involved
-            diff shouldBeLessThan 100.0 // %
+            MeasureSyncResult(
+                duration = syncTime,
+                roomEventsCount = roomEventsCount.value,
+                memoryUsage = checkNotNull(memAfter) - checkNotNull(memBefore),
+                memoryFootprint = checkNotNull(memAfter)
+            )
         }
 
     private suspend fun throughput(
@@ -429,7 +467,7 @@ class PerformanceIT {
                         sendingClient.api.room.sendMessageEvent(roomId, encryptedEvent).getOrThrow()
                         sentMessages.getAndUpdate { it + 1 }
                     }
-                    sendingClient.stop()
+                    sendingClient.close()
                     currentParallelRequestsCount.update { it - 1 }
                 }
             }
@@ -505,7 +543,7 @@ class PerformanceIT {
 
         progressJob.cancelAndJoin()
         autoJoinAndAnswerJob.cancelAndJoin()
-        receivingClient.stop()
+        receivingClient.close()
 
         val allMessagesCount = requestsCount * messagesPerRequestCount * 2
         val allRoomEventsCount = totalRoomEvents.value

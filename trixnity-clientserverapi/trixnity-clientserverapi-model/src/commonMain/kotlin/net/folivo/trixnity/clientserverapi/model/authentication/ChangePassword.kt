@@ -4,6 +4,8 @@ import io.ktor.resources.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import net.folivo.trixnity.clientserverapi.model.uia.MatrixUIAEndpoint
+import net.folivo.trixnity.core.Auth
+import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 
@@ -13,6 +15,7 @@ import net.folivo.trixnity.core.HttpMethodType.POST
 @Serializable
 @Resource("/_matrix/client/v3/account/password")
 @HttpMethod(POST)
+@Auth(AuthRequired.OPTIONAL)
 object ChangePassword : MatrixUIAEndpoint<ChangePassword.Request, Unit> {
     @Serializable
     data class Request(

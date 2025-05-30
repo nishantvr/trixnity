@@ -25,7 +25,7 @@ import com.sun.jna.Pointer
 import com.sun.jna.ptr.IntByReference
 import io.github.oshai.kotlinlogging.KotlinLogging
 
-private val log = KotlinLogging.logger { }
+private val log = KotlinLogging.logger("net.folivo.trixnity.olm.OlmLibraryWrapper")
 
 object OlmLibraryWrapper : Library {
     private const val JNA_LIBRARY_NAME: String = "olm"
@@ -311,11 +311,11 @@ object OlmLibraryWrapper : Library {
         account: OlmAccountPointer?
     )
 
-    external fun olm_account_fallback_key_length(
+    external fun olm_account_unpublished_fallback_key_length(
         account: OlmAccountPointer?
     ): NativeSize
 
-    external fun olm_account_fallback_key(
+    external fun olm_account_unpublished_fallback_key(
         account: OlmAccountPointer?,
         fallback_key: Pointer?,
         fallback_key_size: NativeSize

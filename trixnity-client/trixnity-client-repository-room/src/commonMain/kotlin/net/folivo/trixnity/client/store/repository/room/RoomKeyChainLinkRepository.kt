@@ -1,10 +1,6 @@
 package net.folivo.trixnity.client.store.repository.room
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
+import androidx.room.*
 import net.folivo.trixnity.client.store.KeyChainLink
 import net.folivo.trixnity.client.store.repository.KeyChainLinkRepository
 import net.folivo.trixnity.core.model.UserId
@@ -75,41 +71,42 @@ internal class RoomKeyChainLinkRepository(
     override suspend fun getBySigningKey(
         signingUserId: UserId,
         signingKey: Key.Ed25519Key
-    ): Set<KeyChainLink> =
-        dao.getBySigningKeys(signingUserId, signingKey.keyId, signingKey.value)
+    ): Set<KeyChainLink> = withRoomRead {
+        dao.getBySigningKeys(signingUserId, signingKey.id, signingKey.value.value)
             .map { entity ->
                 KeyChainLink(
                     signingUserId = entity.signingUserId,
                     signingKey = Key.Ed25519Key(
-                        keyId = entity.signingKeyId,
+                        id = entity.signingKeyId,
                         value = entity.signingKeyValue,
                     ),
                     signedUserId = entity.signedUserId,
                     signedKey = Key.Ed25519Key(
-                        keyId = entity.signedKeyId,
+                        id = entity.signedKeyId,
                         value = entity.signedKeyValue,
                     ),
                 )
             }.toSet()
+    }
 
-    override suspend fun save(keyChainLink: KeyChainLink) {
+    override suspend fun save(keyChainLink: KeyChainLink) = withRoomWrite {
         dao.insert(
             RoomKeyChainLink(
                 signingUserId = keyChainLink.signingUserId,
-                signingKeyId = keyChainLink.signingKey.keyId ?: "",
-                signingKeyValue = keyChainLink.signingKey.value,
+                signingKeyId = keyChainLink.signingKey.id ?: "",
+                signingKeyValue = keyChainLink.signingKey.value.value,
                 signedUserId = keyChainLink.signedUserId,
-                signedKeyId = keyChainLink.signedKey.keyId ?: "",
-                signedKeyValue = keyChainLink.signedKey.value,
+                signedKeyId = keyChainLink.signedKey.id ?: "",
+                signedKeyValue = keyChainLink.signedKey.value.value,
             )
         )
     }
 
-    override suspend fun deleteBySignedKey(signedUserId: UserId, signedKey: Key.Ed25519Key) {
-        dao.delete(signedUserId, signedKey.keyId, signedKey.value)
+    override suspend fun deleteBySignedKey(signedUserId: UserId, signedKey: Key.Ed25519Key) = withRoomWrite {
+        dao.delete(signedUserId, signedKey.id, signedKey.value.value)
     }
 
-    override suspend fun deleteAll() {
+    override suspend fun deleteAll() = withRoomWrite {
         dao.deleteAll()
     }
 }

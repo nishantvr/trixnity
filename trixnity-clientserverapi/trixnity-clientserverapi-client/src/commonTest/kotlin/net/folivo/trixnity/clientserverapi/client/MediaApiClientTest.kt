@@ -3,25 +3,23 @@ package net.folivo.trixnity.clientserverapi.client
 import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
-import io.ktor.util.*
 import io.ktor.utils.io.*
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import net.folivo.trixnity.clientserverapi.model.media.*
-import net.folivo.trixnity.testutils.mockEngineFactory
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class MediaApiClientTest {
+class MediaApiClientTest : TrixnityBaseTest() {
     @Test
     fun shouldGetConfig() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
-                    assertEquals("/_matrix/media/v3/config", request.url.fullPath)
+                    assertEquals("/_matrix/client/v1/media/config", request.url.fullPath)
                     assertEquals(HttpMethod.Get, request.method)
                     respond(
                         """
@@ -42,7 +40,7 @@ class MediaApiClientTest {
     fun shouldCreateMedia() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/media/v1/create", request.url.fullPath)
                     assertEquals(HttpMethod.Post, request.method)
@@ -71,7 +69,7 @@ class MediaApiClientTest {
     fun shouldUploadFile() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/media/v3/upload?filename=testFile.txt", request.url.fullPath)
                     assertEquals(HttpMethod.Post, request.method)
@@ -95,7 +93,7 @@ class MediaApiClientTest {
                 content = ByteReadChannel("test"),
                 contentLength = 4,
                 contentType = ContentType.Text.Plain,
-                filename = "testFile.txt"
+                contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.txt")
             ),
             progress = progress
         ).getOrThrow()
@@ -104,10 +102,46 @@ class MediaApiClientTest {
     }
 
     @Test
+    fun shouldUploadJsonFile() = runTest {
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals("/_matrix/media/v3/upload?filename=testFile.json", request.url.fullPath)
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals(ContentType.Application.Json, request.body.contentType)
+                    assertEquals(2, request.body.contentLength)
+                    assertEquals("{}", request.body.toByteArray().decodeToString())
+                    respond(
+                        """
+                                {
+                                  "content_uri": "mxc://example.com/AQwafuaFswefuhsfAFAgsw"
+                                }
+                            """.trimIndent(),
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    )
+                }
+            })
+        val progress = MutableStateFlow<FileTransferProgress?>(null)
+        val result = matrixRestClient.media.upload(
+            Media(
+                content = ByteReadChannel("{}"),
+                contentLength = 2,
+                contentType = ContentType.Application.Json,
+                contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.json")
+            ),
+            progress = progress
+        ).getOrThrow()
+        result.contentUri shouldBe "mxc://example.com/AQwafuaFswefuhsfAFAgsw"
+        progress.value shouldBe FileTransferProgress(2, 2)
+    }
+
+    @Test
     fun shouldUploadFileByContentUri() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/media/v3/upload/example.com/AQwafuaFswefuhsfAFAgsw?filename=testFile.txt",
@@ -132,7 +166,7 @@ class MediaApiClientTest {
                 content = ByteReadChannel("test"),
                 contentLength = 4,
                 contentType = ContentType.Text.Plain,
-                filename = "testFile.txt"
+                contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.txt")
             ),
             progress = progress
         ).getOrThrow()
@@ -143,10 +177,10 @@ class MediaApiClientTest {
     fun shouldDownloadFile() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
-                        "/_matrix/media/v3/download/matrix.org:443/ascERGshawAWawugaAcauga?allow_remote=false",
+                        "/_matrix/client/v1/media/download/matrix.org:443/ascERGshawAWawugaAcauga",
                         request.url.fullPath
                     )
                     assertEquals(HttpMethod.Get, request.method)
@@ -163,7 +197,6 @@ class MediaApiClientTest {
         val progress = MutableStateFlow<FileTransferProgress?>(null)
         matrixRestClient.media.download(
             mxcUri = "mxc://matrix.org:443/ascERGshawAWawugaAcauga",
-            allowRemote = false,
             progress = progress
         ) { result ->
             result.content.toByteArray().decodeToString() shouldBe "test"
@@ -174,13 +207,46 @@ class MediaApiClientTest {
     }
 
     @Test
+    fun shouldDownloadJsonFile() = runTest {
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/v1/media/download/matrix.org:443/ascERGshawAWawugaAcauga",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        ByteReadChannel("{}"),
+                        HttpStatusCode.OK,
+                        headersOf(
+                            Pair(HttpHeaders.ContentType, listOf(ContentType.Application.Json.toString())),
+                            Pair(HttpHeaders.ContentLength, listOf("2"))
+                        )
+                    )
+                }
+            })
+        val progress = MutableStateFlow<FileTransferProgress?>(null)
+        matrixRestClient.media.download(
+            mxcUri = "mxc://matrix.org:443/ascERGshawAWawugaAcauga",
+            progress = progress
+        ) { result ->
+            result.content.toByteArray().decodeToString() shouldBe "{}"
+            result.contentLength shouldBe 2
+            result.contentType shouldBe ContentType.Application.Json
+        }.getOrThrow()
+        progress.value shouldBe FileTransferProgress(2, 2)
+    }
+
+    @Test
     fun shouldDownloadThumbnail() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
-                        "/_matrix/media/v3/thumbnail/matrix.org:443/ascERGshawAWawugaAcauga?width=64&height=64&method=scale&allow_remote=false",
+                        "/_matrix/client/v1/media/thumbnail/matrix.org:443/ascERGshawAWawugaAcauga?width=64&height=64&method=scale",
                         request.url.fullPath
                     )
                     assertEquals(HttpMethod.Get, request.method)
@@ -200,7 +266,6 @@ class MediaApiClientTest {
             width = 64,
             height = 64,
             method = ThumbnailResizingMethod.SCALE,
-            allowRemote = false,
             progress = progress
         ) { result ->
             result.content.toByteArray().decodeToString() shouldBe "test"
@@ -214,9 +279,9 @@ class MediaApiClientTest {
     fun shouldGetUrlPreview() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
-                    assertEquals("/_matrix/media/v3/preview_url?url=someUrl", request.url.fullPath)
+                    assertEquals("/_matrix/client/v1/media/preview_url?url=someUrl", request.url.fullPath)
                     assertEquals(HttpMethod.Get, request.method)
                     respond(
                         """

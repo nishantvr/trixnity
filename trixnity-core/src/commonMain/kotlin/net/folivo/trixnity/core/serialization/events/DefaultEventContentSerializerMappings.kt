@@ -1,6 +1,8 @@
 package net.folivo.trixnity.core.serialization.events
 
+import net.folivo.trixnity.core.MSC3814
 import net.folivo.trixnity.core.model.events.m.*
+import net.folivo.trixnity.core.model.events.m.call.CallEventContent
 import net.folivo.trixnity.core.model.events.m.crosssigning.MasterKeyEventContent
 import net.folivo.trixnity.core.model.events.m.crosssigning.SelfSigningKeyEventContent
 import net.folivo.trixnity.core.model.events.m.crosssigning.UserSigningKeyEventContent
@@ -28,6 +30,14 @@ val DefaultEventContentSerializerMappings = createEventContentSerializerMappings
     messageOf<SasAcceptEventContent>("m.key.verification.accept")
     messageOf<SasKeyEventContent>("m.key.verification.key")
     messageOf<SasMacEventContent>("m.key.verification.mac")
+    messageOf<CallEventContent.Invite>("m.call.invite")
+    messageOf<CallEventContent.Candidates>("m.call.candidates")
+    messageOf<CallEventContent.Answer>("m.call.answer")
+    messageOf<CallEventContent.Hangup>("m.call.hangup")
+    messageOf<CallEventContent.Negotiate>("m.call.negotiate")
+    messageOf<CallEventContent.Reject>("m.call.reject")
+    messageOf<CallEventContent.SelectAnswer>("m.call.select_answer")
+    messageOf<CallEventContent.SdpStreamMetadataChanged>("m.call.sdp_stream_metadata_changed")
 
     stateOf<AvatarEventContent>("m.room.avatar")
     stateOf<CanonicalAliasEventContent>("m.room.canonical_alias")
@@ -79,8 +89,11 @@ val DefaultEventContentSerializerMappings = createEventContentSerializerMappings
     globalAccountDataOf<SelfSigningKeyEventContent>("m.cross_signing.self_signing")
     globalAccountDataOf<UserSigningKeyEventContent>("m.cross_signing.user_signing")
     globalAccountDataOf<MegolmBackupV1EventContent>("m.megolm_backup.v1")
+    @OptIn(MSC3814::class)
+    globalAccountDataOf<DehydratedDeviceEventContent>("org.matrix.msc3814")
     globalAccountDataOf<IgnoredUserListEventContent>("m.ignored_user_list")
 
     roomAccountDataOf<FullyReadEventContent>("m.fully_read")
+    roomAccountDataOf<MarkedUnreadEventContent>("m.marked_unread")
     roomAccountDataOf<TagEventContent>("m.tag")
 }

@@ -1,6 +1,7 @@
 package net.folivo.trixnity.core
 
 import io.ktor.http.*
+import io.ktor.util.*
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialInfo
@@ -44,9 +45,34 @@ enum class HttpMethodType {
 @OptIn(ExperimentalSerializationApi::class)
 @SerialInfo
 @Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
-annotation class WithoutAuth(val optional: Boolean = false)
+annotation class Auth(val required: AuthRequired)
 
-@OptIn(ExperimentalSerializationApi::class)
-@SerialInfo
-@Target(AnnotationTarget.CLASS, AnnotationTarget.TYPEALIAS)
-annotation class ForceJson
+enum class AuthRequired {
+    /**
+     * Client: Send token if available
+     * Server: Always require token, error if none included
+     */
+    YES,
+
+    /**
+     * Client: Send token if available
+     * Server: Use token if included
+     */
+    OPTIONAL,
+
+    /**
+     * Client: Send token if requested by server
+     * Server: Ignore token, even if included
+     */
+    NO,
+
+    /**
+     * Client: Never send token
+     * Server: Ignore token, even if included
+     */
+    NEVER;
+
+    companion object {
+        val attributeKey = AttributeKey<AuthRequired>("matrixEndpointAuthenticationRequired")
+    }
+}

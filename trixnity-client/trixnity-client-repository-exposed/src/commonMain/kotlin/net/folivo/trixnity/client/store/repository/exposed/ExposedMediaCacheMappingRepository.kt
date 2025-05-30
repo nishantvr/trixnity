@@ -9,13 +9,13 @@ internal object ExposedMediaCacheMapping : Table("media_cache_mapping") {
     val cacheUri = varchar("cache_uri", length = 768)
     override val primaryKey = PrimaryKey(cacheUri)
     val mxcUri = text("mxc_uri").nullable()
-    val size = integer("size").nullable()
+    val size = long("size")
     val contentType = text("content_type").nullable()
 }
 
 internal class ExposedMediaCacheMappingRepository : MediaCacheMappingRepository {
     override suspend fun get(key: String): MediaCacheMapping? = withExposedRead {
-        ExposedMediaCacheMapping.select { ExposedMediaCacheMapping.cacheUri eq key }.firstOrNull()?.let {
+        ExposedMediaCacheMapping.selectAll().where { ExposedMediaCacheMapping.cacheUri eq key }.firstOrNull()?.let {
             MediaCacheMapping(
                 key,
                 it[ExposedMediaCacheMapping.mxcUri],

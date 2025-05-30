@@ -1,16 +1,24 @@
 package net.folivo.trixnity.client
 
-import io.kotest.core.spec.style.scopes.ShouldSpecContainerScope
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
+import io.kotest.assertions.nondeterministic.continuallyConfig
+import io.kotest.assertions.nondeterministic.eventuallyConfig
+import io.kotest.common.KotestInternal
+import io.kotest.common.NonDeterministicTestVirtualTimeEnabled
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.mocks.RepositoryTransactionManagerMock
 import net.folivo.trixnity.client.store.*
+import net.folivo.trixnity.client.store.cache.ObservableCacheStatisticCollector
 import net.folivo.trixnity.client.store.repository.*
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClientImpl
+import net.folivo.trixnity.clientserverapi.client.SyncBatchTokenStore
+import net.folivo.trixnity.clientserverapi.model.media.GetMediaConfig
+import net.folivo.trixnity.clientserverapi.model.server.GetVersions
 import net.folivo.trixnity.core.UserInfo
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
@@ -20,51 +28,136 @@ import net.folivo.trixnity.core.serialization.createDefaultEventContentSerialize
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.DefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import net.folivo.trixnity.test.utils.scheduleSetup
+import net.folivo.trixnity.test.utils.testClock
 import net.folivo.trixnity.testutils.PortableMockEngineConfig
-import net.folivo.trixnity.testutils.mockEngineFactoryWithEndpoints
+import net.folivo.trixnity.testutils.scopedMockEngineWithEndpoints
+import kotlin.reflect.KClass
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 fun String.trimToFlatJson() =
     this.trimIndent().lines().filter { it.isNotEmpty() }.joinToString("") { it.replace(": ", ":").trim() }
 
 val simpleRoom = Room(RoomId("room", "server"), lastEventId = EventId("\$event"))
 val simpleUserInfo =
-    UserInfo(UserId("me", "server"), "myDevice", Key.Ed25519Key(value = ""), Key.Curve25519Key(value = ""))
+    UserInfo(UserId("me", "server"), "myDevice", Key.Ed25519Key(null, ""), Key.Curve25519Key(null, ""))
 
-fun mockMatrixClientServerApiClient(
+fun TrixnityBaseTest.mockMatrixClientServerApiClient(
+    config: PortableMockEngineConfig = PortableMockEngineConfig(),
     json: Json = createMatrixEventJson(),
     contentMappings: EventContentSerializerMappings = createDefaultEventContentSerializerMappings(),
-): Pair<MatrixClientServerApiClientImpl, PortableMockEngineConfig> {
-    val config = PortableMockEngineConfig()
-    val api = MatrixClientServerApiClientImpl(
+    syncBatchTokenStore: SyncBatchTokenStore = SyncBatchTokenStore.inMemory(),
+): MatrixClientServerApiClientImpl =
+    MatrixClientServerApiClientImpl(
         json = json,
-        httpClientFactory = mockEngineFactoryWithEndpoints(json, contentMappings, portableConfig = config)
+        httpClientEngine = testScope.backgroundScope.scopedMockEngineWithEndpoints(
+            json,
+            contentMappings,
+            portableConfig = config
+        ),
+        syncBatchTokenStore = syncBatchTokenStore,
+        syncCoroutineScope = testScope.backgroundScope,
     )
-    return api to config
-}
 
-suspend fun getInMemoryAccountStore(scope: CoroutineScope) = AccountStore(
+fun TrixnityBaseTest.getInMemoryAccountStore(setup: suspend AccountStore.() -> Unit = {}) = AccountStore(
     InMemoryAccountRepository(),
     RepositoryTransactionManagerMock(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        updateAccount {
+            Account(
+                olmPickleKey = "",
+                baseUrl = "",
+                userId = UserId("user", "server"),
+                deviceId = "",
+                accessToken = null,
+                refreshToken = null,
+                syncBatchToken = null,
+                filterId = null,
+                backgroundFilterId = null,
+                displayName = null,
+                avatarUrl = null,
+                isLocked = false
+            )
+        }
+        setup()
+    }
+}
 
-suspend fun getInMemoryRoomAccountDataStore(scope: CoroutineScope) = RoomAccountDataStore(
-    InMemoryRoomAccountDataRepository(),
+fun TrixnityBaseTest.getInMemoryServerDataStore(setup: suspend ServerDataStore.() -> Unit = {}) = ServerDataStore(
+    InMemoryServerDataRepository().apply {
+        scheduleSetup {
+            save(
+                1,
+                ServerData(GetVersions.Response(listOf("v1.11"), mapOf()), GetMediaConfig.Response(10_000))
+            )
+        }
+    },
     RepositoryTransactionManagerMock(),
-    DefaultEventContentSerializerMappings,
-    MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryGlobalAccountDataStore(scope: CoroutineScope) = GlobalAccountDataStore(
-    InMemoryGlobalAccountDataRepository(),
-    RepositoryTransactionManagerMock(),
-    DefaultEventContentSerializerMappings,
-    MatrixClientConfiguration(),
-    scope
-).apply { init() }
+fun TrixnityBaseTest.getInMemoryRoomAccountDataStore(setup: suspend RoomAccountDataStore.() -> Unit = {}) =
+    RoomAccountDataStore(
+        InMemoryRoomAccountDataRepository(),
+        RepositoryTransactionManagerMock(),
+        DefaultEventContentSerializerMappings,
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
+    }
 
-suspend fun getInMemoryOlmStore(scope: CoroutineScope) = OlmCryptoStore(
+fun TrixnityBaseTest.getInMemoryGlobalAccountDataStore(setup: suspend GlobalAccountDataStore.() -> Unit = {}) =
+    GlobalAccountDataStore(
+        InMemoryGlobalAccountDataRepository(),
+        RepositoryTransactionManagerMock(),
+        DefaultEventContentSerializerMappings,
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
+    }
+
+fun TrixnityBaseTest.getInMemoryUserPresenceStore(setup: suspend UserPresenceStore.() -> Unit = {}) =
+    UserPresenceStore(
+        InMemoryUserPresenceRepository(),
+        RepositoryTransactionManagerMock(),
+        ObservableCacheStatisticCollector(),
+        MatrixClientConfiguration(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
+    }
+
+fun TrixnityBaseTest.getInMemoryOlmStore(setup: suspend OlmCryptoStore.() -> Unit = {}) = OlmCryptoStore(
     InMemoryOlmAccountRepository(),
     InMemoryOlmForgetFallbackKeyAfterRepository(),
     InMemoryOlmSessionRepository(),
@@ -73,10 +166,17 @@ suspend fun getInMemoryOlmStore(scope: CoroutineScope) = OlmCryptoStore(
     InMemoryOutboundMegolmSessionRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryKeyStore(scope: CoroutineScope) = KeyStore(
+fun TrixnityBaseTest.getInMemoryKeyStore(setup: suspend KeyStore.() -> Unit = {}) = KeyStore(
     InMemoryOutdatedKeysRepository(),
     InMemoryDeviceKeysRepository(),
     InMemoryCrossSigningKeysRepository(),
@@ -87,66 +187,168 @@ suspend fun getInMemoryKeyStore(scope: CoroutineScope) = KeyStore(
     InMemoryRoomKeyRequestRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryRoomStore(scope: CoroutineScope) = RoomStore(
+fun TrixnityBaseTest.getInMemoryRoomStore(setup: suspend RoomStore.() -> Unit = {}) = RoomStore(
     InMemoryRoomRepository(),
     RepositoryTransactionManagerMock(),
-    scope,
     MatrixClientConfiguration(),
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryRoomTimelineStore(scope: CoroutineScope) = RoomTimelineStore(
+fun TrixnityBaseTest.getInMemoryRoomTimelineStore(setup: suspend RoomTimelineStore.() -> Unit = {}) = RoomTimelineStore(
     InMemoryTimelineEventRepository(),
     InMemoryTimelineEventRelationRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryRoomStateStore(scope: CoroutineScope) = RoomStateStore(
+fun TrixnityBaseTest.getInMemoryRoomStateStore(setup: suspend RoomStateStore.() -> Unit = {}) = RoomStateStore(
     InMemoryRoomStateRepository(),
     RepositoryTransactionManagerMock(),
     DefaultEventContentSerializerMappings,
     MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryRoomUserStore(scope: CoroutineScope) = RoomUserStore(
+fun TrixnityBaseTest.getInMemoryRoomUserStore(setup: suspend RoomUserStore.() -> Unit = {}) = RoomUserStore(
     InMemoryRoomUserRepository(),
     InMemoryRoomUserReceiptsRepository(),
     RepositoryTransactionManagerMock(),
     MatrixClientConfiguration(),
-    scope
-).apply { init() }
+    ObservableCacheStatisticCollector(),
+    testScope.backgroundScope,
+    testScope.testClock,
+).apply {
+    scheduleSetup {
+        init(backgroundScope)
+        setup()
+    }
+}
 
-suspend fun getInMemoryMediaCacheMapping(scope: CoroutineScope) = MediaMetaDataStore(
-    InMemoryMediaCacheMappingRepository(),
-    RepositoryTransactionManagerMock(),
-    MatrixClientConfiguration(),
-    scope
-).apply { init() }
-
-suspend fun getInMemoryRoomOutboxMessageStore(scope: CoroutineScope) = RoomOutboxMessageStore(
-    InMemoryRoomOutboxMessageRepository(),
-    RepositoryTransactionManagerMock(),
-    scope,
-    MatrixClientConfiguration(),
-).apply { init() }
-
-suspend fun ShouldSpecContainerScope.clearOutdatedKeys(keyStoreBuilder: () -> KeyStore) {
-    lateinit var coroutineScope: CoroutineScope
-    beforeTest {
-        val keyStore = keyStoreBuilder()
-        coroutineScope = CoroutineScope(Dispatchers.Default)
-        coroutineScope.launch {
-            keyStore.getOutdatedKeysFlow().filter { it.isNotEmpty() }.collect {
-                keyStore.updateOutdatedKeys { setOf() }
-            }
+fun TrixnityBaseTest.getInMemoryMediaCacheMapping(setup: suspend MediaCacheMappingStore.() -> Unit = {}) =
+    MediaCacheMappingStore(
+        InMemoryMediaCacheMappingRepository(),
+        RepositoryTransactionManagerMock(),
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
         }
     }
-    afterTest {
-        coroutineScope.cancel()
+
+fun TrixnityBaseTest.getInMemoryRoomOutboxMessageStore(setup: suspend RoomOutboxMessageStore.() -> Unit = {}) =
+    RoomOutboxMessageStore(
+        InMemoryRoomOutboxMessageRepository(),
+        RepositoryTransactionManagerMock(),
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
     }
+
+fun TestScope.clearOutdatedKeys(keyStoreBuilder: () -> KeyStore) {
+    val keyStore = keyStoreBuilder()
+    backgroundScope.launch {
+        keyStore.getOutdatedKeysFlow().filter { it.isNotEmpty() }.collect {
+            keyStore.updateOutdatedKeys { setOf() }
+        }
+    }
+}
+
+fun TrixnityBaseTest.clearOutdatedKeys(keyStoreBuilder: () -> KeyStore) {
+    val keyStore = keyStoreBuilder()
+    testScope.backgroundScope.launch {
+        keyStore.getOutdatedKeysFlow().filter { it.isNotEmpty() }.collect {
+            keyStore.updateOutdatedKeys { setOf() }
+        }
+    }
+}
+
+@OptIn(KotestInternal::class)
+suspend fun <T> continually(
+    duration: Duration,
+    test: suspend () -> T,
+): T = withContext(NonDeterministicTestVirtualTimeEnabled) {
+    val config = continuallyConfig<T> {
+        this.duration = duration
+        this.listener = { i, t -> }
+    }
+    io.kotest.assertions.nondeterministic.continually(config, test)
+}
+
+@OptIn(KotestInternal::class)
+suspend fun <T> eventually(
+    duration: Duration,
+    test: suspend () -> T,
+): T = withContext(NonDeterministicTestVirtualTimeEnabled) {
+    val config = eventuallyConfig {
+        this.duration = duration
+        this.listener = { i, t -> }
+    }
+    io.kotest.assertions.nondeterministic.eventually(config, test)
+}
+
+@OptIn(KotestInternal::class)
+suspend fun <T> retry(
+    maxRetry: Int,
+    timeout: Duration,
+    delay: Duration = 1.seconds,
+    multiplier: Int = 1,
+    exceptionClass: KClass<out Throwable> = Exception::class,
+    f: suspend () -> T,
+): T = withContext(NonDeterministicTestVirtualTimeEnabled) {
+    io.kotest.assertions.retry(
+        maxRetry = maxRetry,
+        timeout = timeout,
+        delay = delay,
+        multiplier = multiplier,
+        exceptionClass = exceptionClass,
+        f = f,
+    )
+}
+
+
+class ClockMock : Clock {
+    var nowValue: Instant = Instant.fromEpochMilliseconds(24242424)
+    override fun now(): Instant = nowValue
 }

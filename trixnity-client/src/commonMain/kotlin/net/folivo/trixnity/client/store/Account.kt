@@ -5,14 +5,16 @@ import net.folivo.trixnity.core.model.UserId
 
 @Serializable
 data class Account(
-    val olmPickleKey: String?,
-    val baseUrl: String?,
-    val userId: UserId?,
-    val deviceId: String?,
+    val olmPickleKey: String,
+    val baseUrl: String,
+    val userId: UserId,
+    val deviceId: String,
     val accessToken: String?,
+    val refreshToken: String?,
     val syncBatchToken: String?,
     val filterId: String?,
     val backgroundFilterId: String?,
     val displayName: String?,
     val avatarUrl: String?,
+    val isLocked: Boolean = false,
 )

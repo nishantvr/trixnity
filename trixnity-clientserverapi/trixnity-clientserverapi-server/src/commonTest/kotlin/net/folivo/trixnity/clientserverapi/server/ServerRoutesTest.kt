@@ -8,14 +8,10 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
 import net.folivo.trixnity.api.server.matrixApiServer
-import net.folivo.trixnity.clientserverapi.model.server.GetCapabilities
-import net.folivo.trixnity.clientserverapi.model.server.GetVersions
-import net.folivo.trixnity.clientserverapi.model.server.Search
-import net.folivo.trixnity.clientserverapi.model.server.WhoIs
+import net.folivo.trixnity.clientserverapi.model.server.*
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
@@ -23,10 +19,11 @@ import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class ServerRoutesTest {
+class ServerRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -35,7 +32,14 @@ class ServerRoutesTest {
     private fun ApplicationTestBuilder.initCut() {
         application {
             installMatrixAccessTokenAuth {
-                authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
+                authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
+                }
             }
             matrixApiServer(json) {
                 serverApiRoutes(handlerMock, json, mapping)
@@ -78,9 +82,11 @@ class ServerRoutesTest {
         everySuspend { handlerMock.getCapabilities(any()) }
             .returns(
                 GetCapabilities.Response(
-                    capabilities = GetCapabilities.Response.Capabilities(
-                        GetCapabilities.Response.Capabilities.ChangePasswordCapability(true),
-                        GetCapabilities.Response.Capabilities.RoomVersionsCapability("5", mapOf())
+                    capabilities = Capabilities(
+                        setOf(
+                            Capability.ChangePassword(true),
+                            Capability.RoomVersions("5", mapOf())
+                        )
                     )
                 )
             )
@@ -97,15 +103,6 @@ class ServerRoutesTest {
                     "m.room_versions": {
                       "default": "5",
                       "available": {}
-                    },
-                    "m.set_displayname": {
-                      "enabled": true
-                    },
-                    "m.set_avatar_url": {
-                      "enabled": true
-                    },
-                    "m.3pid_changes": {
-                      "enabled": true
                     }
                   }
                 }

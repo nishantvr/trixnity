@@ -1,11 +1,13 @@
 package net.folivo.trixnity.client
 
 import io.ktor.client.*
+import io.ktor.client.engine.*
 import kotlinx.coroutines.CoroutineName
-import net.folivo.trixnity.api.client.defaultTrixnityHttpClientFactory
 import net.folivo.trixnity.client.store.Room
 import net.folivo.trixnity.client.store.TimelineEvent
+import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClientFactory
 import net.folivo.trixnity.clientserverapi.model.users.Filters
+import net.folivo.trixnity.core.MSC3814
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 import net.folivo.trixnity.core.model.events.m.room.Membership
 import org.koin.core.module.Module
@@ -26,9 +28,9 @@ data class MatrixClientConfiguration(
     var storeTimelineEventContentUnencrypted: Boolean = true,
 
     /**
-     * Sets the own bookmark to the latest messages sent by this client.
+     * Sets the own read marker to the latest messages sent by this client.
      */
-    var setOwnMessagesAsFullyRead: Boolean = false,
+    var markOwnMessageAsRead: Boolean = false,
 
     /**
      * Automatically join upgraded rooms.
@@ -44,6 +46,11 @@ data class MatrixClientConfiguration(
      * Set the delay, after which a sent outbox message is deleted. The delay is checked each time a sync is received.
      */
     var deleteSentOutboxMessageDelay: Duration = 10.seconds,
+
+    /**
+     * Set the threshold after user presence is marked as unavailable.
+     */
+    var userPresenceActivityThreshold: Duration = 5.minutes,
 
     /**
      * Specifies how long values are kept in the cache when not used by anyone.
@@ -76,19 +83,62 @@ data class MatrixClientConfiguration(
     var syncOnceFilter: Filters = Filters(presence = Filters.EventFilter(limit = 0)),
 
     /**
-     * Set custom [HttpClient].
+     * Specify a [HttpClientEngine]. This should be reused in an application.
      */
-    var httpClientFactory: (config: HttpClientConfig<*>.() -> Unit) -> HttpClient = defaultTrixnityHttpClientFactory(),
+    var httpClientEngine: HttpClientEngine? = null,
+
+    /**
+     * Configure the underlying [HttpClient].
+     */
+    var httpClientConfig: (HttpClientConfig<*>.() -> Unit)? = null,
 
     /**
      * Inject and override modules into Trixnity. You should always apply [createDefaultTrixnityModules] first.
      *
      * For example:
      * ```kotlin
-     * modules = createDefaultTrixnityModules() + customModule
+     * modules = createDefaultTrixnityModules() + createCustomModule()
      * ```
      */
-    var modules: List<Module> = createDefaultTrixnityModules(),
+    @Deprecated("replace with modulesFactories")
+    var modules: List<Module>? = null,
+
+    /**
+     * Inject and override modules into Trixnity. You should always apply [createDefaultTrixnityModules] first.
+     *
+     * Be aware to always create new modules because a module stores your class instances and therefore is reused, which we don't want!
+     *
+     * For example:
+     * ```kotlin
+     * modulesFactory = { createDefaultTrixnityModules() + createCustomModule() }
+     * ```
+     */
+    @Deprecated("replace with modulesFactories")
+    var modulesFactory: (() -> List<Module>)? = null,
+
+    /**
+     * Inject and override modules into Trixnity. By default, this is [createDefaultTrixnityModules].
+     *
+     * Be aware to always create new modules because a module stores your class instances and therefore is reused, which we don't want!
+     *
+     * For example:
+     * ```kotlin
+     * modulesFactories += ::createCustomModule
+     * ```
+     */
+    var modulesFactories: List<ModuleFactory> = createTrixnityDefaultModuleFactories(),
+
+    /**
+     * If you need to override standard behavior of API clients, provide a [MatrixClientServerApiClientFactory] here,
+     * and override one or more API clients in [net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient].
+     *
+     * For [serverDiscovery], the standard [net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClientImpl]
+     * is always used.
+     */
+    var matrixClientServerApiClientFactory: MatrixClientServerApiClientFactory =
+        object : MatrixClientServerApiClientFactory {},
+
+    val experimentalFeatures: ExperimentalFeatures = ExperimentalFeatures(),
 ) {
     data class SyncLoopDelays(
         val syncLoopDelay: Duration,
@@ -122,7 +172,10 @@ data class MatrixClientConfiguration(
         val roomKeyRequest: Duration,
         val roomOutboxMessage: Duration,
         val room: Duration,
+        val presence: Duration,
     ) {
+
+
         companion object {
             fun default(duration: Duration) =
                 CacheExpireDurations(
@@ -145,7 +198,17 @@ data class MatrixClientConfiguration(
                     roomKeyRequest = duration,
                     roomOutboxMessage = duration / 2,
                     room = duration * 10,
+                    presence = duration,
                 )
         }
     }
+
+    data class ExperimentalFeatures(
+        /**
+         * Currently, the implementation uses some sort of undocumented compatibility mode, which allows it to run without adding new binaries like vodozemac.
+         * Therefore, it is not compatible with other clients yet.
+         */
+        @MSC3814
+        var enableMSC3814: Boolean = false
+    )
 }

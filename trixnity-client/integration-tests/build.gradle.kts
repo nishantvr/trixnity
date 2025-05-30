@@ -19,9 +19,10 @@ kotlin {
         commonMain {}
         commonTest {
             dependencies {
-                implementation(project(":trixnity-client"))
-                implementation(project(":trixnity-client:trixnity-client-repository-exposed"))
-                implementation(project(":trixnity-client:trixnity-client-repository-realm"))
+                implementation(projects.trixnityClient)
+                implementation(projects.trixnityClient.trixnityClientRepositoryExposed)
+                implementation(projects.trixnityClient.trixnityClientRepositoryRoom)
+                implementation(libs.androidx.sqlite.bundled)
                 implementation(kotlin("test"))
                 implementation(libs.kotest.common)
                 implementation(libs.kotest.assertions.core)
@@ -39,6 +40,7 @@ kotlin {
                 implementation(libs.postgresql)
                 implementation(libs.hikari)
                 implementation(libs.logback.classic)
+                implementation(libs.openjdk.jol)
             }
         }
     }

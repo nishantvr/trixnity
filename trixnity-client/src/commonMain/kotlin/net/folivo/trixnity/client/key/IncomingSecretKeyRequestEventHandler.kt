@@ -20,7 +20,7 @@ import net.folivo.trixnity.crypto.olm.DecryptedOlmEventContainer
 import net.folivo.trixnity.crypto.olm.OlmDecrypter
 import net.folivo.trixnity.crypto.olm.OlmEncryptionService
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.key.IncomingSecretKeyRequestEventHandler")
 
 class IncomingSecretKeyRequestEventHandler(
     userInfo: UserInfo,
@@ -66,6 +66,7 @@ class IncomingSecretKeyRequestEventHandler(
             if (senderTrustLevel?.isVerified == true) {
                 val requestedSecret = request.name
                     ?.let { SecretType.ofId(it) }
+                    ?.takeIf { it.cacheable }
                     ?.let { keyStore.getSecrets()[it] }
                 if (requestedSecret != null) {
                     log.info { "send incoming secret key request answer (${request.name}) to device $requestingDeviceId" }

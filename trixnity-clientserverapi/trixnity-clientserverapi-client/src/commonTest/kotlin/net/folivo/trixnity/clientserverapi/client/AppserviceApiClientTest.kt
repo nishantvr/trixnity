@@ -6,17 +6,19 @@ import io.ktor.http.*
 import io.ktor.http.ContentType.*
 import kotlinx.coroutines.test.runTest
 import net.folivo.trixnity.clientserverapi.model.appservice.Ping
-import net.folivo.trixnity.testutils.mockEngineFactory
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AppserviceApiClientTest {
+class AppserviceApiClientTest : TrixnityBaseTest() {
 
     @Test
     fun shouldPing() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            authProvider = MatrixAuthProvider.classicInMemory("token"),
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/client/v1/appservice/appId/ping", request.url.fullPath)
                     assertEquals(HttpMethod.Post, request.method)

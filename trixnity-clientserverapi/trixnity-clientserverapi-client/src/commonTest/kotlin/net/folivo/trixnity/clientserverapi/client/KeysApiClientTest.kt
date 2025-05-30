@@ -5,7 +5,6 @@ import io.kotest.matchers.string.shouldBeEmpty
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.ktor.http.ContentType.*
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -19,13 +18,14 @@ import net.folivo.trixnity.core.model.keys.EncryptionAlgorithm.Olm
 import net.folivo.trixnity.core.model.keys.Key.*
 import net.folivo.trixnity.core.model.keys.KeyAlgorithm.Curve25519
 import net.folivo.trixnity.core.model.keys.KeyAlgorithm.SignedCurve25519
+import net.folivo.trixnity.core.model.keys.KeyValue.Curve25519KeyValue
 import net.folivo.trixnity.core.model.keys.RoomKeyBackupSessionData.EncryptedRoomKeyBackupV1SessionData
-import net.folivo.trixnity.testutils.mockEngineFactory
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class KeysApiClientTest {
+class KeysApiClientTest : TrixnityBaseTest() {
 
     private val alice = UserId("@alice:example.com")
 
@@ -33,7 +33,7 @@ class KeysApiClientTest {
     fun shouldSetDeviceKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/upload",
@@ -129,7 +129,7 @@ class KeysApiClientTest {
             oneTimeKeys = keysOf(
                 Curve25519Key("AAAAAQ", "/qyvZvwjiTxGdGU0RCguDCLeR+nmsb3FfNG3/Ve4vU8"),
                 SignedCurve25519Key(
-                    "AAAAHg", "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs", mapOf(
+                    "AAAAHg", "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs", signatures = mapOf(
                         UserId("alice", "example.com") to keysOf(
                             Ed25519Key(
                                 "JLAFKJWSCS",
@@ -139,7 +139,7 @@ class KeysApiClientTest {
                     )
                 ),
                 SignedCurve25519Key(
-                    "AAAAHQ", "j3fR3HemM16M7CWhoI4Sk5ZsdmdfQHsKL1xuSft6MSw", mapOf(
+                    "AAAAHQ", "j3fR3HemM16M7CWhoI4Sk5ZsdmdfQHsKL1xuSft6MSw", signatures = mapOf(
                         UserId("alice", "example.com") to keysOf(
                             Ed25519Key(
                                 "JLAFKJWSCS",
@@ -151,14 +151,14 @@ class KeysApiClientTest {
             ),
             fallbackKeys = keysOf(
                 SignedCurve25519Key(
-                    "AAAAHg", "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs", mapOf(
+                    "AAAAHg", "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs", true, mapOf(
                         UserId("alice", "example.com") to keysOf(
                             Ed25519Key(
                                 "JLAFKJWSCS",
                                 "FLWxXqGbwrb8SM3Y795eB6OA8bwBcoMZFXBqnTn58AYWZSqiD45tlBVcDa2L7RwdKXebW/VzDlnfVJ+9jok1Bw"
                             )
                         )
-                    ), true
+                    )
                 )
             )
         ).getOrThrow()
@@ -169,7 +169,7 @@ class KeysApiClientTest {
     fun shouldGetKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/query",
@@ -330,7 +330,7 @@ class KeysApiClientTest {
     fun shouldQueryKeysAndSkipMalformedKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/query",
@@ -433,7 +433,7 @@ class KeysApiClientTest {
     fun shouldClaimKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/claim",
@@ -492,7 +492,7 @@ class KeysApiClientTest {
     fun shouldGetKeyChanges() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/changes?from=s72594_4483_1934&to=s75689_5632_2435",
@@ -534,7 +534,7 @@ class KeysApiClientTest {
     fun shouldSetCrossSigningKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/device_signing/upload",
@@ -637,7 +637,7 @@ class KeysApiClientTest {
     fun shouldAddSignatures() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/keys/signatures/upload",
@@ -778,7 +778,7 @@ class KeysApiClientTest {
     fun shouldGetRoomKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys?version=1",
@@ -840,7 +840,7 @@ class KeysApiClientTest {
     fun shouldGetRoomKeysFromRoom() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org?version=1",
@@ -895,7 +895,7 @@ class KeysApiClientTest {
     fun shouldGetRoomKeysFromRoomAndSession() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org/+ess%2FionId1?version=1",
@@ -943,7 +943,7 @@ class KeysApiClientTest {
     fun shouldSetRoomKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys?version=1",
@@ -1015,7 +1015,7 @@ class KeysApiClientTest {
     fun shouldSetRoomKeysWithRoom() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org?version=1",
@@ -1080,7 +1080,7 @@ class KeysApiClientTest {
     fun shouldSetRoomKeysWithRoomAndSession() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org/+ess%2FionId1?version=1",
@@ -1138,7 +1138,7 @@ class KeysApiClientTest {
     fun shouldDeleteRoomKeys() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys?version=1",
@@ -1169,7 +1169,7 @@ class KeysApiClientTest {
     fun shouldDeleteRoomKeysFromRoom() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org?version=1",
@@ -1201,7 +1201,7 @@ class KeysApiClientTest {
     fun shouldDeleteRoomKeysFromRoomAndSession() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/keys/!room:example.org/+ess%2FionId1?version=1",
@@ -1234,7 +1234,7 @@ class KeysApiClientTest {
     fun shouldGetRoomKeysVersion() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/version",
@@ -1269,7 +1269,7 @@ class KeysApiClientTest {
             .shouldBe(
                 GetRoomKeysBackupVersionResponse.V1(
                     authData = RoomKeyBackupAuthData.RoomKeyBackupV1AuthData(
-                        publicKey = Curve25519Key(value = "abcdefg"),
+                        publicKey = Curve25519KeyValue("abcdefg"),
                         signatures = mapOf(
                             UserId("@alice:example.org") to keysOf(Ed25519Key("deviceid", "signature"))
                         )
@@ -1285,7 +1285,7 @@ class KeysApiClientTest {
     fun shouldGetRoomKeysVersionFromVersion() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/version/1",
@@ -1320,7 +1320,7 @@ class KeysApiClientTest {
             .shouldBe(
                 GetRoomKeysBackupVersionResponse.V1(
                     authData = RoomKeyBackupAuthData.RoomKeyBackupV1AuthData(
-                        publicKey = Curve25519Key(value = "abcdefg"),
+                        publicKey = Curve25519KeyValue("abcdefg"),
                         signatures = mapOf(
                             UserId("@alice:example.org") to keysOf(Ed25519Key("deviceid", "signature"))
                         )
@@ -1336,7 +1336,7 @@ class KeysApiClientTest {
     fun shouldSetRoomKeysVersion() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/version",
@@ -1373,7 +1373,7 @@ class KeysApiClientTest {
         matrixRestClient.key.setRoomKeysVersion(
             SetRoomKeyBackupVersionRequest.V1(
                 authData = RoomKeyBackupAuthData.RoomKeyBackupV1AuthData(
-                    publicKey = Curve25519Key(value = "abcdefg"),
+                    publicKey = Curve25519KeyValue("abcdefg"),
                     signatures = mapOf(
                         UserId("@alice:example.org") to keysOf(Ed25519Key("deviceid", "signature"))
                     )
@@ -1386,7 +1386,7 @@ class KeysApiClientTest {
     fun shouldSetRoomKeysVersionWithVersion() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/version/1",
@@ -1420,7 +1420,7 @@ class KeysApiClientTest {
         matrixRestClient.key.setRoomKeysVersion(
             SetRoomKeyBackupVersionRequest.V1(
                 authData = RoomKeyBackupAuthData.RoomKeyBackupV1AuthData(
-                    publicKey = Curve25519Key(value = "abcdefg"),
+                    publicKey = Curve25519KeyValue("abcdefg"),
                     signatures = mapOf(
                         UserId("@alice:example.org") to keysOf(Ed25519Key("deviceid", "signature"))
                     )
@@ -1435,7 +1435,7 @@ class KeysApiClientTest {
     fun shouldDeleteRoomKeysVersion() = runTest {
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/client/v3/room_keys/version/1",

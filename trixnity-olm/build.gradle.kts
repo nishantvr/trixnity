@@ -6,9 +6,11 @@ import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
     id("com.android.library")
-    alias(libs.plugins.download)
     kotlin("multiplatform")
     kotlin("plugin.serialization")
+    alias(libs.plugins.download)
+    alias(libs.plugins.kotlinxKover)
+    trixnity.publish
 }
 
 val olmBinariesDirs = TrixnityOlmBinariesDirs(project, libs.versions.trixnityOlmBinaries.get())
@@ -51,15 +53,6 @@ val olmNativeTargetList = listOf(
     ),
 )
 
-project.afterEvaluate {
-    val testTasks =
-        project.getTasksByName("testReleaseUnitTest", false) +
-                project.getTasksByName("testDebugUnitTest", false)
-    testTasks.forEach {
-        it.onlyIf { false }
-    }
-}
-
 val installOlmToJvmResources by tasks.registering(Copy::class) {
     group = "olm"
     from(olmBinariesDirs.binShared)
@@ -83,7 +76,6 @@ tasks.withType<ExternalNativeBuildTask> {
 android {
     namespace = "net.folivo.trixnity.olm"
     compileSdk = libs.versions.androidTargetSdk.get().toInt()
-    buildToolsVersion = libs.versions.androidBuildTools.get()
     defaultConfig {
         minSdk = libs.versions.androidMinSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -101,11 +93,6 @@ android {
             isDefault = true
         }
     }
-    testOptions {
-        unitTests.all {
-            it.useJUnitPlatform()
-        }
-    }
 }
 tasks.withType(com.android.build.gradle.tasks.MergeSourceSetFolders::class).configureEach {
     if (name.contains("jni", true)) {
@@ -113,11 +100,23 @@ tasks.withType(com.android.build.gradle.tasks.MergeSourceSetFolders::class).conf
     }
 }
 
+val desktopOlmLibs by tasks.registering(Jar::class) {
+    dependsOn(trixnityBinariesTask)
+
+    from(olmBinariesDirs.binShared)
+    archiveBaseName = "trixnity-olm-desktop-libs"
+    destinationDirectory = layout.buildDirectory.dir("tmp")
+}
+
 kotlin {
     jvmToolchain()
     addJvmTarget()
     addAndroidTarget()
     addJsTarget(rootDir)
+
+    compilerOptions {
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
 
     val nativeOlmTargets = olmNativeTargetList.map { target ->
         target.createTarget(this).apply {
@@ -145,7 +144,7 @@ kotlin {
         }
         commonMain {
             dependencies {
-                implementation(project(":trixnity-crypto-core"))
+                implementation(projects.trixnityCryptoCore)
                 implementation(libs.kotlinx.serialization.json)
                 implementation(libs.ktor.utils)
                 implementation(libs.oshai.logging)
@@ -183,11 +182,14 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.kotest.assertions.core)
+
+                implementation(projects.trixnityTestUtils)
             }
         }
-        val androidUnitTest by getting { // TODO does not work
+        androidUnitTest {
             dependencies {
-                implementation(libs.androidx.test.runner)
+                implementation(libs.jna.get().toString() + "@jar")
+                implementation(files(desktopOlmLibs))
             }
         }
     }

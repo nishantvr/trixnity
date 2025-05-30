@@ -15,7 +15,7 @@ import net.folivo.trixnity.core.model.events.roomIdOrNull
 import net.folivo.trixnity.core.subscribeContentList
 import net.folivo.trixnity.core.unsubscribeOnCompletion
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.user.ReceiptEventHandler")
 
 class ReceiptEventHandler(
     private val api: MatrixClientServerApiClient,
@@ -32,7 +32,7 @@ class ReceiptEventHandler(
             tm.transaction {
                 receiptEvents.forEach { receiptEvent ->
                     receiptEvent.roomIdOrNull?.let { roomId ->
-                        log.debug { "set read receipts of room $roomId" }
+                        log.trace { "set read receipts of room $roomId" }
                         data class UserReceipt(
                             val userId: UserId,
                             val type: ReceiptType,

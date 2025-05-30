@@ -4,9 +4,10 @@ import io.ktor.resources.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import net.folivo.trixnity.clientserverapi.model.uia.MatrixUIAEndpoint
+import net.folivo.trixnity.core.Auth
+import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
-import net.folivo.trixnity.core.WithoutAuth
 import net.folivo.trixnity.core.model.UserId
 
 /**
@@ -15,7 +16,7 @@ import net.folivo.trixnity.core.model.UserId
 @Serializable
 @Resource("/_matrix/client/v3/register")
 @HttpMethod(POST)
-@WithoutAuth
+@Auth(AuthRequired.NEVER)
 data class Register(
     @SerialName("kind") val kind: AccountType? = null,
 ) : MatrixUIAEndpoint<Register.Request, Register.Response> {
@@ -27,7 +28,7 @@ data class Register(
         @SerialName("initial_device_display_name") val initialDeviceDisplayName: String?,
         @SerialName("inhibit_login") val inhibitLogin: Boolean?,
         @SerialName("refresh_token") val refreshToken: Boolean? = null,
-        @SerialName("type") val type: String? = null
+        @SerialName("type") val type: LoginType? = null
     )
 
     @Serializable

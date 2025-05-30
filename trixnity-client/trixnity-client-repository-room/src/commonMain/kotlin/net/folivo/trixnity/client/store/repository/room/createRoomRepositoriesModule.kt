@@ -23,6 +23,7 @@ fun createRoomRepositoriesModule(
 
     /* Bind the Trixnity required interfaces */
     singleOf(::RoomAccountRepository) { bind<AccountRepository>() }
+    singleOf(::RoomServerDataRepository) { bind<ServerDataRepository>() }
     singleOf(::RoomCrossSigningKeysRepository) { bind<CrossSigningKeysRepository>() }
     singleOf(::RoomDeviceKeysRepository) { bind<DeviceKeysRepository>() }
     singleOf(::RoomGlobalAccountDataRepository) { bind<GlobalAccountDataRepository>() }
@@ -48,4 +49,5 @@ fun createRoomRepositoriesModule(
     singleOf(::RoomSecretsRepository) { bind<SecretsRepository>() }
     singleOf(::RoomTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
     singleOf(::RoomTimelineEventRepository) { bind<TimelineEventRepository>() }
+    singleOf(::RoomUserPresenceRepository) { bind<UserPresenceRepository>() }
 }

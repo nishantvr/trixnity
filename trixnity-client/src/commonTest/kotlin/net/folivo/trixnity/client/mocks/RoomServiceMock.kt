@@ -1,16 +1,15 @@
 package net.folivo.trixnity.client.mocks
 
 import kotlinx.coroutines.flow.*
-import net.folivo.trixnity.client.room.GetTimelineEventConfig
-import net.folivo.trixnity.client.room.GetTimelineEventsConfig
-import net.folivo.trixnity.client.room.RoomService
-import net.folivo.trixnity.client.room.Timeline
+import net.folivo.trixnity.client.flatten
+import net.folivo.trixnity.client.room.*
 import net.folivo.trixnity.client.room.message.MessageBuilder
 import net.folivo.trixnity.client.store.Room
 import net.folivo.trixnity.client.store.RoomOutboxMessage
 import net.folivo.trixnity.client.store.TimelineEvent
 import net.folivo.trixnity.client.store.TimelineEventRelation
 import net.folivo.trixnity.clientserverapi.model.rooms.GetEvents
+import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
@@ -83,8 +82,25 @@ class RoomServiceMock : RoomService {
         return returnGetTimelineEventsFromNowOn
     }
 
-    override fun <T> getTimeline(roomId: RoomId, transformer: suspend (Flow<TimelineEvent>) -> T): Timeline<T> {
+    @Deprecated("use getTimeline without roomId instead")
+    override fun <T> getTimeline(
+        roomId: RoomId,
+        onStateChange: suspend (TimelineStateChange<T>) -> Unit,
+        transformer: suspend (Flow<TimelineEvent>) -> T
+    ): Timeline<T> {
         throw NotImplementedError()
+    }
+
+    override fun <T> getTimeline(
+        onStateChange: suspend (TimelineStateChange<T>) -> Unit,
+        transformer: suspend (Flow<TimelineEvent>) -> T
+    ): Timeline<T> {
+        throw NotImplementedError()
+    }
+
+    var returnGetTimelineEventsOnce: Flow<TimelineEvent> = flowOf()
+    override fun getTimelineEvents(response: Sync.Response, decryptionTimeout: Duration): Flow<TimelineEvent> {
+        return returnGetTimelineEventsOnce
     }
 
     override fun getTimelineEventRelations(
@@ -111,16 +127,11 @@ class RoomServiceMock : RoomService {
         return sentMessages.value.size.toString()
     }
 
-    override suspend fun cancelSendMessage(transactionId: String) {
+    override suspend fun cancelSendMessage(roomId: RoomId, transactionId: String) {
         throw NotImplementedError()
     }
 
-    @Deprecated("replaced by cancelSendMessage", replaceWith = ReplaceWith("cancelSendMessage(transactionId)"))
-    override suspend fun abortSendMessage(transactionId: String) {
-        throw NotImplementedError()
-    }
-
-    override suspend fun retrySendMessage(transactionId: String) {
+    override suspend fun retrySendMessage(roomId: RoomId, transactionId: String) {
         throw NotImplementedError()
     }
 
@@ -146,8 +157,17 @@ class RoomServiceMock : RoomService {
         throw NotImplementedError()
     }
 
-    val outbox = MutableStateFlow(mapOf<String, Flow<RoomOutboxMessage<*>?>>())
-    override fun getOutbox(): Flow<Map<String, Flow<RoomOutboxMessage<*>?>>> = outbox
+    val outbox = MutableStateFlow(listOf<Flow<RoomOutboxMessage<*>?>>())
+    override fun getOutbox(): Flow<List<Flow<RoomOutboxMessage<*>?>>> = outbox
+    override fun getOutbox(roomId: RoomId): Flow<List<Flow<RoomOutboxMessage<*>?>>> =
+        outbox.map { outbox ->
+            outbox.map { it.filterNotNull().first() to it }
+                .filter { it.first.roomId == roomId }
+                .map { it.second }
+        }.distinctUntilChanged()
+
+    override fun getOutbox(roomId: RoomId, transactionId: String): Flow<RoomOutboxMessage<*>?> =
+        outbox.flatten().map { it.find { it.roomId == roomId && it.transactionId == transactionId } }
 
     data class GetStateKey(
         val roomId: RoomId,

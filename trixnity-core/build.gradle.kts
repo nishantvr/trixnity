@@ -1,6 +1,8 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
+    alias(libs.plugins.kotlinxKover)
+    trixnity.publish
 }
 
 kotlin {
@@ -15,7 +17,7 @@ kotlin {
         }
         commonMain {
             dependencies {
-                api(project(":trixnity-utils"))
+                api(projects.trixnityUtils)
                 api(libs.kotlinx.serialization.json)
                 api(libs.ktor.http)
                 implementation(libs.oshai.logging)
@@ -26,11 +28,8 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.kotest.assertions.core)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.logback.classic)
+
+                implementation(projects.trixnityTestUtils)
             }
         }
     }

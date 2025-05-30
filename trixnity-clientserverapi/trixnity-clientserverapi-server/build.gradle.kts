@@ -1,12 +1,14 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
+    alias(libs.plugins.kotlinxKover)
     alias(libs.plugins.mokkery)
+    trixnity.publish
 }
 
 kotlin {
     jvmToolchain()
-    addJvmTarget(useJUnitPlatform = false)
+    addJvmTarget()
     linuxX64()
 
     sourceSets {
@@ -15,9 +17,10 @@ kotlin {
         }
         commonMain {
             dependencies {
-                api(project(":trixnity-api-server"))
-                api(project(":trixnity-clientserverapi:trixnity-clientserverapi-model"))
+                api(projects.trixnityApiServer)
+                api(projects.trixnityClientserverapi.trixnityClientserverapiModel)
 
+                implementation(libs.ktor.server.contentNegotiation)
                 api(libs.ktor.server.auth)
                 implementation(libs.ktor.server.cors)
 
@@ -35,11 +38,8 @@ kotlin {
                 implementation(libs.ktor.server.resources)
 
                 implementation(libs.kotest.assertions.core)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.logback.classic)
+
+                implementation(projects.trixnityTestUtils)
             }
         }
     }

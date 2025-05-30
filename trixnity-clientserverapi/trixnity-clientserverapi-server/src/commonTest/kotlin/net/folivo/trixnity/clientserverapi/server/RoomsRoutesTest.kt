@@ -8,7 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
 import kotlinx.serialization.json.JsonObject
@@ -35,10 +34,11 @@ import net.folivo.trixnity.core.model.keys.Signed
 import net.folivo.trixnity.core.model.keys.keysOf
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class RoomsRoutesTest {
+class RoomsRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -47,7 +47,14 @@ class RoomsRoutesTest {
     private fun ApplicationTestBuilder.initCut() {
         application {
             installMatrixAccessTokenAuth {
-                authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
+                authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
+                }
             }
             matrixApiServer(json) {
                 roomsApiRoutes(handlerMock, json, mapping)
@@ -1074,7 +1081,7 @@ class RoomsRoutesTest {
         everySuspend { handlerMock.joinRoom(any()) }
             .returns(JoinRoom.Response(RoomId("room", "server")))
         val response =
-            client.post("/_matrix/client/v3/join/!room:server?server_name=server1.com&server_name=server2.com") {
+            client.post("/_matrix/client/v3/join/!room:server?via=server1.com&via=server2.com&server_name=server1.com&server_name=server2.com") {
                 bearerAuth("token")
                 contentType(ContentType.Application.Json)
                 setBody(
@@ -1102,6 +1109,7 @@ class RoomsRoutesTest {
         verifySuspend {
             handlerMock.joinRoom(assert {
                 it.endpoint.roomIdOrRoomAliasId shouldBe "!room:server"
+                it.endpoint.via shouldBe setOf("server1.com", "server2.com")
                 it.endpoint.serverNames shouldBe setOf("server1.com", "server2.com")
                 it.requestBody shouldBe JoinRoom.Request(
                     thirdPartySigned = Signed(
@@ -1127,7 +1135,7 @@ class RoomsRoutesTest {
         everySuspend { handlerMock.knockRoom(any()) }
             .returns(KnockRoom.Response(RoomId("room", "server")))
         val response =
-            client.post("/_matrix/client/v3/knock/!room:server?server_name=server1.com&server_name=server2.com") {
+            client.post("/_matrix/client/v3/knock/!room:server?via=server1.com&via=server2.com&server_name=server1.com&server_name=server2.com") {
                 bearerAuth("token")
                 contentType(ContentType.Application.Json)
                 setBody("""{"reason":"reason"}""")
@@ -1140,6 +1148,7 @@ class RoomsRoutesTest {
         verifySuspend {
             handlerMock.knockRoom(assert {
                 it.endpoint.roomIdOrRoomAliasId shouldBe "!room:server"
+                it.endpoint.via shouldBe setOf("server1.com", "server2.com")
                 it.endpoint.serverNames shouldBe setOf("server1.com", "server2.com")
                 it.requestBody shouldBe KnockRoom.Request("reason")
             })
@@ -1884,6 +1893,30 @@ class RoomsRoutesTest {
                 it.endpoint.eventId shouldBe EventId("event")
                 it.endpoint.filter shouldBe "filter"
                 it.endpoint.limit shouldBe 10
+            })
+        }
+    }
+
+    @Test
+    fun shouldReportRoom() = testApplication {
+        initCut()
+        everySuspend { handlerMock.reportRoom(any()) }
+            .returns(Unit)
+        val response =
+            client.post("/_matrix/client/v3/rooms/!room:server/report") {
+                bearerAuth("token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"reason":"someReason"}""")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            this.body<String>() shouldBe "{}"
+        }
+        verifySuspend {
+            handlerMock.reportRoom(assert {
+                it.endpoint.roomId shouldBe RoomId("room", "server")
+                it.requestBody shouldBe ReportRoom.Request("someReason")
             })
         }
     }

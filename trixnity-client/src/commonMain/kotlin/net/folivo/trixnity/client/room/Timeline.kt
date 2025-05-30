@@ -1,12 +1,11 @@
 package net.folivo.trixnity.client.room
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.job
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import net.folivo.trixnity.client.store.*
 import net.folivo.trixnity.clientserverapi.model.rooms.GetEvents
@@ -14,9 +13,12 @@ import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.m.room.CreateEventContent
 import net.folivo.trixnity.core.model.events.m.room.TombstoneEventContent
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.InvocationKind
+import kotlin.contracts.contract
 import kotlin.time.Duration.Companion.INFINITE
 
-private val log = KotlinLogging.logger { }
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.room.Timeline")
 
 typealias SimpleTimeline = Timeline<Flow<TimelineEvent>>
 
@@ -29,14 +31,20 @@ interface Timeline<T> {
      */
     val state: Flow<TimelineState<T>>
 
+    @Deprecated("use init with explicit roomId instead")
+    suspend fun init(
+        startFrom: EventId,
+        configStart: GetTimelineEventConfig.() -> Unit = {},
+        configBefore: GetTimelineEventsConfig.() -> Unit = {},
+        configAfter: GetTimelineEventsConfig.() -> Unit = {},
+    ): TimelineStateChange<T>
+
     /**
      * Initialize the timeline with the start event.
      *
      * Consider wrapping this method call in a timeout, since it might fetch the start event from the server if it is not found locally.
      *
-     * The timeline can be initialized multiple times from different starting events.
-     * If doing so, it must be ensured, that there is no running call to [loadBefore] or [loadAfter].
-     * Otherwise [init] will suspend until [loadBefore] or [loadAfter] are finished.
+     * The timeline can be initialized multiple times from different starting events. It tries to re-use elements.
      *
      * @param startFrom The event id to try start timeline generation from.
      * @param configStart The config for getting the [startFrom].
@@ -44,6 +52,7 @@ interface Timeline<T> {
      * @param configAfter The config for getting [TimelineEvent]s after [startFrom].
      */
     suspend fun init(
+        roomId: RoomId,
         startFrom: EventId,
         configStart: GetTimelineEventConfig.() -> Unit = {},
         configBefore: GetTimelineEventsConfig.() -> Unit = {},
@@ -67,6 +76,20 @@ interface Timeline<T> {
      * @param config The config for getting [TimelineEvent]s.
      */
     suspend fun loadAfter(config: GetTimelineEventsConfig.() -> Unit = {}): TimelineStateChange<T>
+
+    /**
+     * Drop all events before a given [eventId].
+     *
+     * Be aware that [roomId] can differ from the initial roomId because of room upgrades.
+     */
+    suspend fun dropBefore(roomId: RoomId, eventId: EventId): TimelineStateChange<T>
+
+    /**
+     * Drop all events after a given [eventId].
+     *
+     * Be aware that [roomId] can differ from the initial roomId because of room upgrades.
+     */
+    suspend fun dropAfter(roomId: RoomId, eventId: EventId): TimelineStateChange<T>
 }
 
 data class TimelineState<T>(
@@ -74,16 +97,6 @@ data class TimelineState<T>(
      * Elements sorted with higher indexes being more recent.
      */
     val elements: List<T> = listOf(),
-
-    /**
-     * Lower bound of loaded events in this timeline.
-     */
-    val lastLoadedEventIdBefore: EventId? = null,
-
-    /**
-     * Upper bound of loaded events in this timeline.
-     */
-    val lastLoadedEventIdAfter: EventId? = null,
 
     /**
      * True when timeline initialization has been finished.
@@ -114,18 +127,22 @@ data class TimelineState<T>(
 data class TimelineStateChange<T>(
     val elementsBeforeChange: List<T> = listOf(),
     val elementsAfterChange: List<T> = listOf(),
-    val newElements: List<T> = listOf(),
+    val addedElements: List<T> = listOf(),
+    val removedElements: List<T> = listOf(),
 )
 
 /**
  * An implementation for some restrictions required by [Timeline].
  *
  * Implementing this may be useful for tests (e.g. a TimelineMock).
+ *
  */
 abstract class TimelineBase<T>(
+    val onStateChange: suspend (TimelineStateChange<T>) -> Unit,
     val transformer: suspend (Flow<TimelineEvent>) -> T,
 ) : Timeline<T> {
     protected abstract suspend fun internalInit(
+        roomId: RoomId,
         startFrom: EventId,
         configStart: GetTimelineEventConfig.() -> Unit = {},
         configBefore: GetTimelineEventsConfig.() -> Unit,
@@ -133,11 +150,13 @@ abstract class TimelineBase<T>(
     ): List<Flow<TimelineEvent>>
 
     protected abstract suspend fun internalLoadBefore(
+        roomId: RoomId,
         startFrom: EventId,
         config: GetTimelineEventsConfig.() -> Unit,
     ): List<Flow<TimelineEvent>>
 
     protected abstract suspend fun internalLoadAfter(
+        roomId: RoomId,
         startFrom: EventId,
         config: GetTimelineEventsConfig.() -> Unit,
     ): List<Flow<TimelineEvent>>
@@ -146,14 +165,24 @@ abstract class TimelineBase<T>(
     protected abstract suspend fun Flow<TimelineEvent>.canLoadAfter(): Flow<Boolean>
 
 
+    private data class EventWithMeta(
+        val roomId: RoomId,
+        val eventId: EventId,
+        val event: Flow<TimelineEvent>,
+    )
+
     private data class InternalState<T>(
+        val events: List<EventWithMeta> = listOf(),
         val elements: List<T> = listOf(),
-        val lastLoadedEventBefore: Flow<TimelineEvent>? = null,
-        val lastLoadedEventAfter: Flow<TimelineEvent>? = null,
         val isInitialized: Boolean = false,
         val isLoadingBefore: Boolean = false,
         val isLoadingAfter: Boolean = false,
-    )
+    ) {
+        val lastLoadedEventBefore: Flow<TimelineEvent>?
+            get() = events.firstOrNull()?.event
+        val lastLoadedEventAfter: Flow<TimelineEvent>?
+            get() = events.lastOrNull()?.event
+    }
 
     private val internalState = MutableStateFlow(InternalState<T>())
 
@@ -166,8 +195,6 @@ abstract class TimelineBase<T>(
             ) { canLoadBefore, canLoadAfter ->
                 TimelineState(
                     elements = internalState.elements,
-                    lastLoadedEventIdBefore = internalState.lastLoadedEventBefore?.first()?.eventId,
-                    lastLoadedEventIdAfter = internalState.lastLoadedEventAfter?.first()?.eventId,
                     isInitialized = internalState.isInitialized,
                     isLoadingBefore = internalState.isLoadingBefore,
                     isLoadingAfter = internalState.isLoadingAfter,
@@ -177,51 +204,86 @@ abstract class TimelineBase<T>(
             }
         }.distinctUntilChanged()
 
+    private val requestInit = MutableStateFlow(false)
+    private val editSemaphore = Semaphore(2)
     private val loadBeforeMutex = Mutex()
     private val loadAfterMutex = Mutex()
 
     private suspend fun List<Flow<TimelineEvent>>.transformToElements() = map { events -> transformer(events) }
 
     override suspend fun init(
+        roomId: RoomId,
         startFrom: EventId,
         configStart: GetTimelineEventConfig.() -> Unit,
         configBefore: GetTimelineEventsConfig.() -> Unit,
-        configAfter: GetTimelineEventsConfig.() -> Unit,
+        configAfter: GetTimelineEventsConfig.() -> Unit
     ): TimelineStateChange<T> = coroutineScope {
-        loadBeforeMutex.withLock {
-            loadAfterMutex.withLock {
-                internalState.update { it.copy(isInitialized = false) }
-                val newEvents = internalInit(startFrom,
-                    configStart = {
-                        fetchTimeout = INFINITE
-                        fetchSize = 100
-                    },
-                    configBefore = {
-                        minSize = 1
-                        maxSize = fetchSize / 2
-                        configBefore()
-                    },
-                    configAfter = {
-                        minSize = 1
-                        maxSize = fetchSize / 2
-                        configAfter()
-                    })
-                val newElements = newEvents.transformToElements()
-                lateinit var elementsBeforeChange: List<T>
-                internalState.update {
-                    elementsBeforeChange = it.elements
-                    it.copy(
-                        elements = newElements,
-                        lastLoadedEventBefore = newEvents.firstOrNull(),
-                        lastLoadedEventAfter = newEvents.lastOrNull(),
-                        isInitialized = true,
-                    )
+        requestInit.value = true
+        editSemaphore.withPermit(2) {
+            requestInit.value = false
+            internalState.update { it.copy(isInitialized = false) }
+            val newEvents = internalInit(
+                roomId = roomId,
+                startFrom = startFrom,
+                configStart = {
+                    fetchTimeout = INFINITE
+                    fetchSize = 100
+                    configStart()
+                },
+                configBefore = {
+                    minSize = 1
+                    maxSize = fetchSize / 2
+                    configBefore()
+                },
+                configAfter = {
+                    minSize = 1
+                    maxSize = fetchSize / 2
+                    configAfter()
                 }
-                TimelineStateChange(
-                    elementsBeforeChange = elementsBeforeChange,
-                    elementsAfterChange = newElements,
-                    newElements = newElements
+            )
+            lateinit var elementsBeforeChange: List<T>
+            lateinit var elementsAfterChange: MutableList<T>
+            lateinit var removedElements: List<T>
+            lateinit var newElements: List<T>
+            internalState.update {
+                val eventsBeforeChange = it.events
+                elementsBeforeChange = it.elements
+                val eventsAfterChange = mutableListOf<EventWithMeta>()
+                elementsAfterChange = mutableListOf()
+                newEvents.forEach { timelineEventFlow ->
+                    val timelineEvent = timelineEventFlow.first()
+                    val indexOfExistingEvent =
+                        eventsBeforeChange.indexOfFirst { timelineEvent.roomId == it.roomId && timelineEvent.eventId == it.eventId }
+                    if (indexOfExistingEvent >= 0) {
+                        eventsAfterChange.add(eventsBeforeChange[indexOfExistingEvent])
+                        elementsAfterChange.add(elementsBeforeChange[indexOfExistingEvent])
+                    } else {
+                        eventsAfterChange.add(
+                            EventWithMeta(
+                                timelineEvent.roomId,
+                                timelineEvent.eventId,
+                                timelineEventFlow
+                            )
+                        )
+                        elementsAfterChange.add(transformer(timelineEventFlow))
+                    }
+                }
+                newElements = elementsAfterChange - elementsBeforeChange.toSet()
+                removedElements = elementsBeforeChange - elementsAfterChange.toSet()
+
+                it.copy(
+                    events = eventsAfterChange,
+                    elements = elementsAfterChange,
+                    isInitialized = true,
                 )
+            }
+            TimelineStateChange(
+                elementsBeforeChange = elementsBeforeChange,
+                elementsAfterChange = elementsAfterChange,
+                addedElements = newElements,
+                removedElements = removedElements
+            ).also {
+                onStateChange(it)
             }
         }
     }
@@ -230,34 +292,52 @@ abstract class TimelineBase<T>(
         coroutineScope {
             internalState.first { it.isInitialized }
             loadBeforeMutex.withLock {
-                val startFrom = internalState.value.lastLoadedEventBefore?.first()?.eventId
-                    ?: throw IllegalStateException("Timeline not initialized")
-                coroutineContext.job.invokeOnCompletion { error ->
-                    if (error != null) internalState.update { it.copy(isLoadingBefore = false) }
+                editSemaphore.withPermit(1) {
+                    val newEvents = coroutineScope {
+                        select {
+                            async {
+                                val startFrom = internalState.value.lastLoadedEventBefore?.first()
+                                    ?: throw IllegalStateException("Timeline not initialized")
+                                coroutineContext.job.invokeOnCompletion { error ->
+                                    if (error != null) internalState.update { it.copy(isLoadingBefore = false) }
+                                }
+                                internalState.update { it.copy(isLoadingBefore = true) }
+                                internalLoadBefore(startFrom.roomId, startFrom.eventId) {
+                                    minSize = 2
+                                    maxSize = fetchSize
+                                    config()
+                                }
+                            }.onAwait { it }
+                            async {
+                                requestInit.first { it }
+                                emptyList<Flow<TimelineEvent>>()
+                            }.onAwait { it }
+                        }.also {
+                            currentCoroutineContext().cancelChildren()
+                        }
+                    }
+                    val newEventsWithMeta = newEvents.transformToEventsWithMeta()
+                    val newElements = newEvents.transformToElements()
+                    lateinit var elementsBeforeChange: List<T>
+                    lateinit var elementsAfterChange: List<T>
+                    internalState.update {
+                        elementsBeforeChange = it.elements
+                        elementsAfterChange = newElements + it.elements
+                        val eventsAfterChange = newEventsWithMeta + it.events
+                        it.copy(
+                            events = eventsAfterChange,
+                            elements = elementsAfterChange,
+                            isLoadingBefore = false
+                        )
+                    }
+                    TimelineStateChange(
+                        elementsBeforeChange = elementsBeforeChange,
+                        elementsAfterChange = elementsAfterChange,
+                        addedElements = newElements
+                    ).also {
+                        onStateChange(it)
+                    }
                 }
-                internalState.update { it.copy(isLoadingBefore = true) }
-                val newEvents = internalLoadBefore(startFrom) {
-                    minSize = 2
-                    maxSize = fetchSize
-                    config()
-                }
-                val newElements = newEvents.transformToElements()
-                lateinit var elementsBeforeChange: List<T>
-                lateinit var elementsAfterChange: List<T>
-                internalState.update {
-                    elementsBeforeChange = it.elements
-                    elementsAfterChange = newElements + it.elements
-                    it.copy(
-                        elements = elementsAfterChange,
-                        lastLoadedEventBefore = newEvents.firstOrNull() ?: it.lastLoadedEventBefore,
-                        isLoadingBefore = false
-                    )
-                }
-                TimelineStateChange(
-                    elementsBeforeChange = elementsBeforeChange,
-                    elementsAfterChange = elementsAfterChange,
-                    newElements = newElements
-                )
             }
         }
 
@@ -265,44 +345,169 @@ abstract class TimelineBase<T>(
         coroutineScope {
             internalState.first { it.isInitialized }
             loadAfterMutex.withLock {
-                val startFrom = internalState.value.lastLoadedEventAfter?.first()?.eventId
-                    ?: throw IllegalStateException("Timeline not initialized")
-                coroutineContext.job.invokeOnCompletion { error ->
-                    if (error != null) internalState.update { it.copy(isLoadingAfter = false) }
+                editSemaphore.withPermit(1) {
+                    val newEvents =
+                        coroutineScope {
+                            select {
+                                async {
+                                    val startFrom = internalState.value.lastLoadedEventAfter?.first()
+                                        ?: throw IllegalStateException("Timeline not initialized")
+                                    coroutineContext.job.invokeOnCompletion { error ->
+                                        if (error != null) internalState.update { it.copy(isLoadingAfter = false) }
+                                    }
+                                    internalState.update { it.copy(isLoadingAfter = true) }
+                                    internalLoadAfter(startFrom.roomId, startFrom.eventId) {
+                                        minSize = 2
+                                        maxSize = fetchSize
+                                        config()
+                                    }
+                                }.onAwait { it }
+                                async {
+                                    requestInit.first { it }
+                                    emptyList<Flow<TimelineEvent>>()
+                                }.onAwait { it }
+                            }.also {
+                                currentCoroutineContext().cancelChildren()
+                            }
+                        }
+                    val newEventsWithMeta = newEvents.transformToEventsWithMeta()
+                    val newElements = newEvents.transformToElements()
+                    lateinit var elementsBeforeChange: List<T>
+                    lateinit var elementsAfterChange: List<T>
+                    internalState.update {
+                        elementsBeforeChange = it.elements
+                        elementsAfterChange = it.elements + newElements
+                        val eventsAfterChange = it.events + newEventsWithMeta
+                        it.copy(
+                            events = eventsAfterChange,
+                            elements = elementsAfterChange,
+                            isLoadingAfter = false,
+                        )
+                    }
+                    TimelineStateChange(
+                        elementsBeforeChange = elementsBeforeChange,
+                        elementsAfterChange = elementsAfterChange,
+                        addedElements = newElements
+                    ).also {
+                        onStateChange(it)
+                    }
                 }
-                internalState.update { it.copy(isLoadingAfter = true) }
-                val newEvents = internalLoadAfter(startFrom) {
-                    minSize = 2
-                    maxSize = fetchSize
-                    config()
-                }
-                val newElements = newEvents.transformToElements()
-                lateinit var elementsBeforeChange: List<T>
-                lateinit var elementsAfterChange: List<T>
-                internalState.update {
-                    elementsBeforeChange = it.elements
-                    elementsAfterChange = it.elements + newElements
-                    it.copy(
-                        elements = elementsAfterChange,
-                        lastLoadedEventAfter = newEvents.lastOrNull() ?: it.lastLoadedEventAfter,
-                        isLoadingAfter = false,
-                    )
-                }
-                TimelineStateChange(
-                    elementsBeforeChange = elementsBeforeChange,
-                    elementsAfterChange = elementsAfterChange,
-                    newElements = newElements
-                )
             }
         }
+
+    override suspend fun dropBefore(roomId: RoomId, eventId: EventId): TimelineStateChange<T> =
+        editSemaphore.withPermit(2) {
+            lateinit var elementsBeforeChange: List<T>
+            lateinit var elementsAfterChange: List<T>
+            lateinit var removedElements: List<T>
+            internalState.update {
+                val index = it.events.indexOfFirst { it.eventId == eventId && it.roomId == roomId }
+                val dropCount =
+                    if (index >= 0) index
+                    else {
+                        log.warn { "could not found event" }
+                        0
+                    }
+                if (dropCount == 0) log.warn { "dropped nothing" }
+                else log.debug { "dropped $dropCount before" }
+                elementsBeforeChange = it.elements
+                elementsAfterChange = it.elements.drop(dropCount)
+                removedElements = it.elements.take(dropCount)
+                val eventsAfterChange = it.events.drop(dropCount)
+                it.copy(
+                    events = eventsAfterChange,
+                    elements = elementsAfterChange,
+                    isLoadingAfter = false,
+                )
+            }
+            TimelineStateChange(
+                elementsBeforeChange = elementsBeforeChange,
+                elementsAfterChange = elementsAfterChange,
+                removedElements = removedElements,
+            ).also {
+                onStateChange(it)
+            }
+        }
+
+    override suspend fun dropAfter(roomId: RoomId, eventId: EventId): TimelineStateChange<T> =
+        editSemaphore.withPermit(2) {
+            lateinit var elementsBeforeChange: List<T>
+            lateinit var elementsAfterChange: List<T>
+            lateinit var removedElements: List<T>
+            internalState.update {
+                val index = it.events.indexOfFirst { it.eventId == eventId && it.roomId == roomId }
+                val dropCount =
+                    if (index >= 0) it.events.size - index - 1
+                    else {
+                        log.warn { "could not found event" }
+                        0
+                    }
+                if (dropCount == 0) log.warn { "dropped nothing" }
+                else log.debug { "dropped $dropCount after" }
+                elementsBeforeChange = it.elements
+                elementsAfterChange = it.elements.dropLast(dropCount)
+                removedElements = it.elements.takeLast(dropCount)
+                val eventsAfterChange = it.events.dropLast(dropCount)
+                it.copy(
+                    events = eventsAfterChange,
+                    elements = elementsAfterChange,
+                    isLoadingAfter = false,
+                )
+            }
+            TimelineStateChange(
+                elementsBeforeChange = elementsBeforeChange,
+                elementsAfterChange = elementsAfterChange,
+                removedElements = removedElements,
+            ).also {
+                onStateChange(it)
+            }
+        }
+
+    private suspend fun List<Flow<TimelineEvent>>.transformToEventsWithMeta(): List<EventWithMeta> =
+        map {
+            val event = it.first()
+            EventWithMeta(event.roomId, event.eventId, it)
+        }
+
+    private val acquireMutex = Mutex()
+
+    @OptIn(ExperimentalContracts::class)
+    private suspend inline fun <T> Semaphore.withPermit(permits: Int, action: () -> T): T {
+        contract {
+            callsInPlace(action, InvocationKind.EXACTLY_ONCE)
+        }
+        var acquiredPermits = 0
+        acquireMutex.withLock {
+            repeat(permits) {
+                acquire()
+                acquiredPermits++
+            }
+        }
+        return try {
+            action()
+        } finally {
+            repeat(acquiredPermits) {
+                release()
+            }
+        }
+    }
 }
 
-class TimelineImpl<T>(
-    private val roomId: RoomId,
+open class TimelineImpl<T>(
     private val roomService: RoomService,
+    onStateChange: suspend (TimelineStateChange<T>) -> Unit = {},
     transformer: suspend (Flow<TimelineEvent>) -> T,
-) : TimelineBase<T>(transformer) {
+) : TimelineBase<T>(onStateChange, transformer) {
+    @Deprecated("use init with explicit roomId instead")
+    override suspend fun init(
+        startFrom: EventId,
+        configStart: GetTimelineEventConfig.() -> Unit,
+        configBefore: GetTimelineEventsConfig.() -> Unit,
+        configAfter: GetTimelineEventsConfig.() -> Unit
+    ): TimelineStateChange<T> = throw NotImplementedError("calling this only works with legacy TimelineImpl")
+
     override suspend fun internalInit(
+        roomId: RoomId,
         startFrom: EventId,
         configStart: GetTimelineEventConfig.() -> Unit,
         configBefore: GetTimelineEventsConfig.() -> Unit,
@@ -341,6 +546,7 @@ class TimelineImpl<T>(
     }
 
     override suspend fun internalLoadBefore(
+        roomId: RoomId,
         startFrom: EventId,
         config: GetTimelineEventsConfig.() -> Unit
     ): List<Flow<TimelineEvent>> {
@@ -356,6 +562,7 @@ class TimelineImpl<T>(
     }
 
     override suspend fun internalLoadAfter(
+        roomId: RoomId,
         startFrom: EventId,
         config: GetTimelineEventsConfig.() -> Unit
     ): List<Flow<TimelineEvent>> {
@@ -381,4 +588,21 @@ class TimelineImpl<T>(
             timelineEvent.isLast.not() || tombstone != null
         }
     }
+}
+
+@Deprecated("use TimelineImpl instead")
+class LegacyTimelineImpl<T>(
+    private val roomId: RoomId,
+    roomService: RoomService,
+    onStateChange: suspend (TimelineStateChange<T>) -> Unit = {},
+    transformer: suspend (Flow<TimelineEvent>) -> T,
+) : TimelineImpl<T>(roomService, onStateChange, transformer) {
+    @Deprecated("use init with explicit roomId instead")
+    override suspend fun init(
+        startFrom: EventId,
+        configStart: GetTimelineEventConfig.() -> Unit,
+        configBefore: GetTimelineEventsConfig.() -> Unit,
+        configAfter: GetTimelineEventsConfig.() -> Unit
+    ): TimelineStateChange<T> =
+        init(roomId, startFrom, configStart, configBefore, configAfter)
 }

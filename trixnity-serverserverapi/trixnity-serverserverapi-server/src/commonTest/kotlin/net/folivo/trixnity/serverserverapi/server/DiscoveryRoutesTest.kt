@@ -10,7 +10,7 @@ import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.auth.*
 import io.ktor.server.testing.*
-import io.ktor.utils.io.charsets.Charsets.UTF_8
+import io.ktor.utils.io.charsets.*
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import net.folivo.trixnity.api.server.matrixApiServer
@@ -19,11 +19,12 @@ import net.folivo.trixnity.core.model.keys.Signed
 import net.folivo.trixnity.core.model.keys.keysOf
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixDataUnitJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.serverserverapi.model.discovery.*
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class DiscoveryRoutesTest {
+class DiscoveryRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixDataUnitJson({ "3" })
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -56,7 +57,7 @@ class DiscoveryRoutesTest {
         val response = client.get("/.well-known/matrix/server")
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "m.server": "delegated.example.com:1234"
@@ -83,7 +84,7 @@ class DiscoveryRoutesTest {
         val response = client.get("/_matrix/federation/v1/version")
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "server": {
@@ -129,7 +130,7 @@ class DiscoveryRoutesTest {
         val response = client.get("/_matrix/key/v2/server")
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "server_name": "example.org",
@@ -209,7 +210,7 @@ class DiscoveryRoutesTest {
         }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "server_keys": [
@@ -285,7 +286,7 @@ class DiscoveryRoutesTest {
         val response = client.get("/_matrix/key/v2/query/example.org?minimum_valid_until_ts=1234567890")
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
-            this.contentType() shouldBe ContentType.Application.Json.withCharset(UTF_8)
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
             this.body<String>() shouldBe """
                     {
                       "server_keys": [

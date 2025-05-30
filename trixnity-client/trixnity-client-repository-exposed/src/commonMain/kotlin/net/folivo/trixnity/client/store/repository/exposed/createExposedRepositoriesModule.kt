@@ -11,7 +11,8 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-private val log = KotlinLogging.logger {}
+private val log =
+    KotlinLogging.logger("net.folivo.trixnity.client.store.repository.exposed.CreateExposedRepositoriesModule")
 
 suspend fun createExposedRepositoriesModule(
     database: Database,
@@ -20,6 +21,7 @@ suspend fun createExposedRepositoriesModule(
     newSuspendedTransaction(Dispatchers.IO, database) {
         val allTables = arrayOf(
             ExposedAccount,
+            ExposedServerData,
             ExposedCrossSigningKeys,
             ExposedDeviceKeys,
             ExposedGlobalAccountData,
@@ -44,6 +46,7 @@ suspend fun createExposedRepositoriesModule(
             ExposedRoomUser,
             ExposedRoomUserReceipts,
             ExposedMediaCacheMapping,
+            ExposedUserPresence,
         )
         SchemaUtils.createMissingTablesAndColumns(*allTables)
     }
@@ -52,6 +55,7 @@ suspend fun createExposedRepositoriesModule(
         single { database }
         singleOf(::ExposedRepositoryTransactionManager) { bind<RepositoryTransactionManager>() }
         singleOf(::ExposedAccountRepository) { bind<AccountRepository>() }
+        singleOf(::ExposedServerDataRepository) { bind<ServerDataRepository>() }
         singleOf(::ExposedOutdatedKeysRepository) { bind<OutdatedKeysRepository>() }
         singleOf(::ExposedDeviceKeysRepository) { bind<DeviceKeysRepository>() }
         singleOf(::ExposedCrossSigningKeysRepository) { bind<CrossSigningKeysRepository>() }
@@ -76,5 +80,6 @@ suspend fun createExposedRepositoriesModule(
         singleOf(::ExposedMediaCacheMappingRepository) { bind<MediaCacheMappingRepository>() }
         singleOf(::ExposedGlobalAccountDataRepository) { bind<GlobalAccountDataRepository>() }
         singleOf(::ExposedRoomAccountDataRepository) { bind<RoomAccountDataRepository>() }
+        singleOf(::ExposedUserPresenceRepository) { bind<UserPresenceRepository>() }
     }
 }

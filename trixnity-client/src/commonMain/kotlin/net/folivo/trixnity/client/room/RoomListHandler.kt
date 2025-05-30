@@ -1,8 +1,14 @@
 package net.folivo.trixnity.client.room
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.datetime.Instant
 import net.folivo.trixnity.client.MatrixClientConfiguration
 import net.folivo.trixnity.client.store.*
@@ -12,9 +18,12 @@ import net.folivo.trixnity.clientserverapi.client.SyncEvents
 import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.core.ClientEventEmitter.Priority
 import net.folivo.trixnity.core.EventHandler
+import net.folivo.trixnity.core.UserInfo
 import net.folivo.trixnity.core.model.RoomId
+import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.ClientEvent
 import net.folivo.trixnity.core.model.events.m.DirectEventContent
+import net.folivo.trixnity.core.model.events.m.MarkedUnreadEventContent
 import net.folivo.trixnity.core.model.events.m.room.*
 import net.folivo.trixnity.core.model.events.roomIdOrNull
 import net.folivo.trixnity.core.model.events.stateKeyOrNull
@@ -24,14 +33,16 @@ import net.folivo.trixnity.utils.ConcurrentMap
 import net.folivo.trixnity.utils.concurrentMutableList
 import net.folivo.trixnity.utils.concurrentMutableMap
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.room.RoomListHandler")
 
 class RoomListHandler(
     private val api: MatrixClientServerApiClient,
     private val roomStore: RoomStore,
     private val roomStateStore: RoomStateStore,
     private val globalAccountDataStore: GlobalAccountDataStore,
+    private val roomAccountDataStore: RoomAccountDataStore,
     private val forgetRoomService: ForgetRoomService,
+    private val userInfo: UserInfo,
     private val tm: TransactionManager,
     private val config: MatrixClientConfiguration,
 ) : EventHandler {
@@ -46,56 +57,18 @@ class RoomListHandler(
 
         val syncRooms = syncEvents.syncResponse.room
 
-        val createEvents =
-            async(start = CoroutineStart.LAZY) {
-                syncEvents
-                    .filterContent<CreateEventContent>()
-                    .mapNotNull { event -> event.roomIdOrNull?.let { it to event.content } }
-                    .toList()
-                    .toMap()
-            }
-        val nameEvents =
-            async(start = CoroutineStart.LAZY) {
-                syncEvents
-                    .filterContent<NameEventContent>()
-                    .mapNotNull { event -> event.roomIdOrNull?.let { it to event.content } }
-                    .toList()
-                    .toMap()
-            }
-        val canonicalAliasEvents =
-            async(start = CoroutineStart.LAZY) {
-                syncEvents
-                    .filterContent<CanonicalAliasEventContent>()
-                    .mapNotNull { event -> event.roomIdOrNull?.let { it to event.content } }
-                    .toList()
-                    .toMap()
-            }
-        val encryptionEnabled =
-            async(start = CoroutineStart.LAZY) {
-                syncEvents
-                    .filterContent<EncryptionEventContent>()
-                    .mapNotNull { it.roomIdOrNull }
-                    .toSet()
-            }
-        val nextRoomIds =
-            async(start = CoroutineStart.LAZY) {
-                syncEvents
-                    .filterContent<TombstoneEventContent>()
-                    .mapNotNull { event -> event.roomIdOrNull?.let { it to event.content.replacementRoom } }
-                    .toList()
-                    .toMap()
-            }
-
         suspend fun createMergeRoom(
             roomId: RoomId,
             membership: Membership,
             lastRelevantEvent: ClientEvent.RoomEvent<*>?,
             unreadMessageCount: Long?,
+            markedUnread: Boolean?,
             name: RoomDisplayName?,
         ): (Room?) -> Room {
-            val createEventContent = createEvents.await()[roomId]
-            val encrypted = encryptionEnabled.await().contains(roomId)
-            val nextRoomId = nextRoomIds.await()[roomId]
+            val createEventContent = roomStateStore.getByStateKey<CreateEventContent>(roomId).first()?.content
+            val encrypted = roomStateStore.getByStateKey<EncryptionEventContent>(roomId).first() != null
+            val nextRoomId =
+                roomStateStore.getByStateKey<TombstoneEventContent>(roomId).first()?.content?.replacementRoom
             val lastRelevantEventTimestamp = lastRelevantEvent?.originTimestamp
                 ?.let { Instant.fromEpochMilliseconds(it) }
             return { oldRoom ->
@@ -106,6 +79,7 @@ class RoomListHandler(
                     lastRelevantEventId = lastRelevantEvent?.id ?: oldRoom?.lastRelevantEventId,
                     lastRelevantEventTimestamp = lastRelevantEventTimestamp ?: oldRoom?.lastRelevantEventTimestamp,
                     unreadMessageCount = unreadMessageCount ?: oldRoom?.unreadMessageCount ?: 0,
+                    markedUnread = markedUnread ?: oldRoom?.markedUnread ?: false,
                     nextRoomId = nextRoomId ?: oldRoom?.nextRoomId,
                     name = name ?: oldRoom?.name,
                 )
@@ -117,15 +91,17 @@ class RoomListHandler(
             val lastRelevantEvent = roomInfo.timeline?.events?.lastOrNull { config.lastRelevantEventFilter(it) }
             val name = calculateDisplayName(
                 roomId = roomId,
-                nameEventContent = nameEvents.await()[roomId],
-                canonicalAliasEventContent = canonicalAliasEvents.await()[roomId],
-                roomSummary = roomInfo.summary
+                nameEventContent = roomStateStore.getByStateKey<NameEventContent>(roomId).first()?.content,
+                canonicalAliasEventContent = roomStateStore.getByStateKey<CanonicalAliasEventContent>(roomId)
+                    .first()?.content,
+                roomSummary = roomInfo.summary,
             )
             val mergeRoom = createMergeRoom(
                 roomId = roomId,
                 membership = Membership.JOIN,
                 lastRelevantEvent = lastRelevantEvent,
                 unreadMessageCount = unreadMessageCount,
+                markedUnread = roomAccountDataStore.get<MarkedUnreadEventContent>(roomId).first()?.content?.unread,
                 name = name,
             )
             roomUpdates.add(roomId) { mergeRoom(it) }
@@ -136,7 +112,8 @@ class RoomListHandler(
                 roomId = roomId,
                 membership = Membership.LEAVE,
                 lastRelevantEvent = lastRelevantEvent,
-                unreadMessageCount = null,
+                unreadMessageCount = 0,
+                markedUnread = false,
                 name = null,
             )
             roomUpdates.add(roomId) { mergeRoom(it) }
@@ -146,7 +123,8 @@ class RoomListHandler(
                 roomId = roomId,
                 membership = Membership.KNOCK,
                 lastRelevantEvent = null,
-                unreadMessageCount = null,
+                unreadMessageCount = 0,
+                markedUnread = false,
                 name = null,
             )
             roomUpdates.add(roomId) { mergeRoom(it) }
@@ -156,8 +134,15 @@ class RoomListHandler(
                 roomId = roomId,
                 membership = Membership.INVITE,
                 lastRelevantEvent = null,
-                unreadMessageCount = null,
-                name = null,
+                unreadMessageCount = 0,
+                markedUnread = false,
+                name = calculateDisplayName(
+                    roomId = roomId,
+                    nameEventContent = roomStateStore.getByStateKey<NameEventContent>(roomId).first()?.content,
+                    canonicalAliasEventContent = roomStateStore.getByStateKey<CanonicalAliasEventContent>(roomId)
+                        .first()?.content,
+                    roomSummary = null,
+                ),
             )
             roomUpdates.add(roomId) { mergeRoom(it) }
         }
@@ -173,8 +158,6 @@ class RoomListHandler(
                 }
             }
         }
-
-        coroutineContext.cancelChildren()
     }
 
     private suspend fun updateIsDirectAndAvatarUrls(
@@ -184,8 +167,8 @@ class RoomListHandler(
         val directEvent = syncEvents.filterContent<DirectEventContent>().firstOrNull()?.content
         val syncRooms = syncEvents.syncResponse.room
 
-        val allRooms =
-            async(start = CoroutineStart.LAZY) {
+        val allRooms by lazy {
+            async {
                 this@RoomListHandler.roomStore.getAll().first().keys +
                         syncRooms?.run {
                             this.join?.keys.orEmpty() +
@@ -194,21 +177,27 @@ class RoomListHandler(
                                     this.invite?.keys.orEmpty()
                         }.orEmpty()
             }
-        val allDirectRooms =
-            async(start = CoroutineStart.LAZY) {
+        }
+
+        val allDirectRooms by lazy {
+            async {
                 (directEvent ?: this@RoomListHandler.globalAccountDataStore.get<DirectEventContent>().first()?.content)
                     ?.mapWithRoomIdKeys()
             }
-        val avatarEvents =
-            async(start = CoroutineStart.LAZY) {
+        }
+
+        val avatarEvents by lazy {
+            async {
                 syncEvents
                     .filterContent<AvatarEventContent>()
                     .mapNotNull { event -> event.roomIdOrNull?.let { it to event.content } }
                     .toList()
                     .toMap()
             }
-        val memberEvents =
-            async(start = CoroutineStart.LAZY) {
+        }
+
+        val memberEvents by lazy {
+            async {
                 syncEvents
                     .filterContent<MemberEventContent>()
                     .toList()
@@ -219,6 +208,7 @@ class RoomListHandler(
                         entry.value.mapNotNull { event -> event.stateKeyOrNull?.let { it to event.content } }.toMap()
                     }
             }
+        }
 
         coroutineScope {
             if (directEvent != null) {
@@ -228,7 +218,9 @@ class RoomListHandler(
                     allRooms.await().forEach { roomId ->
                         val isDirect = allDirectEventRooms[roomId]?.first() != null
                         roomUpdates.add(roomId) { oldRoom ->
-                            oldRoom?.copy(isDirect = isDirect)
+                            val membership = oldRoom?.membership
+                            if (membership == Membership.LEAVE || membership == Membership.BAN) oldRoom
+                            else oldRoom?.copy(isDirect = isDirect)
                         }
                     }
                 }
@@ -258,16 +250,14 @@ class RoomListHandler(
                             } else null
                         val avatarUrl = roomAvatarUrl?.ifEmpty { null } ?: memberAvatarUrl
                         roomUpdates.add(roomId) { oldRoom ->
-                            oldRoom?.copy(
-                                avatarUrl = avatarUrl,
-                            )
+                            val membership = oldRoom?.membership
+                            if (membership == Membership.LEAVE || membership == Membership.BAN) oldRoom
+                            else oldRoom?.copy(avatarUrl = avatarUrl)
                         }
                     }
                 }
             }
         }
-
-        coroutineContext.cancelChildren()
     }
 
     internal suspend fun calculateDisplayName(
@@ -300,68 +290,49 @@ class RoomListHandler(
             nameFromAliasEvent.isNullOrEmpty().not() ->
                 RoomDisplayName(explicitName = nameFromAliasEvent, summary = mergedRoomSummary)
 
-            else -> {
-                val heroes = mergedRoomSummary?.heroes
-                val joinedMemberCount = mergedRoomSummary?.joinedMemberCount
-                val invitedMemberCount = mergedRoomSummary?.invitedMemberCount
-                if (heroes == null || joinedMemberCount == null || invitedMemberCount == null) {
-                    log.debug { "calculate room display name cancelled, because there are missing information (e.g. due to an invite)" }
-                    return null
-                }
-                val us = 1
-
-                log.debug { "calculate room display name of $roomId (heroes=$heroes, joinedMemberCount=$joinedMemberCount, invitedMemberCount=$invitedMemberCount)" }
-
-                if (joinedMemberCount + invitedMemberCount <= 1) {
-                    // the room contains us or nobody
-                    when {
-                        heroes.isEmpty() -> RoomDisplayName(isEmpty = true, summary = mergedRoomSummary)
-                        else -> {
-                            val isCompletelyEmpty = joinedMemberCount + invitedMemberCount <= 0
-                            val leftMembersCount =
-                                roomStateStore.membersCount(
-                                    roomId,
-                                    Membership.LEAVE,
-                                    Membership.BAN
-                                ) - if (isCompletelyEmpty) us else 0
-                            when {
-                                leftMembersCount <= heroes.size ->
-                                    RoomDisplayName(
-                                        isEmpty = true,
-                                        summary = mergedRoomSummary
-                                    )
-
-                                else -> {
-                                    RoomDisplayName(
-                                        isEmpty = true,
-                                        otherUsersCount = leftMembersCount - heroes.size,
-                                        summary = mergedRoomSummary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    when {
-                        //case ist not specified in the Spec, so this catches server misbehavior
-                        heroes.isEmpty() ->
-                            RoomDisplayName(
-                                otherUsersCount = joinedMemberCount + invitedMemberCount - us,
-                                summary = mergedRoomSummary
-                            )
-
-                        joinedMemberCount + invitedMemberCount - us <= heroes.size ->
-                            RoomDisplayName(
-                                summary = mergedRoomSummary
-                            )
-
-                        else ->
-                            RoomDisplayName(
-                                otherUsersCount = joinedMemberCount + invitedMemberCount - heroes.size - us,
-                                summary = mergedRoomSummary
-                            )
+            else -> coroutineScope {
+                val allMembers by lazy {
+                    async {
+                        (roomStateStore.get<MemberEventContent>(roomId).first() - userInfo.userId.full)
+                            .mapNotNull { (key, value) -> value.first()?.content?.let { key to it } }
                     }
                 }
+                val joinedMembers by lazy {
+                    async {
+                        allMembers.await()
+                            .filter { it.second.membership == Membership.INVITE || it.second.membership == Membership.JOIN }
+                    }
+                }
+                val leftMembers by lazy {
+                    async {
+                        allMembers.await()
+                            .filter { it.second.membership == Membership.BAN || it.second.membership == Membership.LEAVE }
+                    }
+                }
+                val heroes = (mergedRoomSummary?.heroes?.let { it - userInfo.userId })
+                    ?: joinedMembers.await().take(NUM_HEROES).map { UserId(it.first) }.takeIf { it.isNotEmpty() }
+                    ?: leftMembers.await().take(NUM_HEROES).map { UserId(it.first) }
+
+                val joinedMemberCount = kotlin.run {
+                    val invitedMemberCount = mergedRoomSummary?.invitedMemberCount?.toInt() ?: 0
+                    val joinedMemberCount = mergedRoomSummary?.joinedMemberCount?.toInt() ?: 0
+
+                    if (invitedMemberCount == 0 && joinedMemberCount == 0) joinedMembers.await().size
+                    else invitedMemberCount + joinedMemberCount
+                }
+
+                log.debug { "calculate room display name of $roomId (heroes=$heroes, joinedMemberCount=$joinedMemberCount" }
+                val isEmpty = joinedMemberCount <= 1
+                val otherUsersCount =
+                    if (joinedMemberCount > 1 && (heroes.isEmpty() || heroes.size < joinedMemberCount - 1)) joinedMemberCount
+                    else 0
+
+                RoomDisplayName(
+                    heroes = heroes,
+                    otherUsersCount = otherUsersCount,
+                    isEmpty = isEmpty,
+                    summary = mergedRoomSummary
+                )
             }
         }
         return roomName
@@ -408,4 +379,8 @@ class RoomListHandler(
             .flatMap { entry -> entry.value?.map { it to entry.key }.orEmpty() }
             .groupBy { it.first }
             .mapValues { entry -> entry.value.map { it.second } }
+
+    companion object {
+        private const val NUM_HEROES = 5
+    }
 }

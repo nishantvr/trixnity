@@ -13,14 +13,14 @@ import net.folivo.trixnity.client.key.KeyService
 import net.folivo.trixnity.client.key.KeyTrustService
 import net.folivo.trixnity.client.room.RoomService
 import net.folivo.trixnity.client.store.*
+import net.folivo.trixnity.client.user.UserService
 import net.folivo.trixnity.client.verification.ActiveVerificationState.Cancel
 import net.folivo.trixnity.client.verification.ActiveVerificationState.Done
 import net.folivo.trixnity.client.verification.VerificationService.SelfVerificationMethods
 import net.folivo.trixnity.client.verification.VerificationService.SelfVerificationMethods.PreconditionsNotMet
 import net.folivo.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import net.folivo.trixnity.clientserverapi.client.SyncState
-import net.folivo.trixnity.core.EventHandler
-import net.folivo.trixnity.core.UserInfo
+import net.folivo.trixnity.core.*
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
@@ -30,12 +30,11 @@ import net.folivo.trixnity.core.model.events.m.DirectEventContent
 import net.folivo.trixnity.core.model.events.m.key.verification.VerificationMethod
 import net.folivo.trixnity.core.model.events.m.key.verification.VerificationMethod.Sas
 import net.folivo.trixnity.core.model.events.m.key.verification.VerificationRequestToDeviceEventContent
+import net.folivo.trixnity.core.model.events.m.room.Membership
 import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent.VerificationRequest
 import net.folivo.trixnity.core.model.events.m.secretstorage.DefaultSecretKeyEventContent
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent
 import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventContent.AesHmacSha2Key
-import net.folivo.trixnity.core.subscribeContent
-import net.folivo.trixnity.core.unsubscribeOnCompletion
 import net.folivo.trixnity.crypto.core.SecureRandom
 import net.folivo.trixnity.crypto.olm.DecryptedOlmEventContainer
 import net.folivo.trixnity.crypto.olm.OlmDecrypter
@@ -44,7 +43,7 @@ import net.folivo.trixnity.utils.nextString
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.verification.VerificationService")
 
 interface VerificationService {
     val activeDeviceVerification: StateFlow<ActiveDeviceVerification?>
@@ -118,6 +117,7 @@ class VerificationServiceImpl(
     private val olmDecrypter: OlmDecrypter,
     private val olmEncryptionService: OlmEncryptionService,
     private val roomService: RoomService,
+    private val userService: UserService,
     private val keyService: KeyService,
     private val keyTrustService: KeyTrustService,
     private val keySecretService: KeySecretService,
@@ -169,7 +169,7 @@ class VerificationServiceImpl(
                             clock = clock,
                         ).cancel()
                     } else {
-                        _activeDeviceVerification.value =
+                        _activeDeviceVerification.getAndUpdate {
                             ActiveDeviceVerificationImpl(
                                 request = event.content,
                                 requestIsOurs = false,
@@ -185,6 +185,7 @@ class VerificationServiceImpl(
                                 keyStore = keyStore,
                                 clock = clock,
                             )
+                        }?.cancel()
                     }
                 } else {
                     log.warn { "Received device verification request that is not active anymore: $event" }
@@ -265,6 +266,9 @@ class VerificationServiceImpl(
         }
     }
 
+    // Equality for javascript
+    private val createDeviceVerificationRequestStable = ::createDeviceVerificationRequest
+
     override suspend fun createDeviceVerificationRequest(
         theirUserId: UserId,
         theirDeviceIds: Set<String>
@@ -304,15 +308,19 @@ class VerificationServiceImpl(
             val request = VerificationRequest(ownDeviceId, theirUserId, supportedMethods)
             val roomId =
                 globalAccountDataStore.get<DirectEventContent>().first()?.content?.mappings?.get(theirUserId)
-                    ?.firstOrNull()
+                    ?.firstOrNull {
+                        userService.getById(it, theirUserId).firstOrNull()
+                            ?.let { it.membership != Membership.LEAVE } ?: false
+                    }
                     ?: api.room.createRoom(invite = setOf(theirUserId), isDirect = true).getOrThrow()
+            log.info { "put user verification into room $roomId" }
             val transactionId = roomService.sendMessage(roomId) {
                 content(request)
             }
-            val eventId = roomService.getOutbox()
-                .flatMapLatest { it[transactionId] ?: flowOf(null) }
+            val eventId = roomService.getOutbox(roomId, transactionId)
                 .mapNotNull { it?.eventId }
                 .first()
+
             ActiveUserVerificationImpl(
                 request = request,
                 requestIsFromOurOwn = true,
@@ -344,12 +352,21 @@ class VerificationServiceImpl(
                 .transformLatest { event ->
                     event?.content?.key?.let {
                         emitAll(globalAccountDataStore.get<SecretKeyEventContent>(it))
-                    } ?: emit(null)
+                    } ?: run {
+                        log.debug { "no default secret key found" }
+                        emit(null)
+                    }
                 },
         ) { bootstrapRunning, currentSyncState, crossSigningKeys, deviceKeys, defaultKey ->
             log.trace {
-                "self verification preconditions: bootstrapRunning=$bootstrapRunning currentSyncState=$currentSyncState " +
-                        "crossSigningKeys=$crossSigningKeys deviceKeys=$deviceKeys defaultKey=$defaultKey"
+                """
+                    self verification preconditions:
+                         bootstrapRunning=$bootstrapRunning
+                         currentSyncState=$currentSyncState
+                         crossSigningKeys=$crossSigningKeys
+                         deviceKeys=$deviceKeys
+                         defaultKey=$defaultKey
+                """.trimIndent()
             }
             // preconditions: sync running, login was successful and we are not yet cross-signed
             if (currentSyncState != SyncState.RUNNING || deviceKeys == null || crossSigningKeys == null)
@@ -367,21 +384,20 @@ class VerificationServiceImpl(
             if (crossSigningKeys.isEmpty()) return@combine SelfVerificationMethods.NoCrossSigningEnabled
             if (bootstrapRunning) return@combine SelfVerificationMethods.NoCrossSigningEnabled
 
-            val deviceVerificationMethod = deviceKeys.entries
-                .filter { it.value.trustLevel is KeySignatureTrustLevel.CrossSigned }
-                .map { it.key }
-                .let {
-                    val sendToDevices = it - ownDeviceId
-                    if (sendToDevices.isNotEmpty())
-                        setOf(
-                            SelfVerificationMethod.CrossSignedDeviceVerification(
-                                ownUserId,
-                                sendToDevices.toSet(),
-                                ::createDeviceVerificationRequest
-                            )
+            val sendToDevices = deviceKeys
+                .filterValues { it.trustLevel is KeySignatureTrustLevel.CrossSigned && @OptIn(MSC3814::class) it.value.signed.dehydrated != true }
+                .keys - ownDeviceId
+
+            val deviceVerificationMethod =
+                if (sendToDevices.isNotEmpty())
+                    setOf(
+                        SelfVerificationMethod.CrossSignedDeviceVerification(
+                            ownUserId,
+                            sendToDevices.toSet(),
+                            createDeviceVerificationRequestStable
                         )
-                    else setOf()
-                }
+                    )
+                else setOf()
 
             val recoveryKeyMethods = when (val content = defaultKey?.content) {
                 is AesHmacSha2Key -> when (content.passphrase) {

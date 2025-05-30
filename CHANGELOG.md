@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Support Matrix 1.13
+- Persist user presence in database
+
 ### Changed
 
 - Better API for EventContentSerializerMappings
@@ -19,7 +22,407 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fix outdated keys not updated on accounts with only on room and invite state
+
 ### Security
+
+## 4.15.3
+
+### Added
+
+- Added experimental dehydrated devices
+
+### Changed
+
+- Keep isDirect for room with membership leave or ban
+- Keep avatarUrl for room with membership leave or ban
+
+### Fixed
+
+- Fix verify of unknown signed json
+
+## 4.15.2
+
+### Changed
+
+- Mostly switch to kotlin test
+- When creating Timeline, roomId is used in the init block. This is less error-prone, when working with upgraded rooms
+
+### Deprecated
+
+- Deprecate creating Timeline with roomId
+
+### Removed
+
+- Remove Kotest Runner from most projects
+- Removed `@ForceJson` annotation
+
+### Fixed
+
+- Fixed bug, where Media with Content Type Application/Json cannot be downloaded.
+- Fix user verification request going into direct rooms, that the other user left
+- Fix is direct computation of invitations not triggered on sync
+- Only one user should start verification, even if multiple users try to start it
+
+## 4.15.1
+
+### Changed
+
+- Close DI on close
+
+### Fixed
+
+- Upgraded rooms were not filtered when membership LEAVE
+
+## 4.15.0
+
+### Changed
+
+- Allow to remove pusher
+
+## 4.14.4
+
+### Changed
+
+- Restart sync loop when settings change
+
+### Fixed
+
+- fix equality for CrossSignedDeviceVerification in kotlin/js
+- Cancel syncOnce subscriber when sync loop is stopped
+
+## 4.14.3
+
+### Fixed
+
+- Fix UIA handling when refresh token is enabled
+
+## 4.14.2
+
+### Changed
+
+- Upgrade dependencies
+
+## 4.14.1
+
+### Fixed
+
+- Fixed MatrixClientServerApiClientFactory ignore parameter
+
+## 4.14.0
+
+### Added
+
+- Matrix 1.11 Federation-Client support
+
+### Changed
+
+- Changed sync loop to allow for once-syncs in between
+
+### Fixed
+
+- Fix redacted messages not being correctly processed during sync
+
+## 4.13.5
+
+### Changed
+
+- Sync filter includeLeave is true, when deleteOnLeave is disabled
+
+## 4.13.4
+
+### Added
+
+- Test coverage in GitLab
+- Added AuthenticationRequest.Unknown
+
+### Fixed
+
+- Do not remove cache entry again if null
+
+## 4.13.3
+
+### Added
+
+- Extract notifications from a single sync
+- Expose base clients
+
+### Fixed
+
+- Fix check for too many olm inbound sessions
+
+## 4.13.2
+
+### Added
+
+- `RoomMessageEventContent` should have `type`
+
+### Changed
+
+- revert changes to KeyedMutex handling
+
+### Fixed
+
+- Removed replace TimelineEvents content by outbox content to prevent upload:// uris in TimelineEvent
+
+## 4.13.1
+
+### Changed
+
+- Improved typing of keys to prevent future signing errors
+
+### Fixed
+
+- Fixed wrong signing of one time keys leading to unencryptable messages
+
+## 4.13.0
+
+### Added
+
+- Event content types for VOIP.
+
+### Changed
+
+- `AccessTokenAuthenticationFunction` now allows servers to set `soft_logout`.
+
+### Removed
+
+- Removed thumbnail creation support (via korge), which never worked reliable.
+
+### Fixed
+
+- Ignore status code for onLogout callback check.
+- Logout and LogoutAll should send empty request body.
+
+## 4.12.3
+
+### Added
+
+- Possibility to configure a MatrixClientServerApiClient via MatrixClientConfiguration.
+
+### Fixed
+
+- Send access token to endpoints when server wants to.
+- Redacted TimelineEvent should not be replaced by edits.
+- Fix error enumerating account registration flows.
+
+## 4.12.2
+
+### Fixed
+
+- Fix ConcurrentModificationException on cache removal.
+
+## 4.12.1
+
+### Fixed
+
+- Fixed use authentication with `GetMediaConfigLegacy`.
+- Fixed use authentication with `GetPublicRooms`.
+
+## 4.12.0
+
+### Added
+
+- Reset unread marker on sending own message.
+- Expose member counts for Room.
+- Allow to init Timeline without explicitly cancel load.
+- Allow to listen to state changes in Timeline.
+- Rollback of cache on failed transactions additionally to database rollback.
+- Support for refresh tokens.
+
+### Changed
+
+- Upgrade dependencies.
+- Parameter `from` in `RoomsApiClient::getHierarchy` is nullable.
+- Parameter `from` in `RoomsApiClient::getRelations*` is nullable.
+- Performance improvements in cache: Skip cache, when an entry is not subscribed by anyone.
+- Performance improvements in cache: Don't start coroutine for each cache entry and instead invalidate cache in loop.
+- Account for thumbnail file size in upload progress for files, images and videos
+
+### Removed
+
+- Removed Realm repository implementation as it is currently not actively maintained and does not work with current
+  Kotlin versions.
+
+### Fixed
+
+- Fixed Androidx Room repository implementation.
+- Fixed edge-case, where a one time key is published twice and blocks sync processing.
+- Fixed race condition in cache, when cache is skipped.
+- Timeline::init returns removed elements in TimelineStateChange.
+
+## 4.11.2
+
+### Fixed
+
+- Fix message replacements not redacted.
+
+## 4.11.1
+
+### Fixed
+
+- Fixed bug where own device keys are removed when leaving all rooms.
+- Don't fail when setting read marker fails in outbox.
+- Fix outbox may filter elements from cache, that are initial null.
+
+## 4.11.0
+
+### Added
+
+- Allow to create temporary files from media.
+
+### Changed
+
+- Use Blob in media-indexeddb.
+
+### Fixed
+
+- Fixed OPFS streams not closed.
+- Catch more MediaStore exceptions.
+
+## 4.10.0
+
+### Added
+
+- Log rate limits.
+- Allow to drop elements from `Timeline` to support infinite timelines.
+
+### Changed
+
+- Close HttpClient on stop().
+- Allow to configure HttpClientEngine. This allows to reuse it, which spares a lot of resources when spawning many
+  clients.
+- Upgrade to Ktor 3
+- Upgrade to Kotlin 2.0.21
+- More flexible module definitions.
+
+## 4.9.2
+
+### Added
+
+- Log cache statistics to find possibly memory leaks
+
+### Fixed
+
+- Fixed memory leak in cache due not cancelled coroutines
+
+## 4.9.1
+
+### Fixed
+
+- Fix media config fetching when Matrix server does not support 1.11
+
+## 4.9.0
+
+### Added
+
+- Support Matrix 1.12
+- Generic return type for downloads in MediaApiClient
+
+### Changed
+
+- internal: Upgrade dependencies
+
+### Fixed
+
+- Don't send content type when there is no body.
+- Fixed blocking outbox.
+
+## 4.8.1
+
+### Fixed
+
+- Deprecated modules never loaded
+
+## 4.8.0
+
+### Added
+
+- Add utils for converting between Input-/OutputStream and ByteArrayFlow
+- Add extensions for creating ByteArrayFlow from ByteBuffer
+- Check server media config before uploading any media.
+
+### Changed
+
+- Support files larger than 2.1GB
+- Outbox API returns a sorted list
+- Keep transaction id for redacted messages
+- internal: new Docker images
+- updated openssl and libolm (prepare Android 15 support)
+
+### Deprecated
+
+- `modules` replaced by `modulesFactory`
+
+### Fixed
+
+- Delete outbox on room forget
+- Missing schema version in Realm prevented automatic migrations
+
+## 4.7.3
+
+### Added
+
+- Add `via` parameter on join and knock requests (MSC4156)
+
+### Changed
+
+- Don't decrypt events when searching for one via `getTimelineEvent`
+- Reaction aggregation now exposes the entire timeline event for each reaction, not just the user id
+- internal: upgrade Dockerfile (use Adoptium Temurin JDK) and install binutils, fakeroot, flatpak and rpm for compose
+  multiplatform
+
+### Deprecated
+
+- Deprecate `server_name` query parameter on join and knock requests in favour of `via` (MSC4156)
+
+### Fixed
+
+- Incorrect handling of reaction redactions and reactions
+
+## 4.7.2
+
+### Changed
+
+- internal: Simplify RoomListHandler
+
+### Fixed
+
+- Corrected an issue deserializing message relationships for annotations
+- Deadlock in Timeline loading
+
+## 4.7.1
+
+### Fixed
+
+- Remove own userId from heroes in room name
+- Fix server versions not received leading to stuck media downloads
+
+## 4.7.0
+
+### Added
+
+- Add AuthenticationApiClient.getSsoUrl
+- Support for Matrix 1.11
+
+### Changed
+
+- Upgraded Kotlin to 2.0.10
+- Simplify room name calculation
+- internal: precompiled gradle plugins
+- Update ErrorResponse to contain non-nullable `error` field
+
+### Deprecated
+
+- AbortSendMessage -> cancelSendMessage
+
+### Removed
+
+- Not usable SSO endpoints in AuthenticationApiClient
+
+### Fixed
+
+- Wrong room name calculation when homeserver does not send complete room summary
 
 ## 4.6.2
 
@@ -89,6 +492,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Deprecated
 
 ### Removed
+
+- Removed Realm repository implementation as it is currently not actively maintained and does not work with current
+  Kotlin versions.
 
 ### Fixed
 

@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
+import net.folivo.trixnity.core.MSC3814
 import net.folivo.trixnity.core.UserInfo
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
@@ -27,7 +28,10 @@ import net.folivo.trixnity.core.model.events.m.room.EncryptionEventContent
 import net.folivo.trixnity.core.model.keys.EncryptionAlgorithm.Megolm
 import net.folivo.trixnity.core.model.keys.Key.*
 import net.folivo.trixnity.core.model.keys.KeyAlgorithm
+import net.folivo.trixnity.core.model.keys.KeyValue.Curve25519KeyValue
 import net.folivo.trixnity.core.model.keys.keysOf
+import net.folivo.trixnity.crypto.key.DeviceTrustLevel
+import net.folivo.trixnity.crypto.key.get
 import net.folivo.trixnity.crypto.olm.OlmEncryptionService.*
 import net.folivo.trixnity.crypto.sign.SignService
 import net.folivo.trixnity.crypto.sign.VerifyResult
@@ -40,7 +44,7 @@ import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 import kotlin.time.Duration.Companion.seconds
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.crypto.olm.OlmEncryptionService")
 
 interface OlmEncryptionService {
 
@@ -73,6 +77,9 @@ interface OlmEncryptionService {
         data class OneTimeKeyNotFound(
             val keyAlgorithm: KeyAlgorithm,
         ) : EncryptOlmError, IllegalStateException("no $keyAlgorithm one time key found while encrypting with olm")
+
+        data object DehydratedDeviceNotCrossSigned : EncryptOlmError,
+            IllegalStateException("when encrypting to dehydrated device, the device must be cross signed")
     }
 
     suspend fun encryptOlm(
@@ -107,6 +114,9 @@ interface OlmEncryptionService {
         data class DeserializationError(
             val error: SerializationException,
         ) : DecryptOlmError, IllegalStateException("deserialization failed while decrypting with olm", error)
+
+        data object DehydratedDeviceNotAllowed : DecryptOlmError,
+            IllegalStateException("decrypting from a dehydrated device is not allowed")
     }
 
     suspend fun decryptOlm(
@@ -167,11 +177,11 @@ class OlmEncryptionServiceImpl(
 
     @OptIn(ExperimentalContracts::class)
     private suspend fun withStoredSessions(
-        identityKey: Curve25519Key,
+        identityKey: Curve25519KeyValue,
         block: suspend (Set<StoredOlmSession>?) -> StoredOlmSession
     ) {
         contract {
-            callsInPlace(block, InvocationKind.EXACTLY_ONCE)
+            callsInPlace(block, InvocationKind.AT_MOST_ONCE)
         }
         store.updateOlmSessions(identityKey) { storedSessions ->
             val newStoredSession = block(storedSessions)
@@ -185,13 +195,18 @@ class OlmEncryptionServiceImpl(
         deviceId: String,
         forceNewSession: Boolean,
     ): Result<OlmEncryptedToDeviceEventContent> = runCatchingCancellationAware {
-        val identityKey = store.findCurve25519Key(userId, deviceId)
+        val deviceKeys = store.getDeviceKeys(userId)?.get(deviceId)
+        val trustLevel = store.getTrustLevel(userId, deviceId)
+        @OptIn(MSC3814::class)
+        if (deviceKeys?.dehydrated == true && trustLevel !is DeviceTrustLevel.CrossSigned)
+            throw EncryptOlmError.DehydratedDeviceNotCrossSigned
+        val identityKey = deviceKeys?.get<Curve25519Key>()
             ?: throw EncryptOlmError.KeyNotFound(KeyAlgorithm.Curve25519)
-        val signingKey = store.findEd25519Key(userId, deviceId)
+        val signingKey = deviceKeys.get<Ed25519Key>()
             ?: throw EncryptOlmError.KeyNotFound(KeyAlgorithm.Ed25519)
 
         lateinit var encryptionResult: OlmEncryptedToDeviceEventContent
-        withStoredSessions(identityKey) { storedSessions ->
+        withStoredSessions(identityKey.value) { storedSessions ->
             val lastUsedOlmStoredOlmSessions = storedSessions?.maxByOrNull { it.lastUsedAt }
 
             @OptIn(ExperimentalSerializationApi::class)
@@ -206,20 +221,20 @@ class OlmEncryptionServiceImpl(
                 val event = DecryptedOlmEvent(
                     content = content,
                     sender = ownUserId,
-                    senderKeys = keysOf(ownEd25519Key.copy(keyId = null)),
+                    senderKeys = keysOf(ownEd25519Key.copy(id = null)),
                     recipient = userId,
-                    recipientKeys = keysOf(signingKey.copy(keyId = null))
+                    recipientKeys = keysOf(signingKey.copy(id = null))
                 ).also { log.trace { "olm event: $it" } }
                 checkNotNull(serializer)
                 val encryptedContent = olmSession.encrypt(json.encodeToString(serializer, event))
                 return OlmEncryptedToDeviceEventContent(
                     ciphertext = mapOf(
-                        identityKey.value to OlmEncryptedToDeviceEventContent.CiphertextInfo(
+                        identityKey.value.value to OlmEncryptedToDeviceEventContent.CiphertextInfo(
                             encryptedContent.cipherText,
                             OlmMessageType.of(encryptedContent.type.value)
                         )
                     ),
-                    senderKey = ownCurve25519Key,
+                    senderKey = ownCurve25519Key.value,
                 )
             }
 
@@ -239,7 +254,7 @@ class OlmEncryptionServiceImpl(
                 val oneTimeKey =
                     response.oneTimeKeys[userId]?.get(deviceId)?.keys?.firstOrNull() as? SignedCurve25519Key
                         ?: throw EncryptOlmError.OneTimeKeyNotFound(KeyAlgorithm.SignedCurve25519)
-                val keyVerifyState = signService.verify(oneTimeKey, mapOf(userId to setOf(signingKey)))
+                val keyVerifyState = signService.verify(oneTimeKey.value, mapOf(userId to setOf(signingKey)))
                 if (keyVerifyState is VerifyResult.Invalid)
                     throw EncryptOlmError.OneTimeKeyVerificationFailed(
                         KeyAlgorithm.SignedCurve25519,
@@ -251,8 +266,8 @@ class OlmEncryptionServiceImpl(
                         olmAccount,
                         OlmSession.createOutbound(
                             account = olmAccount,
-                            theirIdentityKey = identityKey.value,
-                            theirOneTimeKey = oneTimeKey.value
+                            theirIdentityKey = identityKey.value.value,
+                            theirOneTimeKey = oneTimeKey.value.value
                         )
                     ) { _, session ->
                         encryptionResult = encryptWithOlmSession(
@@ -264,7 +279,7 @@ class OlmEncryptionServiceImpl(
                         )
                         StoredOlmSession(
                             sessionId = session.sessionId,
-                            senderKey = identityKey,
+                            senderKey = identityKey.value,
                             pickled = session.pickle(store.getOlmPickleKey()),
                             createdAt = clock.now(),
                             lastUsedAt = clock.now(),
@@ -312,9 +327,12 @@ class OlmEncryptionServiceImpl(
         val userId = event.sender
         val senderIdentityKey = encryptedContent.senderKey
         val senderDeviceKeys = store.findDeviceKeys(userId, senderIdentityKey)
-            ?: throw DecryptOlmError.KeyNotFound(KeyAlgorithm.Ed25519)
+            ?: throw DecryptOlmError.KeyNotFound(KeyAlgorithm.Curve25519)
+        @OptIn(MSC3814::class)
+        if (senderDeviceKeys.dehydrated == true)
+            throw DecryptOlmError.DehydratedDeviceNotAllowed
         val deviceId = senderDeviceKeys.deviceId
-        val ciphertext = encryptedContent.ciphertext[ownCurve25519Key.value]
+        val ciphertext = encryptedContent.ciphertext[ownCurve25519Key.value.value]
             ?: throw DecryptOlmError.SenderDidNotEncryptForThisDeviceException
         val senderSigningKey = senderDeviceKeys.keys.keys.filterIsInstance<Ed25519Key>().firstOrNull()
             ?: throw DecryptOlmError.KeyNotFound(KeyAlgorithm.Ed25519)
@@ -335,18 +353,18 @@ class OlmEncryptionServiceImpl(
 
                 return when {
                     decryptedEvent.sender != userId ->
-                        throw DecryptOlmError.ValidationFailed("sender did not match")
+                        throw DecryptOlmError.ValidationFailed("sender did not match (expected $userId but got ${decryptedEvent.sender})")
 
                     decryptedEvent.recipient != ownUserId ->
-                        throw DecryptOlmError.ValidationFailed("recipient did not match")
+                        throw DecryptOlmError.ValidationFailed("recipient did not match (expected $ownUserId but got ${decryptedEvent.recipient})")
 
                     decryptedEvent.recipientKeys.filterIsInstance<Ed25519Key>()
                         .firstOrNull()?.value != ownEd25519Key.value ->
-                        throw DecryptOlmError.ValidationFailed("recipientKeys did not match")
+                        throw DecryptOlmError.ValidationFailed("recipientKeys did not match (expected $ownEd25519Key but got ${decryptedEvent.recipientKeys})")
 
                     decryptedEvent.senderKeys.filterIsInstance<Ed25519Key>()
                         .firstOrNull()?.value != senderSigningKey.value ->
-                        throw DecryptOlmError.ValidationFailed("senderKeys did not match")
+                        throw DecryptOlmError.ValidationFailed("senderKeys did not match (expected $senderSigningKey but got ${decryptedEvent.senderKeys})")
 
                     else -> decryptedEvent
                 }
@@ -453,8 +471,11 @@ class OlmEncryptionServiceImpl(
         return (storedSessions?.size ?: 0) >= 3 && storedSessions
             ?.sortedByDescending { it.createdAt }
             ?.takeLast(3)
-            ?.map { it.createdAt.plus(1, DateTimeUnit.HOUR) <= now }
-            ?.all { true } == true
+            ?.map {
+                check(it.createdAt <= now)
+                it.createdAt.plus(1, DateTimeUnit.HOUR) >= now
+            }
+            ?.all { it } == true
     }
 
     private fun hasCreatedTooManyOlmOutboundSessions(storedSessions: Set<StoredOlmSession>?): Boolean {
@@ -529,7 +550,7 @@ class OlmEncryptionServiceImpl(
 
                 return MegolmEncryptedMessageEventContent(
                     ciphertext = encryptedContent,
-                    senderKey = ownCurve25519Key,
+                    senderKey = ownCurve25519Key.value,
                     deviceId = ownDeviceId,
                     sessionId = session.sessionId,
                     relatesTo = relatesToForEncryptedEvent(content)
@@ -544,20 +565,25 @@ class OlmEncryptionServiceImpl(
             ) {
                 log.debug { "encrypt megolm event with new session" }
                 val newUserDevices =
-                    store.getDevices(roomId, store.getHistoryVisibility(roomId).membershipsAllowedToReceiveKey)
-                        .orEmpty()
+                    store.getDeviceKeys(roomId, store.getHistoryVisibility(roomId).membershipsAllowedToReceiveKey)
+                        .mapValues { (userId, deviceKeys) ->
+                            if (userId == ownUserId) {
+                                @OptIn(MSC3814::class)
+                                deviceKeys.filter { it.value.dehydrated != true }
+                            } else deviceKeys
+                        }.mapValues { it.value.keys }
                 try {
                     freeAfter(OlmOutboundGroupSession.create()) { outboundSession ->
                         freeAfter(OlmInboundGroupSession.create(outboundSession.sessionKey)) { inboundSession ->
                             store.updateInboundMegolmSession(inboundSession.sessionId, roomId) {
                                 StoredInboundMegolmSession(
-                                    senderKey = ownCurve25519Key,
+                                    senderKey = ownCurve25519Key.value,
                                     sessionId = inboundSession.sessionId,
                                     roomId = roomId,
                                     firstKnownIndex = inboundSession.firstKnownIndex,
                                     hasBeenBackedUp = false,
                                     isTrusted = true,
-                                    senderSigningKey = ownEd25519Key,
+                                    senderSigningKey = ownEd25519Key.value,
                                     forwardingCurve25519KeyChain = listOf(),
                                     pickled = inboundSession.pickle(store.getOlmPickleKey()),
                                 )

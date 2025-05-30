@@ -8,10 +8,8 @@ import io.ktor.server.auth.AuthenticationFailedCause.*
 import io.ktor.server.plugins.doublereceive.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
-import io.ktor.util.*
 import io.ktor.utils.io.*
-import net.folivo.trixnity.api.server.AuthRequired
-import net.folivo.trixnity.api.server.withoutAuthAttributeKey
+import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.model.keys.Key
 import net.folivo.trixnity.core.model.keys.KeyAlgorithm
@@ -74,7 +72,7 @@ data class SignedRequestAuthenticationBody(
     val origin: String,
 )
 
-data class SignatureAuthenticationFunctionResult(val principal: Principal?, val cause: AuthenticationFailedCause?)
+data class SignatureAuthenticationFunctionResult(val principal: UserIdPrincipal?, val cause: AuthenticationFailedCause?)
 
 typealias SignatureAuthenticationFunction = suspend (SignedRequestAuthenticationBody) -> SignatureAuthenticationFunctionResult
 
@@ -117,13 +115,15 @@ fun AuthenticationConfig.matrixSignatureAuth(
     hostname: String,
     configure: MatrixSignatureAuth.Config.() -> Unit
 ) {
-    val provider = MatrixSignatureAuth(MatrixSignatureAuth.Config(name, hostname)
-        .apply(configure)
-        .apply {
-            skipWhen {
-                it.attributes.getOrNull(withoutAuthAttributeKey) == AuthRequired.NO
-            }
-        })
+    val provider = MatrixSignatureAuth(
+        MatrixSignatureAuth.Config(name, hostname)
+            .apply(configure)
+            .apply {
+                skipWhen {
+                    val authRequired = it.attributes.getOrNull(AuthRequired.attributeKey)
+                    authRequired == AuthRequired.NO || authRequired == AuthRequired.NEVER
+                }
+            })
     register(provider)
 }
 

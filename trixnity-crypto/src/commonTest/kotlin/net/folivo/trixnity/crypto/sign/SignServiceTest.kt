@@ -1,15 +1,18 @@
 package net.folivo.trixnity.crypto.sign
 
 import io.kotest.assertions.assertSoftly
-import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.maps.shouldHaveSize
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNot
+import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.beBlank
 import io.kotest.matchers.types.instanceOf
 import io.kotest.matchers.types.shouldBeInstanceOf
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import net.folivo.trixnity.core.UserInfo
@@ -19,7 +22,6 @@ import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
 import net.folivo.trixnity.core.model.events.UnsignedRoomEventData.UnsignedStateEventData
 import net.folivo.trixnity.core.model.events.m.room.NameEventContent
-import net.folivo.trixnity.core.model.keys.Key.Curve25519Key
 import net.folivo.trixnity.core.model.keys.Key.Ed25519Key
 import net.folivo.trixnity.core.model.keys.Signed
 import net.folivo.trixnity.core.model.keys.keysOf
@@ -28,9 +30,12 @@ import net.folivo.trixnity.crypto.olm.getOlmPublicKeys
 import net.folivo.trixnity.olm.OlmAccount
 import net.folivo.trixnity.olm.OlmPkSigning
 import net.folivo.trixnity.olm.freeAfter
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import kotlin.test.AfterTest
+import kotlin.test.Test
 
-class SignServiceTest : ShouldSpec({
-    timeout = 60_000
+class SignServiceTest : TrixnityBaseTest() {
+
     val json = createMatrixEventJson()
     lateinit var aliceSigningAccount: OlmAccount
     val ownUserId = UserId("me", "server")
@@ -41,7 +46,7 @@ class SignServiceTest : ShouldSpec({
     lateinit var cut: SignServiceImpl
     lateinit var aliceSigningAccountSignService: SignServiceImpl
 
-    beforeEach {
+    private suspend fun setup() {
         aliceSigningAccount = OlmAccount.create()
         val aliceOlmKeys = getOlmPublicKeys("", aliceSigningAccount.pickle(""), aliceDevice)
         aliceSigningAccountSignService = SignServiceImpl(
@@ -64,11 +69,18 @@ class SignServiceTest : ShouldSpec({
         )
     }
 
-    afterEach {
+    @AfterTest
+    fun free() {
         aliceSigningAccount.free()
     }
 
-    should("return signatures from device key") {
+    private fun runTestWithSetup(block: suspend TestScope.() -> Unit) = runTest {
+        setup()
+        block()
+    }
+
+    @Test
+    fun `return signatures from device key`() = runTestWithSetup {
         val result = cut.signatures(JsonObject(mapOf("key" to JsonPrimitive("value"))))
         result shouldHaveSize 1
         assertSoftly(result.entries.first()) {
@@ -77,16 +89,18 @@ class SignServiceTest : ShouldSpec({
             assertSoftly(value.keys.first()) {
                 this shouldBe instanceOf<Ed25519Key>()
                 require(this is Ed25519Key)
-                keyId shouldBe "ABCDEF"
-                value shouldNot beBlank()
+                id shouldBe "ABCDEF"
+                value.value shouldNot beBlank()
             }
         }
     }
-    should("return signatures from private and public key pair") {
+
+    @Test
+    fun `return signatures from private and public key pair`() = runTestWithSetup {
         val (privateKey, publicKey) = freeAfter(OlmPkSigning.create()) { it.privateKey to it.publicKey }
         val result = cut.signatures(
             JsonObject(mapOf("key" to JsonPrimitive("value"))),
-            SignWith.PrivateKey(privateKey, publicKey)
+            SignWith.KeyPair(privateKey, publicKey)
         )
         result shouldHaveSize 1
         assertSoftly(result.entries.first()) {
@@ -95,12 +109,14 @@ class SignServiceTest : ShouldSpec({
             assertSoftly(value.keys.first()) {
                 this shouldBe instanceOf<Ed25519Key>()
                 require(this is Ed25519Key)
-                keyId shouldBe publicKey
-                value shouldNot beBlank()
+                id shouldBe publicKey
+                value.value shouldNot beBlank()
             }
         }
     }
-    should("ignore unsigned and signature field") {
+
+    @Test
+    fun `ignore unsigned and signature field`() = runTestWithSetup {
         val result1 = cut.signatures(JsonObject(mapOf("key" to JsonPrimitive("value"))))
         val result2 = cut.signatures(
             JsonObject(
@@ -114,7 +130,9 @@ class SignServiceTest : ShouldSpec({
 
         result1 shouldBe result2
     }
-    should("sign and return signed object") {
+
+    @Test
+    fun `sign and return signed object`() = runTestWithSetup {
         val event = StateEvent(
             NameEventContent("room name"),
             EventId("\$eventId"),
@@ -131,12 +149,14 @@ class SignServiceTest : ShouldSpec({
             assertSoftly(value.keys.first()) {
                 this shouldBe instanceOf<Ed25519Key>()
                 require(this is Ed25519Key)
-                keyId shouldBe "ABCDEF"
-                value shouldNot beBlank()
+                id shouldBe "ABCDEF"
+                value.value shouldNot beBlank()
             }
         }
     }
-    should("ignore unsigned field") {
+
+    @Test
+    fun `ignore unsigned field`() = runTestWithSetup {
         val event1 = StateEvent(
             NameEventContent("room name"),
             EventId("\$eventId"),
@@ -158,15 +178,30 @@ class SignServiceTest : ShouldSpec({
         val result2 = cut.sign(event2)
         result1.signatures shouldBe result2.signatures
     }
-    should("sign curve25519") {
+
+    @Test
+    fun `sign curve25519`() = runTestWithSetup {
         cut.signCurve25519Key(
-            Curve25519Key(
-                "AAAAAQ",
-                "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc"
-            )
-        ).signatures?.size shouldBe 1
+            keyId = "AAAAAQ",
+            keyValue = "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc"
+        ).value.signatures?.size shouldBe 1
     }
-    should("verify and return valid") {
+
+    @Test
+    fun `sign curve25519 with fallback`() = runTestWithSetup {
+        cut.signCurve25519Key(
+            keyId = "AAAAAQ",
+            keyValue = "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc"
+        ).value.signatures shouldNotBe
+                cut.signCurve25519Key(
+                    keyId = "AAAAAQ",
+                    keyValue = "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc",
+                    fallback = true,
+                ).value.signatures
+    }
+
+    @Test
+    fun `verify and return valid`() = runTestWithSetup {
         val signedObject = aliceSigningAccountSignService.sign(
             StateEvent(
                 NameEventContent("room name"),
@@ -183,7 +218,26 @@ class SignServiceTest : ShouldSpec({
             mapOf(alice to setOf(Ed25519Key(aliceDevice, aliceSigningAccount.identityKeys.ed25519)))
         ) shouldBe VerifyResult.Valid
     }
-    should("verify and return MissingSignature, when no key found") {
+
+    @Serializable
+    data class TestSign1(val field1: String)
+
+    @Serializable
+    data class TestSign2(val field1: String, val field2: String)
+
+    @Test
+    fun `verify and return valid with unknown fields`() = runTestWithSetup {
+        val signedObject2 = aliceSigningAccountSignService.sign(TestSign2("value1", "value2"))
+        val signedJsonObject2 = json.encodeToString(signedObject2)
+        val signedObject1 = json.decodeFromString<Signed<TestSign1, UserId>>(signedJsonObject2)
+        cut.verify(
+            signedObject1,
+            mapOf(alice to setOf(Ed25519Key(aliceDevice, aliceSigningAccount.identityKeys.ed25519)))
+        ) shouldBe VerifyResult.Valid
+    }
+
+    @Test
+    fun `verify and return MissingSignature when no key found`() = runTestWithSetup {
         val signedObject = aliceSigningAccountSignService.sign(
             StateEvent(
                 NameEventContent("room name"),
@@ -197,7 +251,9 @@ class SignServiceTest : ShouldSpec({
         )
         cut.verify(signedObject, mapOf(bob to setOf())).shouldBeInstanceOf<VerifyResult.MissingSignature>()
     }
-    should("verify and return MissingSignature when no signature found for sigining keys") {
+
+    @Test
+    fun `verify and return MissingSignature when no signature found for sigining keys`() = runTestWithSetup {
         val signedObject = aliceSigningAccountSignService.sign(
             StateEvent(
                 NameEventContent("room name"),
@@ -212,19 +268,21 @@ class SignServiceTest : ShouldSpec({
         cut.verify(signedObject, mapOf(bob to setOf(Ed25519Key("OTHER_DEVCE", "..."))))
             .shouldBeInstanceOf<VerifyResult.MissingSignature>()
     }
-    should("verify SignedCurve25519Key") {
+
+    @Test
+    fun `verify SignedCurve25519Key`() = runTestWithSetup {
         val signedObject = aliceSigningAccountSignService.signCurve25519Key(
-            Curve25519Key(
-                "AAAAAQ",
-                "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc"
-            )
-        )
+            "AAAAAQ",
+            "TbzNpSurZ/tFoTukILOTRB8uB/Ko5MtsyQjCcV2fsnc"
+        ).value
         cut.verify(
             signedObject,
             mapOf(alice to setOf(Ed25519Key(aliceDevice, aliceSigningAccount.identityKeys.ed25519)))
         ) shouldBe VerifyResult.Valid
     }
-    should("return invalid") {
+
+    @Test
+    fun `return invalid`() = runTestWithSetup {
         val signedObject = Signed(
             StateEvent(
                 NameEventContent("room name"),
@@ -249,4 +307,4 @@ class SignServiceTest : ShouldSpec({
             mapOf(alice to setOf(Ed25519Key(aliceDevice, aliceSigningAccount.identityKeys.ed25519)))
         ).shouldBeInstanceOf<VerifyResult.Invalid>()
     }
-})
+}

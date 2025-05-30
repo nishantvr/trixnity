@@ -1,5 +1,7 @@
 plugins {
     kotlin("multiplatform")
+    alias(libs.plugins.kotlinxKover)
+    trixnity.publish
 }
 
 kotlin {
@@ -17,7 +19,7 @@ kotlin {
                 api(libs.ktor.utils)
                 api(libs.kotlinx.coroutines.core)
                 api(libs.okio)
-                implementation(libs.oshai.logging)
+                api(libs.oshai.logging)
             }
         }
         jsMain {
@@ -31,10 +33,12 @@ kotlin {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.kotest.assertions.core)
+                implementation(projects.trixnityTestUtils)
             }
         }
         jvmTest {
             dependencies {
+                implementation(libs.kotest.runner.junit5)
                 implementation(libs.logback.classic)
             }
         }

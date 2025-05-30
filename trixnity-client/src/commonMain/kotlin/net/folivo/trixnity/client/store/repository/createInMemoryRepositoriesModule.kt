@@ -7,6 +7,7 @@ fun createInMemoryRepositoriesModule() = module {
     single<RepositoryTransactionManager> { NoOpRepositoryTransactionManager }
 
     singleOf<AccountRepository>(::InMemoryAccountRepository)
+    singleOf<ServerDataRepository>(::InMemoryServerDataRepository)
     singleOf<OutdatedKeysRepository>(::InMemoryOutdatedKeysRepository)
     singleOf<DeviceKeysRepository>(::InMemoryDeviceKeysRepository)
     singleOf<CrossSigningKeysRepository>(::InMemoryCrossSigningKeysRepository)
@@ -31,4 +32,5 @@ fun createInMemoryRepositoriesModule() = module {
     singleOf<MediaCacheMappingRepository>(::InMemoryMediaCacheMappingRepository)
     singleOf<GlobalAccountDataRepository>(::InMemoryGlobalAccountDataRepository)
     singleOf<RoomAccountDataRepository>(::InMemoryRoomAccountDataRepository)
+    singleOf<UserPresenceRepository>(::InMemoryUserPresenceRepository)
 }

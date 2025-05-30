@@ -1,16 +1,17 @@
 package net.folivo.trixnity.client.store.cache
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import net.folivo.trixnity.utils.concurrentMutableMap
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.InvocationKind
 import kotlin.contracts.contract
 
-internal class ConcurrentObservableMap<K, V> {
+internal class ConcurrentObservableMap<K : Any, V> {
     private val _values = concurrentMutableMap<K, V>()
 
-    val indexes = MutableStateFlow(listOf<ObservableMapIndex<K>>())
+    val indexes = MutableStateFlow(listOf<ObservableCacheIndex<K>>())
 
     sealed interface CompareAndSetResult {
         data object TryAgain : CompareAndSetResult
@@ -40,8 +41,12 @@ internal class ConcurrentObservableMap<K, V> {
 
     suspend fun getOrPut(key: K, defaultValue: () -> V): V =
         _values.read { get(key) }
-            ?: checkNotNull(update(key) { it ?: defaultValue() })
+            ?: checkNotNull(internalUpdate(key) { it ?: defaultValue() })
 
+
+    suspend fun skipPut(key: K) {
+        indexes.first().forEach { it.onSkipPut(key) }
+    }
 
     @OptIn(ExperimentalContracts::class)
     suspend fun update(
@@ -69,7 +74,7 @@ internal class ConcurrentObservableMap<K, V> {
         }
         // inspired by [MutableStateFlow::update]
         while (true) {
-            val oldValue = get(key)
+            val oldValue = _values.read { get(key) }
             val newValue = updater(oldValue)
             val compareAndSetResult = compareAndSet(key, oldValue, newValue)
             when (compareAndSetResult) {
@@ -95,17 +100,14 @@ internal class ConcurrentObservableMap<K, V> {
 
     suspend fun getAll(): Map<K, V> = _values.read { toMap() }
 
+    internal suspend fun <R> internalRead(reader: suspend Map<K, V>.() -> R) = _values.read(reader)
+
     suspend fun removeAll() = _values.write {
         clear()
         indexes.value.forEach { index -> index.onRemoveAll() }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    suspend fun getIndexSubscriptionCount(key: K): Flow<Int> =
-        indexes.flatMapLatest { indexesValue ->
-            if (indexesValue.isEmpty()) flowOf(0)
-            else combine(indexesValue.map { it.getSubscriptionCount(key) }) { subscriptionCounts ->
-                subscriptionCounts.sum()
-            }
-        }
+    suspend fun getIndexSubscriptionCount(key: K): Int =
+        indexes.first().sumOf { it.getSubscriptionCount(key) }
 }

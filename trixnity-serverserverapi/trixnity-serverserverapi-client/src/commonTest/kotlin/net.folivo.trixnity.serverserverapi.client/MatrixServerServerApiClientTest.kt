@@ -4,16 +4,15 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.engine.mock.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import net.folivo.trixnity.core.model.keys.Key
-import net.folivo.trixnity.testutils.mockEngineFactory
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
+import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class MatrixServerServerApiClientTest {
+class MatrixServerServerApiClientTest : TrixnityBaseTest() {
 
     @Test
     fun shouldUseDelegate() = runTest {
@@ -27,7 +26,7 @@ class MatrixServerServerApiClientTest {
             },
             sign = { Key.Ed25519Key("ABC", "signature") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     request.url.host shouldBe "otherHostDelegate"
                     request.url.port shouldBe 443
@@ -35,7 +34,7 @@ class MatrixServerServerApiClientTest {
                     respond("{}")
                 }
             })
-        cut.httpClient.baseClient.get {
+        cut.baseClient.baseClient.get {
             host = "otherHost"
             port = 80
         }
@@ -53,7 +52,7 @@ class MatrixServerServerApiClientTest {
                 Key.Ed25519Key("ABC", "signature")
             },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     request.headers[HttpHeaders.Authorization] shouldBe """X-Matrix origin="myHost",destination="otherHost:80",key="ed25519:ABC",sig="signature""""
                     request.body.toByteArray().decodeToString() shouldBe """{"key":"value"}"""
@@ -61,7 +60,7 @@ class MatrixServerServerApiClientTest {
                     respond("{}")
                 }
             })
-        cut.httpClient.baseClient.post("/test") {
+        cut.baseClient.baseClient.post("/test") {
             host = "otherHost"
             port = 80
             contentType(ContentType.Application.Json)
@@ -81,14 +80,14 @@ class MatrixServerServerApiClientTest {
                 Key.Ed25519Key("ABC", "signature")
             },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     request.headers[HttpHeaders.Authorization] shouldBe """X-Matrix origin="myHost",destination="otherHost:80",key="ed25519:ABC",sig="signature""""
                     endpointCalled = true
                     respond("{}")
                 }
             })
-        cut.httpClient.baseClient.get("/test") {
+        cut.baseClient.baseClient.get("/test") {
             host = "otherHost"
             port = 80
         }

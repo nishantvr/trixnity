@@ -7,8 +7,8 @@ buildscript {
 plugins {
     `maven-publish`
     signing
-    alias(libs.plugins.dokka)
-    alias(libs.plugins.realm).apply(false)
+    id(libs.plugins.dokka.get().pluginId)
+    alias(libs.plugins.kotlinxKover)
     alias(libs.plugins.download).apply(false)
     alias(libs.plugins.kotest).apply(false)
     alias(libs.plugins.mokkery).apply(false)
@@ -16,7 +16,7 @@ plugins {
 
 allprojects {
     group = "net.folivo"
-    version = withVersionSuffix("4.6.3")
+    version = withVersionSuffix(rootProject.libs.versions.trixnity.get())
 
     if (System.getenv("WITH_LOCK")?.toBoolean() == true) {
         dependencyLocking {
@@ -24,88 +24,6 @@ allprojects {
         }
 
         val dependenciesForAll by tasks.registering(DependencyReportTask::class) { }
-    }
-}
-
-subprojects {
-    if (project.name.startsWith("trixnity-")) {
-        apply(plugin = "org.jetbrains.dokka")
-        apply(plugin = "maven-publish")
-        apply(plugin = "signing")
-
-        val dokkaJar by tasks.registering(Jar::class) {
-            dependsOn(tasks.dokkaHtml)
-            from(tasks.dokkaHtml.flatMap { it.outputDirectory })
-            archiveClassifier.set("javadoc")
-            onlyIf { isCI }
-        }
-
-        publishing {
-            repositories {
-                maven {
-                    name = "Release"
-                    val repositoryId = System.getenv("OSSRH_REPOSITORY_ID")
-                    url = uri("https://oss.sonatype.org/service/local/staging/deployByRepositoryId/$repositoryId")
-                    credentials {
-                        username = System.getenv("OSSRH_USERNAME")
-                        password = System.getenv("OSSRH_PASSWORD")
-                    }
-                }
-                maven {
-                    url = uri("${System.getenv("CI_API_V4_URL")}/projects/26519650/packages/maven")
-                    name = "Snapshot"
-                    credentials(HttpHeaderCredentials::class) {
-                        name = "Job-Token"
-                        value = System.getenv("CI_JOB_TOKEN")
-                    }
-                    authentication {
-                        create("header", HttpHeaderAuthentication::class)
-                    }
-                }
-            }
-            publications.configureEach {
-                if (this is MavenPublication) {
-                    pom {
-                        name.set(project.name)
-                        description.set("Multiplatform Kotlin SDK for matrix-protocol")
-                        url.set("https://gitlab.com/trixnity/trixnity")
-                        licenses {
-                            license {
-                                name.set("Apache License 2.0")
-                                url.set("https://www.apache.org/licenses/LICENSE-2.0")
-                            }
-                        }
-                        developers {
-                            developer {
-                                id.set("benkuly")
-                            }
-                        }
-                        scm {
-                            url.set("https://gitlab.com/trixnity/trixnity")
-                        }
-                    }
-                    if (isCI) artifact(dokkaJar)
-                }
-            }
-        }
-        signing {
-            isRequired = isRelease
-            useInMemoryPgpKeys(
-                System.getenv("OSSRH_PGP_KEY_ID"),
-                System.getenv("OSSRH_PGP_KEY"),
-                System.getenv("OSSRH_PGP_PASSWORD")
-            )
-            sign(publishing.publications)
-        }
-        // Workaround for gradle issue:
-        // https://github.com/gradle/gradle/issues/26132
-        // https://youtrack.jetbrains.com/issue/KT-61313/Kotlin-MPP-Gradle-Signing-plugin-Task-linkDebugTestLinuxX64-uses-this-output-of-task-signLinuxX64Publication
-        // https://github.com/gradle/gradle/issues/26091
-        // https://youtrack.jetbrains.com/issue/KT-46466/Kotlin-MPP-publishing-Gradle-7-disables-optimizations-because-of-task-dependencies
-        val signingTasks = tasks.withType<Sign>()
-        tasks.withType<AbstractPublishToMaven>().configureEach {
-            mustRunAfter(signingTasks)
-        }
     }
 }
 
@@ -159,9 +77,80 @@ val trixnityBinaries by tasks.registering {
     dependsOn(extractOpensslBinaries)
 }
 
+dependencies {
+    dokka(projects.trixnityUtils)
+    dokka(projects.trixnityCore)
+    dokka(projects.trixnityCryptoCore)
+    dokka(projects.trixnityCrypto)
+    dokka(projects.trixnityOlm)
+    dokka(projects.trixnityApiClient)
+    dokka(projects.trixnityApiServer)
+    dokka(projects.trixnityClientserverapi.trixnityClientserverapiModel)
+    dokka(projects.trixnityClientserverapi.trixnityClientserverapiClient)
+    dokka(projects.trixnityClientserverapi.trixnityClientserverapiServer)
+    dokka(projects.trixnityServerserverapi.trixnityServerserverapiModel)
+    dokka(projects.trixnityServerserverapi.trixnityServerserverapiClient)
+    dokka(projects.trixnityServerserverapi.trixnityServerserverapiServer)
+    dokka(projects.trixnityApplicationserviceapi.trixnityApplicationserviceapiModel)
+    dokka(projects.trixnityApplicationserviceapi.trixnityApplicationserviceapiServer)
+    dokka(projects.trixnityClient)
+    dokka(projects.trixnityClient.trixnityClientMediaOkio)
+    dokka(projects.trixnityClient.trixnityClientMediaIndexeddb)
+    dokka(projects.trixnityClient.trixnityClientMediaOpfs)
+    dokka(projects.trixnityClient.trixnityClientRepositoryExposed)
+    dokka(projects.trixnityClient.trixnityClientRepositoryIndexeddb)
+    dokka(projects.trixnityClient.trixnityClientRepositoryRoom)
+    dokka(projects.trixnityApplicationservice)
+}
+
+
 val dokkaHtmlToWebsite by tasks.registering(Copy::class) {
-    from(layout.buildDirectory.dir("dokka/htmlMultiModule"))
+    from(layout.buildDirectory.dir("dokka/html"))
     into(layout.projectDirectory.dir("website/static/api"))
     outputs.cacheIf { true }
-    dependsOn(":dokkaHtmlMultiModule")
+    dependsOn(":dokkaGenerate")
+}
+
+kover {
+    dependencies {
+        fun DependencyHandler.addSubProjectsWithKoverAsDependency(project: Project) {
+            for (subProject in project.subprojects) {
+                subProject.afterEvaluate {
+                    if (subProject.plugins.hasPlugin("org.jetbrains.kotlinx.kover"))
+                        kover(subProject)
+                }
+                addSubProjectsWithKoverAsDependency(subProject)
+            }
+        }
+
+        addSubProjectsWithKoverAsDependency(project)
+    }
+    reports {
+        filters {
+            includes.classes("net.folivo.trixnity.*")
+        }
+    }
+}
+
+val testCoverage by tasks.registering {
+    fun collectTasksByName(project: Project, name: String, foundTasks: MutableList<Task>) {
+        project.tasks.findByName(name)?.let { foundTasks.add(it) }
+        project.subprojects.forEach { collectTasksByName(it, name, foundTasks) }
+    }
+
+    val reportTask = tasks.named("koverXmlReport").get()
+    dependsOn(reportTask)
+    doLast {
+        val regex = """<counter type="INSTRUCTION" missed="(\d+)" covered="(\d+)"/>""".toRegex()
+        reportTask.outputs.files.forEach { file ->
+            file.useLines { lines ->
+                val coverage = lines.last(regex::containsMatchIn)
+                regex.find(coverage)?.let { coverageData ->
+                    val covered = coverageData.groupValues[2].toInt()
+                    val missed = coverageData.groupValues[1].toInt()
+                    println("Total test coverage: ${covered * 100 / (missed + covered)}%")
+                }
+            }
+        }
+    }
 }

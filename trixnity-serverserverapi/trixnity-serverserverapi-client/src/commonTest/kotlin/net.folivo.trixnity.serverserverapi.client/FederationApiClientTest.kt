@@ -1,9 +1,10 @@
 package net.folivo.trixnity.serverserverapi.client
 
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import io.ktor.utils.io.*
 import kotlinx.coroutines.test.runTest
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
@@ -17,17 +18,17 @@ import net.folivo.trixnity.core.model.events.m.PresenceDataUnitContent
 import net.folivo.trixnity.core.model.events.m.room.*
 import net.folivo.trixnity.core.model.events.m.space.ChildEventContent
 import net.folivo.trixnity.core.model.keys.*
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.serverserverapi.model.SignedPersistentDataUnit
 import net.folivo.trixnity.serverserverapi.model.federation.*
 import net.folivo.trixnity.serverserverapi.model.federation.OnBindThirdPid.Request.ThirdPartyInvite
 import net.folivo.trixnity.serverserverapi.model.federation.SendTransaction.Response.PDUProcessingResult
-import net.folivo.trixnity.testutils.mockEngineFactory
+import net.folivo.trixnity.serverserverapi.model.federation.ThumbnailResizingMethod.SCALE
+import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-@OptIn(ExperimentalCoroutinesApi::class)
-class FederationApiClientTest {
-
+class FederationApiClientTest : TrixnityBaseTest() {
     private val pdu: SignedPersistentDataUnit<*> = Signed(
         PersistentDataUnit.PersistentDataUnitV3.PersistentMessageDataUnitV3(
             authEvents = listOf(),
@@ -85,7 +86,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/send/someTransactionId", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -164,7 +165,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/event_auth/!room:server/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Get, request.method)
@@ -192,7 +193,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/backfill/!room:server?v=%241event&limit=10",
@@ -227,7 +228,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/get_missing_events/!room:server", request.url.fullPath)
                     assertEquals(HttpMethod.Post, request.method)
@@ -281,7 +282,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/event/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Get, request.method)
@@ -313,7 +314,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/state/!room:server?event_id=%241event",
@@ -346,7 +347,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/state_ids/!room:server?event_id=%241event",
@@ -379,7 +380,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/make_join/!room:server/@alice:example.com?ver=3",
@@ -441,7 +442,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v2/send_join/!room:server/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -581,7 +582,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/make_knock/!room:server/@alice:example.com?ver=3",
@@ -641,7 +642,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/send_knock/!room:server/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -748,7 +749,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v2/invite/!room:server/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -905,7 +906,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/make_leave/!room:server/@alice:example.com",
@@ -965,7 +966,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v2/send_leave/!room:server/$1event", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -1038,7 +1039,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals("/_matrix/federation/v1/3pid/onbind", request.url.fullPath)
                     assertEquals(HttpMethod.Put, request.method)
@@ -1106,7 +1107,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/exchange_third_party_invite/!room:server",
@@ -1197,7 +1198,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/publicRooms?include_all_networks=false&limit=5&since=since&third_party_instance_id=instance",
@@ -1262,7 +1263,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/publicRooms",
@@ -1340,7 +1341,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/hierarchy/!room:server?suggested_only=true",
@@ -1477,7 +1478,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/query/directory?room_alias=%23alias%3Aserver",
@@ -1520,7 +1521,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/query/profile?user_id=%40user%3Aserver&field=displayname",
@@ -1555,7 +1556,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/openid/userinfo?access_token=token",
@@ -1587,7 +1588,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/user/devices/@alice:example.com",
@@ -1721,7 +1722,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/user/keys/claim",
@@ -1774,16 +1775,17 @@ class FederationApiClientTest {
                 UserId("@alice:example.com") to mapOf(
                     "JLAFKJWSCS" to keysOf(
                         Key.SignedCurve25519Key(
-                            "AAAAHg",
-                            "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs",
-                            mapOf(
+                            id = "AAAAHg",
+                            value = "zKbLg+NrIjpnagy+pIY6uPL4ZwEG2v+8F9lmgsnlZzs",
+                            fallback = true,
+                            signatures = mapOf(
                                 UserId("@alice:example.com") to keysOf(
                                     Key.Ed25519Key(
                                         "JLAFKJWSCS",
                                         "FLWxXqGbwrb8SM3Y795eB6OA8bwBcoMZFXBqnTn58AYWZSqiD45tlBVcDa2L7RwdKXebW/VzDlnfVJ+9jok1Bw"
                                     )
                                 )
-                            ), true
+                            )
                         )
                     )
                 )
@@ -1798,7 +1800,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/user/keys/query",
@@ -1942,7 +1944,7 @@ class FederationApiClientTest {
             getDelegatedDestination = { host, port -> host to port },
             sign = { Key.Ed25519Key("key", "value") },
             getRoomVersion = { "3" },
-            httpClientFactory = mockEngineFactory {
+            httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
                         "/_matrix/federation/v1/timestamp_to_event/!room:server?ts=24&dir=f",
@@ -1969,5 +1971,179 @@ class FederationApiClientTest {
             eventId = EventId("$143273582443PhrSn:example.org"),
             originTimestamp = 1432735824653,
         )
+    }
+
+    @Test
+    fun shouldDownloadMediaStream() = runTest {
+        val matrixRestClient = MatrixServerServerApiClientImpl(
+            hostname = "hostname",
+            getDelegatedDestination = { host, port -> host to port },
+            sign = { Key.Ed25519Key("key", "value") },
+            getRoomVersion = { "3" },
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/federation/v1/media/download/mediaId123",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        """
+                            --boundary
+                            Content-Type: application/json
+
+                            {}
+                            --boundary
+                            Content-Length: 22
+                            Content-Type: text/plain
+                            Content-Disposition: attachment; filename=example.txt
+
+                            a multiline
+                            text file
+                            --boundary--
+
+                        """.trimIndent().replace("\n", "\r\n"),
+                        HttpStatusCode.OK,
+                        headersOf(
+                            HttpHeaders.ContentType,
+                            ContentType.MultiPart.Mixed.withParameter("boundary", "boundary").toString()
+                        )
+                    )
+                }
+            })
+        matrixRestClient.federation.downloadMedia("mediaId123") { media ->
+            media.shouldBeInstanceOf<Media.Stream>()
+            media.contentLength shouldBe 22
+            media.contentType shouldBe ContentType.Text.Plain
+            media.contentDisposition shouldBe ContentDisposition("attachment").withParameter("filename", "example.txt")
+            media.content.toByteArray().decodeToString() shouldBe "a multiline\r\ntext file"
+        }.getOrThrow()
+    }
+
+    @Test
+    fun shouldDownloadMediaRedirect() = runTest {
+        val matrixRestClient = MatrixServerServerApiClientImpl(
+            hostname = "hostname",
+            getDelegatedDestination = { host, port -> host to port },
+            sign = { Key.Ed25519Key("key", "value") },
+            getRoomVersion = { "3" },
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/federation/v1/media/download/mediaId123",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        """
+                            --boundary
+                            Content-Type: application/json
+
+                            {}
+                            --boundary
+                            Location: https://example.org/mediablabla
+                            
+                            --boundary--
+
+                        """.trimIndent().replace("\n", "\r\n"),
+                        HttpStatusCode.OK,
+                        headersOf(
+                            HttpHeaders.ContentType,
+                            ContentType.MultiPart.Mixed.withParameter("boundary", "boundary").toString()
+                        )
+                    )
+                }
+            })
+        matrixRestClient.federation.downloadMedia("mediaId123") { media ->
+            media.shouldBeInstanceOf<Media.Redirect>()
+            media.location shouldBe "https://example.org/mediablabla"
+        }.getOrThrow()
+    }
+
+    @Test
+    fun shouldDownloadThumbnailStream() = runTest {
+        val matrixRestClient = MatrixServerServerApiClientImpl(
+            hostname = "hostname",
+            getDelegatedDestination = { host, port -> host to port },
+            sign = { Key.Ed25519Key("key", "value") },
+            getRoomVersion = { "3" },
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/federation/v1/media/thumbnail/mediaId123?width=64&height=64&method=scale",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        """
+                            --boundary
+                            Content-Type: application/json
+
+                            {}
+                            --boundary
+                            Content-Length: 22
+                            Content-Type: text/plain
+                            Content-Disposition: attachment; filename=example.txt
+
+                            a multiline
+                            text file
+                            --boundary--
+
+                        """.trimIndent().replace("\n", "\r\n"),
+                        HttpStatusCode.OK,
+                        headersOf(
+                            HttpHeaders.ContentType,
+                            ContentType.MultiPart.Mixed.withParameter("boundary", "boundary").toString()
+                        )
+                    )
+                }
+            })
+        matrixRestClient.federation.downloadThumbnail("mediaId123", 64, 64, SCALE) { media ->
+            media.shouldBeInstanceOf<Media.Stream>()
+            media.contentLength shouldBe 22
+            media.contentType shouldBe ContentType.Text.Plain
+            media.contentDisposition shouldBe ContentDisposition("attachment").withParameter("filename", "example.txt")
+            media.content.toByteArray().decodeToString() shouldBe "a multiline\r\ntext file"
+        }.getOrThrow()
+    }
+
+    @Test
+    fun shouldDownloadThumbnailRedirect() = runTest {
+        val matrixRestClient = MatrixServerServerApiClientImpl(
+            hostname = "hostname",
+            getDelegatedDestination = { host, port -> host to port },
+            sign = { Key.Ed25519Key("key", "value") },
+            getRoomVersion = { "3" },
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/federation/v1/media/thumbnail/mediaId123?width=64&height=64&method=scale",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        """
+                            --boundary
+                            Content-Type: application/json
+
+                            {}
+                            --boundary
+                            Location: https://example.org/mediablabla
+                            
+                            --boundary--
+
+                        """.trimIndent().replace("\n", "\r\n"),
+                        HttpStatusCode.OK,
+                        headersOf(
+                            HttpHeaders.ContentType,
+                            ContentType.MultiPart.Mixed.withParameter("boundary", "boundary").toString()
+                        )
+                    )
+                }
+            })
+        matrixRestClient.federation.downloadThumbnail("mediaId123", 64, 64, SCALE) { media ->
+            media.shouldBeInstanceOf<Media.Redirect>()
+            media.location shouldBe "https://example.org/mediablabla"
+        }.getOrThrow()
     }
 }

@@ -1,7 +1,6 @@
 package net.folivo.trixnity.client.key
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import korlibs.io.async.async
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -29,13 +28,14 @@ import net.folivo.trixnity.core.model.events.roomIdOrNull
 import net.folivo.trixnity.core.model.keys.*
 import net.folivo.trixnity.core.subscribeEventList
 import net.folivo.trixnity.core.unsubscribeOnCompletion
+import net.folivo.trixnity.crypto.key.get
 import net.folivo.trixnity.crypto.olm.membershipsAllowedToReceiveKey
 import net.folivo.trixnity.crypto.sign.SignService
 import net.folivo.trixnity.crypto.sign.VerifyResult
 import net.folivo.trixnity.crypto.sign.verify
 import kotlin.time.Duration.Companion.seconds
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.key.OutdatedKeysHandler")
 
 class OutdatedKeysHandler(
     private val api: MatrixClientServerApiClient,
@@ -75,17 +75,16 @@ class OutdatedKeysHandler(
                 val startTrackingKeys = deviceList?.changed?.filter { keyStore.isTracked(it) }?.toSet().orEmpty()
                     .let { if (trackOwnKey) it + userInfo.userId else it } // always track own key
                 val stopTrackingKeys = deviceList?.left.orEmpty() - userInfo.userId // always track own key
-
-                trackKeys(
-                    start = startTrackingKeys,
-                    stop = stopTrackingKeys,
-                    reason = "device list"
+                updateKeyTracking(
+                    startTracking = startTrackingKeys,
+                    stopTracking = stopTrackingKeys,
+                    reason = "device list",
                 )
             } else if (trackOwnKey) {
-                trackKeys(
-                    start = setOf(userInfo.userId),
-                    stop = setOf(),
-                    reason = "device list"
+                updateKeyTracking(
+                    startTracking = setOf(userInfo.userId),
+                    stopTracking = setOf(),
+                    reason = "device list",
                 )
             }
         }
@@ -97,41 +96,42 @@ class OutdatedKeysHandler(
         // We want to load keys lazily. We don't have any e2e sessions in the initial sync, so we can skip it.
         if (syncState != SyncState.INITIAL_SYNC) {
             val stopTrackingKeys = mutableSetOf<UserId>()
-            val joinedEncryptedRooms = async(start = CoroutineStart.LAZY) { roomStore.encryptedJoinedRooms() }
-
+            val encryptedRooms by lazy { async { roomStore.encryptedRooms() } }
             events.forEach { event ->
-                val room = roomStore.get(event.roomId).first()
-                if (room?.encrypted == true) {
-                    log.trace { "update keys from changed membership (event=$event)" }
-                    val userId = UserId(event.stateKey)
-                    if (keyStore.isTracked(userId)) {
-                        val isActiveMemberOfAnyOtherEncryptedRoom =
-                            roomStateStore.getByRooms<MemberEventContent>(joinedEncryptedRooms.await(), userId.full)
-                                .any {
-                                    val membership = it.content.membership
+                roomStore.get(event.roomId).first()?.let { room ->
+                    if (room.encrypted) {
+                        log.trace { "update keys from changed membership (event=$event)" }
+                        val userId = UserId(event.stateKey)
+                        if (userId != userInfo.userId && keyStore.isTracked(userId)) {
+                            val isActiveMemberOfAnyOtherEncryptedRoom =
+                                roomStateStore.getByRooms<MemberEventContent>(
+                                    encryptedRooms.await(),
+                                    userId.full,
+                                ).any { event ->
+                                    val membership = event.content.membership
                                     membership == Membership.JOIN || membership == Membership.INVITE
                                 }
-                        if (!isActiveMemberOfAnyOtherEncryptedRoom) {
-                            stopTrackingKeys.add(userId)
+                            if (!isActiveMemberOfAnyOtherEncryptedRoom) {
+                                stopTrackingKeys.add(userId)
+                            }
                         }
                     }
                 }
             }
-            trackKeys(
-                start = setOf(),
-                stop = stopTrackingKeys,
-                reason = "member event"
+            updateKeyTracking(
+                startTracking = setOf(),
+                stopTracking = stopTrackingKeys,
+                reason = "member event",
             )
-            joinedEncryptedRooms.cancelAndJoin()
         }
     }
 
-    private suspend fun trackKeys(start: Set<UserId>, stop: Set<UserId>, reason: String) {
-        if (start.isNotEmpty() || stop.isNotEmpty()) {
+    private suspend fun updateKeyTracking(startTracking: Set<UserId>, stopTracking: Set<UserId>, reason: String) {
+        if (startTracking.isNotEmpty() || stopTracking.isNotEmpty()) {
             tm.transaction {
-                log.debug { "change tracking keys because of $reason (start=$start stop=$stop)" }
-                keyStore.updateOutdatedKeys { it + start - stop }
-                stop.forEach { userId ->
+                log.debug { "change tracking keys because of $reason (start=$startTracking stop=$stopTracking)" }
+                keyStore.updateOutdatedKeys { it + startTracking - stopTracking }
+                stopTracking.forEach { userId ->
                     keyStore.deleteDeviceKeys(userId)
                     keyStore.deleteCrossSigningKeys(userId)
                 }
@@ -140,7 +140,7 @@ class OutdatedKeysHandler(
     }
 
     private val loopSyncStates = setOf(SyncState.STARTED, SyncState.INITIAL_SYNC, SyncState.RUNNING)
-    internal suspend fun updateLoop() {
+    private suspend fun updateLoop() {
         val requestedState =
             combine(
                 currentSyncState,
@@ -172,15 +172,18 @@ class OutdatedKeysHandler(
             deviceKeys = userIds.associateWith { emptySet() },
         ).getOrThrow()
 
-        val joinedEncryptedRooms = async(start = CoroutineStart.LAZY) { roomStore.encryptedJoinedRooms() }
-        val membershipsAllowedToReceiveKey = async(start = CoroutineStart.LAZY) {
-            val historyVisibilities =
-                roomStateStore.getByRooms<HistoryVisibilityEventContent>(joinedEncryptedRooms.await())
-                    .mapNotNull { event ->
-                        event.roomIdOrNull?.let { it to event.content.historyVisibility }
-                    }
-                    .toMap()
-            joinedEncryptedRooms.await().associateWith { historyVisibilities[it].membershipsAllowedToReceiveKey }
+        val encryptedRooms by lazy { async { roomStore.encryptedRooms() } }
+        val membershipsAllowedToReceiveKey by lazy {
+            async {
+                val historyVisibilities =
+                    roomStateStore.getByRooms<HistoryVisibilityEventContent>(encryptedRooms.await())
+                        .mapNotNull { event ->
+                            event.roomIdOrNull?.let { it to event.content.historyVisibility }
+                        }
+                        .toMap()
+                encryptedRooms.await()
+                    .associateWith { historyVisibilities[it].membershipsAllowedToReceiveKey }
+            }
         }
 
         userIds.chunked(25).forEach { userIdChunk ->
@@ -222,7 +225,7 @@ class OutdatedKeysHandler(
                             handleOutdatedDeviceKeys(
                                 userId = userId,
                                 devices = devices,
-                                getJoinedEncryptedRooms = joinedEncryptedRooms,
+                                encryptedRooms = encryptedRooms,
                                 getMembershipsAllowedToReceiveKey = membershipsAllowedToReceiveKey
                             )
                         }
@@ -237,8 +240,6 @@ class OutdatedKeysHandler(
             }
             yield()
         }
-        joinedEncryptedRooms.cancelAndJoin()
-        membershipsAllowedToReceiveKey.cancelAndJoin()
         log.debug { "finished update outdated keys of $userIds" }
     }
 
@@ -275,7 +276,7 @@ class OutdatedKeysHandler(
     private suspend fun handleOutdatedDeviceKeys(
         userId: UserId,
         devices: Map<String, SignedDeviceKeys>,
-        getJoinedEncryptedRooms: Deferred<Set<RoomId>>,
+        encryptedRooms: Deferred<Set<RoomId>>,
         getMembershipsAllowedToReceiveKey: Deferred<Map<RoomId, Set<Membership>>>
     ) {
         val oldDevices = keyStore.getDeviceKeys(userId).first().orEmpty()
@@ -297,7 +298,7 @@ class OutdatedKeysHandler(
         // we can do this, because an outbound megolm session does only exist, when loadMembers has been called
         when {
             removedDevices.isNotEmpty() -> {
-                getJoinedEncryptedRooms.await()
+                encryptedRooms.await()
                     .also {
                         if (it.isNotEmpty()) log.debug { "reset megolm sessions in rooms $it because of removed devices $removedDevices from $userId" }
                     }.forEach { roomId ->
@@ -306,7 +307,7 @@ class OutdatedKeysHandler(
             }
 
             addedDevices.isNotEmpty() -> {
-                val joinedEncryptedRooms = getJoinedEncryptedRooms.await()
+                val joinedEncryptedRooms = encryptedRooms.await()
                 if (joinedEncryptedRooms.isNotEmpty()) {
                     coroutineScope {
                         val memberships = async {

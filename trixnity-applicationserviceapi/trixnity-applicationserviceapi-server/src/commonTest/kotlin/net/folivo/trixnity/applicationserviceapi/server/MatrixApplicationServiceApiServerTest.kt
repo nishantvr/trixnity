@@ -18,6 +18,7 @@ import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 import net.folivo.trixnity.core.model.events.m.room.MemberEventContent
 import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -45,12 +46,12 @@ class TestApplicationServiceApiServerHandler : ApplicationServiceApiServerHandle
 
     override suspend fun hasUser(userId: UserId) {
         requestedUser = userId
-        if (!hasUser) throw MatrixServerException(HttpStatusCode.NotFound, ErrorResponse.NotFound())
+        if (!hasUser) throw MatrixServerException(HttpStatusCode.NotFound, ErrorResponse.NotFound(""))
     }
 
     override suspend fun hasRoomAlias(roomAlias: RoomAliasId) {
         requestedRoom = roomAlias
-        if (!hasRoom) throw MatrixServerException(HttpStatusCode.NotFound, ErrorResponse.NotFound())
+        if (!hasRoom) throw MatrixServerException(HttpStatusCode.NotFound, ErrorResponse.NotFound(""))
     }
 
     override suspend fun ping(txnId: String?) {
@@ -59,7 +60,7 @@ class TestApplicationServiceApiServerHandler : ApplicationServiceApiServerHandle
 
 }
 
-class MatrixApplicationServiceApiServerTest {
+class MatrixApplicationServiceApiServerTest : TrixnityBaseTest() {
 
     @Test
     fun `should authorize`() = testApplication {

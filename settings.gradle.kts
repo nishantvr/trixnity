@@ -30,16 +30,15 @@ include(
     "trixnity-client:client-repository-test",
     "trixnity-client:trixnity-client-repository-exposed",
     "trixnity-client:trixnity-client-repository-indexeddb",
-    "trixnity-client:trixnity-client-repository-realm",
     "trixnity-client:trixnity-client-repository-room",
 )
 include("trixnity-applicationservice")
-include("test-utils")
+include("trixnity-test-utils")
+include("ktor-test-utils")
 
 buildCache {
     local {
         directory = File(rootDir, ".gradle").resolve("build-cache")
-        removeUnusedEntriesAfterDays = 30
     }
 }
 
@@ -59,5 +58,7 @@ dependencyResolutionManagement {
 }
 
 plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version ("0.8.0") // https://github.com/gradle/foojay-toolchains/tags
+    id("org.gradle.toolchains.foojay-resolver-convention") version ("0.9.0") // https://github.com/gradle/foojay-toolchains/tags
 }
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

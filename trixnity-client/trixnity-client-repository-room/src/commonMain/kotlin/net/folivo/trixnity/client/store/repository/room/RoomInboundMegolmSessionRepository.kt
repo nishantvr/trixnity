@@ -1,17 +1,12 @@
 package net.folivo.trixnity.client.store.repository.room
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
+import androidx.room.*
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.store.repository.InboundMegolmSessionRepository
 import net.folivo.trixnity.client.store.repository.InboundMegolmSessionRepositoryKey
 import net.folivo.trixnity.core.model.RoomId
-import net.folivo.trixnity.core.model.keys.Key
+import net.folivo.trixnity.core.model.keys.KeyValue
+import net.folivo.trixnity.core.model.keys.KeyValue.Curve25519KeyValue
 import net.folivo.trixnity.crypto.olm.StoredInboundMegolmSession
 
 @Entity(
@@ -54,19 +49,21 @@ internal class RoomInboundMegolmSessionRepository(
 ) : InboundMegolmSessionRepository {
     private val dao = db.inboundMegolmSession()
 
-    override suspend fun get(key: InboundMegolmSessionRepositoryKey): StoredInboundMegolmSession? =
+    override suspend fun get(key: InboundMegolmSessionRepositoryKey): StoredInboundMegolmSession? = withRoomRead {
         dao.get(key.sessionId, key.roomId)
             ?.toModel()
+    }
 
-    override suspend fun getByNotBackedUp(): Set<StoredInboundMegolmSession> =
+    override suspend fun getByNotBackedUp(): Set<StoredInboundMegolmSession> = withRoomRead {
         dao.getNotBackedUp()
             .map { entity -> entity.toModel() }
             .toSet()
+    }
 
     override suspend fun save(
         key: InboundMegolmSessionRepositoryKey,
         value: StoredInboundMegolmSession
-    ) {
+    ) = withRoomWrite {
         dao.insert(
             RoomInboundMegolmSession(
                 senderKey = value.senderKey.value,
@@ -82,23 +79,23 @@ internal class RoomInboundMegolmSessionRepository(
         )
     }
 
-    override suspend fun delete(key: InboundMegolmSessionRepositoryKey) {
+    override suspend fun delete(key: InboundMegolmSessionRepositoryKey) = withRoomWrite {
         dao.delete(key.sessionId, key.roomId)
     }
 
-    override suspend fun deleteAll() {
+    override suspend fun deleteAll() = withRoomWrite {
         dao.deleteAll()
     }
 
     private fun RoomInboundMegolmSession.toModel(): StoredInboundMegolmSession =
         StoredInboundMegolmSession(
-            senderKey = Key.Curve25519Key(keyId = null, senderKey),
+            senderKey = Curve25519KeyValue(senderKey),
             sessionId = sessionId,
             roomId = roomId,
             firstKnownIndex = firstKnownIndex,
             hasBeenBackedUp = hasBeenBackedUp,
             isTrusted = isTrusted,
-            senderSigningKey = Key.Ed25519Key(keyId = null, senderSigningKey),
+            senderSigningKey = KeyValue.Ed25519KeyValue(senderSigningKey),
             forwardingCurve25519KeyChain = json.decodeFromString(forwardingCurve25519KeyChain),
             pickled = pickled
         )

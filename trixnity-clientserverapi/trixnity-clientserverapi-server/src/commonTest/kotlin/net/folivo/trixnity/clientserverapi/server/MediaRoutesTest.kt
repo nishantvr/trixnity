@@ -10,19 +10,20 @@ import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.http.content.*
 import io.ktor.server.application.*
-import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.*
 import io.ktor.utils.io.charsets.*
 import kotlinx.coroutines.runBlocking
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.media.*
+import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class MediaRoutesTest {
+class MediaRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -32,7 +33,14 @@ class MediaRoutesTest {
         application {
             install(ConvertMediaPlugin)
             installMatrixAccessTokenAuth {
-                authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
+                authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
+                }
             }
             matrixApiServer(json) {
                 mediaApiRoutes(handlerMock, json, mapping)
@@ -51,7 +59,7 @@ class MediaRoutesTest {
         initCut()
         everySuspend { handlerMock.getMediaConfig(any()) }
             .returns(GetMediaConfig.Response(maxUploadSize = 50000000))
-        val response = client.get("/_matrix/media/v3/config") { bearerAuth("token") }
+        val response = client.get("/_matrix/client/v1/media/config") { bearerAuth("token") }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
@@ -125,6 +133,38 @@ class MediaRoutesTest {
     }
 
     @Test
+    fun shouldUploadJsonMedia() = testApplication {
+        initCut()
+        everySuspend { handlerMock.uploadMedia(any()) }
+            .returns(UploadMedia.Response("mxc://example.com/AQwafuaFswefuhsfAFAgsw"))
+        val response = client.post("/_matrix/media/v3/upload?filename=testFile.json") {
+            bearerAuth("token")
+            setBody(object : OutgoingContent.ReadChannelContent() {
+                override fun readFrom() = ByteReadChannel("{}")
+                override val contentLength = 2L
+                override val contentType = ContentType.Application.Json
+            })
+        }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            this.body<String>() shouldBe """
+                {
+                  "content_uri":"mxc://example.com/AQwafuaFswefuhsfAFAgsw"
+                }
+            """.trimToFlatJson()
+        }
+        verifySuspend {
+            handlerMock.uploadMedia(assert {
+                it.endpoint.filename shouldBe "testFile.json"
+                it.requestBody.contentType shouldBe ContentType.Application.Json
+                it.requestBody.contentLength shouldBe 2
+                runBlocking { it.requestBody.content.readUTF8Line() shouldBe "{}" }
+            })
+        }
+    }
+
+    @Test
     fun shouldUploadMediaByContentUri() = testApplication {
         initCut()
         everySuspend { handlerMock.uploadMediaByContentUri(any()) }
@@ -166,25 +206,87 @@ class MediaRoutesTest {
                     content = ByteReadChannel("test"),
                     contentLength = 4L,
                     contentType = ContentType.Text.Plain,
-                    filename = "testFile.txt"
+                    contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.txt")
                 )
             )
         val response =
-            client.get("/_matrix/media/v3/download/matrix.org:443/ascERGshawAWawugaAcauga?allow_remote=false") {
+            client.get("/_matrix/client/v1/media/download/matrix.org:443/ascERGshawAWawugaAcauga") {
                 bearerAuth("token")
             }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Text.Plain
             this.contentLength() shouldBe 4
-            this.headers[HttpHeaders.ContentDisposition] shouldBe "testFile.txt"
+            this.headers[HttpHeaders.ContentDisposition] shouldBe "attachment; filename=testFile.txt"
             this.body<ByteReadChannel>().readUTF8Line() shouldBe "test"
         }
         verifySuspend {
             handlerMock.downloadMedia(assert {
                 it.endpoint.serverName shouldBe "matrix.org:443"
                 it.endpoint.mediaId shouldBe "ascERGshawAWawugaAcauga"
-                it.endpoint.allowRemote shouldBe false
+            })
+        }
+    }
+
+    @Test
+    fun shouldDownloadJsonMedia() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadMedia(any()) }
+            .returns(
+                Media(
+                    content = ByteReadChannel("{}"),
+                    contentLength = 2L,
+                    contentType = ContentType.Application.Json,
+                    contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.json")
+                )
+            )
+        val response =
+            client.get("/_matrix/client/v1/media/download/matrix.org:443/ascERGshawAWawugaAcauga") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json
+            this.contentLength() shouldBe 2
+            this.headers[HttpHeaders.ContentDisposition] shouldBe "attachment; filename=testFile.json"
+            this.body<ByteReadChannel>().readUTF8Line() shouldBe "{}"
+        }
+        verifySuspend {
+            handlerMock.downloadMedia(assert {
+                it.endpoint.serverName shouldBe "matrix.org:443"
+                it.endpoint.mediaId shouldBe "ascERGshawAWawugaAcauga"
+            })
+        }
+    }
+
+    @Test
+    fun shouldDownloadMediaWithFileName() = testApplication {
+        initCut()
+        everySuspend { handlerMock.downloadMediaWithFileName(any()) }
+            .returns(
+                Media(
+                    content = ByteReadChannel("test"),
+                    contentLength = 4L,
+                    contentType = ContentType.Text.Plain,
+                    contentDisposition = ContentDisposition("attachment").withParameter("filename", "testFile.txt")
+                )
+            )
+        val response =
+            client.get("/_matrix/client/v1/media/download/matrix.org:443/ascERGshawAWawugaAcauga/testFile.txt") {
+                bearerAuth("token")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Text.Plain
+            this.contentLength() shouldBe 4
+            this.headers[HttpHeaders.ContentDisposition] shouldBe "attachment; filename=testFile.txt"
+            this.body<ByteReadChannel>().readUTF8Line() shouldBe "test"
+        }
+        verifySuspend {
+            handlerMock.downloadMediaWithFileName(assert {
+                it.endpoint.serverName shouldBe "matrix.org:443"
+                it.endpoint.mediaId shouldBe "ascERGshawAWawugaAcauga"
+                it.endpoint.fileName shouldBe "testFile.txt"
             })
         }
     }
@@ -198,18 +300,19 @@ class MediaRoutesTest {
                     content = ByteReadChannel("test"),
                     contentLength = 4L,
                     contentType = ContentType.Text.Plain,
-                    filename = "testFile.txt"
+                    contentDisposition = ContentDisposition("attachment")
+                        .withParameter("filename", "testFile.txt")
                 )
             )
         val response =
-            client.get("/_matrix/media/v3/thumbnail/matrix.org:443/ascERGshawAWawugaAcauga?width=64&height=64&method=scale&allow_remote=false") {
+            client.get("/_matrix/client/v1/media/thumbnail/matrix.org:443/ascERGshawAWawugaAcauga?width=64&height=64&method=scale") {
                 bearerAuth("token")
             }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Text.Plain
             this.contentLength() shouldBe 4
-            this.headers[HttpHeaders.ContentDisposition] shouldBe "testFile.txt"
+            this.headers[HttpHeaders.ContentDisposition] shouldBe "attachment; filename=testFile.txt"
             this.body<ByteReadChannel>().readUTF8Line() shouldBe "test"
         }
         verifySuspend {
@@ -219,7 +322,6 @@ class MediaRoutesTest {
                 it.endpoint.width shouldBe 64
                 it.endpoint.height shouldBe 64
                 it.endpoint.method shouldBe ThumbnailResizingMethod.SCALE
-                it.endpoint.allowRemote shouldBe false
             })
         }
     }
@@ -234,7 +336,7 @@ class MediaRoutesTest {
                     imageUrl = "mxc://example.com/ascERGshawAWawugaAcauga"
                 )
             )
-        val response = client.get("/_matrix/media/v3/preview_url?url=someUrl") { bearerAuth("token") }
+        val response = client.get("/_matrix/client/v1/media/preview_url?url=someUrl") { bearerAuth("token") }
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)

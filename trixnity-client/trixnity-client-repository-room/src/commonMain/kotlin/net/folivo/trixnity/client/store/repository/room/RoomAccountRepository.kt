@@ -13,11 +13,13 @@ data class RoomAccount(
     val userId: UserId? = null,
     val deviceId: String? = null,
     val accessToken: String? = null,
+    val refreshToken: String? = null,
     val syncBatchToken: String? = null,
     val filterId: String? = null,
     val backgroundFilterId: String? = null,
     val displayName: String? = null,
     val avatarUrl: String? = null,
+    val isLocked: Boolean = false,
 )
 
 @Dao
@@ -41,23 +43,26 @@ internal class RoomAccountRepository(
 
     private val dao = db.account()
 
-    override suspend fun get(key: Long): Account? =
+    override suspend fun get(key: Long): Account? = withRoomRead {
         dao.get(key)?.let { entity ->
             Account(
-                olmPickleKey = entity.olmPickleKey,
-                baseUrl = entity.baseUrl,
-                userId = entity.userId,
-                deviceId = entity.deviceId,
+                olmPickleKey = entity.olmPickleKey ?: throw IllegalStateException("olmPickleKey not found"),
+                baseUrl = entity.baseUrl ?: throw IllegalStateException("baseUrl not found"),
+                userId = entity.userId ?: throw IllegalStateException("userId not found"),
+                deviceId = entity.deviceId ?: throw IllegalStateException("deviceId not found"),
                 accessToken = entity.accessToken,
+                refreshToken = entity.refreshToken,
                 syncBatchToken = entity.syncBatchToken,
                 filterId = entity.filterId,
                 backgroundFilterId = entity.backgroundFilterId,
                 displayName = entity.displayName,
                 avatarUrl = entity.avatarUrl,
+                isLocked = entity.isLocked,
             )
         }
+    }
 
-    override suspend fun save(key: Long, value: Account) {
+    override suspend fun save(key: Long, value: Account) = withRoomWrite {
         dao.insert(
             RoomAccount(
                 id = key,
@@ -66,20 +71,22 @@ internal class RoomAccountRepository(
                 userId = value.userId,
                 deviceId = value.deviceId,
                 accessToken = value.accessToken,
+                refreshToken = value.refreshToken,
                 syncBatchToken = value.syncBatchToken,
                 filterId = value.filterId,
                 backgroundFilterId = value.backgroundFilterId,
                 displayName = value.displayName,
                 avatarUrl = value.avatarUrl,
+                isLocked = value.isLocked,
             )
         )
     }
 
-    override suspend fun delete(key: Long) {
+    override suspend fun delete(key: Long) = withRoomWrite {
         dao.delete(key)
     }
 
-    override suspend fun deleteAll() {
+    override suspend fun deleteAll() = withRoomWrite {
         dao.deleteAll()
     }
 }

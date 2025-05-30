@@ -1,12 +1,11 @@
 package net.folivo.trixnity.client.store.repository.room
 
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.TypeConverters
+import androidx.room.*
 
 @Database(
     entities = [
         RoomAccount::class,
+        RoomServerData::class,
         RoomCrossSigningKeys::class,
         RoomDeviceKeys::class,
         RoomGlobalAccountData::class,
@@ -26,13 +25,17 @@ import androidx.room.TypeConverters
         RoomRoom::class,
         RoomRoomState::class,
         RoomRoomUser::class,
+        RoomUserPresence::class,
         RoomRoomUserReceipts::class,
         RoomSecretKeyRequest::class,
         RoomSecrets::class,
         RoomTimelineEventRelation::class,
         RoomTimelineEvent::class,
     ],
-    version = 2, // tick this value when any entity classes change
+    version = 4, // tick this value when any entity classes change
+    autoMigrations = [
+        AutoMigration(from = 3, to = 4)
+    ],
     exportSchema = true,
 )
 @TypeConverters(
@@ -43,8 +46,11 @@ import androidx.room.TypeConverters
     RoomIdConverter::class,
     UserIdConverter::class,
 )
+
+@ConstructedBy(TrixnityRoomDatabaseConstructor::class)
 abstract class TrixnityRoomDatabase : RoomDatabase() {
     abstract fun account(): AccountDao
+    abstract fun serverData(): ServerDataDao
     abstract fun crossSigningKeys(): CrossSigningKeysDao
     abstract fun deviceKeys(): DeviceKeysDao
     abstract fun globalAccountData(): GlobalAccountDataDao
@@ -69,4 +75,11 @@ abstract class TrixnityRoomDatabase : RoomDatabase() {
     abstract fun secrets(): SecretsDao
     abstract fun timelineEventRelation(): TimelineEventRelationDao
     abstract fun timelineEvent(): TimelineEventDao
+    abstract fun userPresence(): UserPresenceDao
+}
+
+// The Room compiler generates the `actual` implementations.
+@Suppress("NO_ACTUAL_FOR_EXPECT")
+expect object TrixnityRoomDatabaseConstructor : RoomDatabaseConstructor<TrixnityRoomDatabase> {
+    override fun initialize(): TrixnityRoomDatabase
 }

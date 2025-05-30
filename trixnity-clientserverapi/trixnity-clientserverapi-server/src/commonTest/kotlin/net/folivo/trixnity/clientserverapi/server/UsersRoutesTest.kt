@@ -8,7 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
 import net.folivo.trixnity.api.server.matrixApiServer
@@ -24,10 +23,11 @@ import net.folivo.trixnity.core.model.events.m.secretstorage.SecretKeyEventConte
 import net.folivo.trixnity.core.model.keys.EncryptionAlgorithm
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class UsersRoutesTest {
+class UsersRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -36,7 +36,14 @@ class UsersRoutesTest {
     private fun ApplicationTestBuilder.initCut() {
         application {
             installMatrixAccessTokenAuth {
-                authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
+                authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
+                }
             }
             matrixApiServer(json) {
                 usersApiRoutes(handlerMock, json, mapping)
@@ -287,7 +294,7 @@ class UsersRoutesTest {
                 it.endpoint.userId shouldBe UserId("user", "server")
                 it.requestBody shouldBe Filters(
                     room = Filters.RoomFilter(
-                        state = Filters.RoomFilter.StateFilter(
+                        state = Filters.RoomFilter.RoomEventFilter(
                             lazyLoadMembers = true
                         )
                     )
@@ -303,7 +310,7 @@ class UsersRoutesTest {
             .returns(
                 Filters(
                     room = Filters.RoomFilter(
-                        state = Filters.RoomFilter.StateFilter(
+                        state = Filters.RoomFilter.RoomEventFilter(
                             lazyLoadMembers = true
                         )
                     )

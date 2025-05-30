@@ -21,7 +21,8 @@ variables:
   GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle
   KONAN_DATA_DIR: $CI_PROJECT_DIR/.konan
   KOTLIN_DATA_DIR: $CI_PROJECT_DIR/.kotlin
-  BUILD_LINUX_IMAGE_NAME: ${CI_REGISTRY_IMAGE}/trixnity-build-linux:latest
+  BUILD_LINUX_IMAGE_NAME: registry.gitlab.com/trixnity/kmp-dockerfiles/kmp-dockerfiles-base:latest
+  TRIVY_LINUX_IMAGE_NAME: registry.gitlab.com/trixnity/kmp-dockerfiles/kmp-dockerfiles-trivy:latest
 
 .cache-linux: &cache-linux
   - key: global-trixnity-cache-linux
@@ -84,6 +85,9 @@ variables:
   paths: [ "**/build/reports" ]
   reports:
     junit: "**/build/test-results/**/TEST-*.xml"
+    coverage_report:
+      coverage_format: jacoco
+      path: build/reports/kover/report.xml
 
 .if-merge-request: &if-merge-request
   - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME != $CI_DEFAULT_BRANCH
@@ -99,23 +103,6 @@ variables:
   - if: $CI_PIPELINE_SOURCE == "schedule"
     when: never
   - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-
-build-trixnity-build-linux-image:
-  stage: prepare-build
-  tags: [ "saas-linux-small-amd64" ]
-  image: docker:20
-  services:
-    - name: docker:dind
-      command: [ "--tls=false" ]
-  rules:
-    - changes:
-        paths:
-          - "gitlab-ci/Dockerfile"
-        compare_to: main
-  script:
-    - docker build gitlab-ci/ -t $BUILD_LINUX_IMAGE_NAME
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
-    - docker push $BUILD_LINUX_IMAGE_NAME
 
 build:mac:
   stage: build
@@ -183,7 +170,9 @@ test:linux:
   script:
     - ./gradlew
       {jvm,js,linuxX64,mingwX64,testReleaseUnit}Test -x :trixnity-client:integration-tests:jvmTest
+      testCoverage
       --stacktrace
+  coverage: '/Total test coverage.+ ([0-9]{1,3}%)/'
 
 test:integration-test:
   stage: test
@@ -212,9 +201,7 @@ security:dependencies:
   timeout: 30m
   needs: [ ]
   tags: [ "saas-linux-small-amd64" ]
-  image:
-    name: "aquasec/trivy"
-    entrypoint: [ "" ]
+  image: $TRIVY_LINUX_IMAGE_NAME
   variables:
     TRIVY_CACHE_DIR: ".trivycache/"
     WITH_LOCK: true
@@ -232,12 +219,10 @@ security:dependencies:
     when: always
     reports:
       dependency_scanning: report.json
-  before_script:
-    - apk add openjdk17
-    - ./gradlew dependenciesForAll --write-locks --no-parallel > dependencies.txt
   script:
+    - ./gradlew dependenciesForAll --write-locks --no-parallel > dependencies.txt
     - trivy repo ./ --exit-code 0
-    - trivy repo ./ --exit-code 0 --format template --template "@/contrib/gitlab.tpl" --output report.json
+    - trivy repo ./ --exit-code 0 --format template --template "@/usr/local/share/trivy/templates/gitlab.tpl" --output report.json
     - trivy repo ./ --exit-code 1 --severity CRITICAL
 
 changelog:

@@ -18,13 +18,15 @@ import net.folivo.trixnity.core.model.keys.Signed
 @HttpMethod(POST)
 data class JoinRoom(
     @SerialName("roomIdOrRoomAliasId") val roomIdOrRoomAliasId: String,
-    @SerialName("server_name") val serverNames: Set<String>? = null,
+    @SerialName("via") val via: Set<String>? = null,
+    @Deprecated("use via instead", ReplaceWith("via"))
+    @SerialName("server_name") val serverNames: Set<String>? = via,
     @SerialName("user_id") val asUserId: UserId? = null
 ) : MatrixEndpoint<JoinRoom.Request, JoinRoom.Response> {
     @Serializable
     data class Request(
-        @SerialName("reason") val reason: String?,
-        @SerialName("third_party_signed") val thirdPartySigned: Signed<ThirdParty, String>?,
+        @SerialName("reason") val reason: String? = null,
+        @SerialName("third_party_signed") val thirdPartySigned: Signed<ThirdParty, String>? = null,
     ) {
         @Serializable
         data class ThirdParty(

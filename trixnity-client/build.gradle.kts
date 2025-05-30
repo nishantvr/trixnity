@@ -1,13 +1,13 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
-    alias(libs.plugins.kotest)
+    trixnity.publish
 }
 
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir, testEnabled = false)
+    addJsTarget(rootDir)
     addNativeTargets()
 
     sourceSets {
@@ -16,38 +16,27 @@ kotlin {
         }
         commonMain {
             dependencies {
-                api(project(":trixnity-clientserverapi:trixnity-clientserverapi-client"))
-                api(project(":trixnity-crypto"))
+                api(projects.trixnityClientserverapi.trixnityClientserverapiClient)
+                api(projects.trixnityCrypto)
 
                 api(libs.koin.core)
-
                 api(libs.kotlinx.datetime)
 
                 implementation(libs.arrow.resilience)
-
                 implementation(libs.oshai.logging)
-
-                implementation(libs.korlibs.korim)
             }
         }
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
-                implementation(project(":test-utils"))
+                implementation(projects.ktorTestUtils)
 
                 implementation(libs.ktor.client.mock)
 
                 implementation(libs.kotlinx.coroutines.test)
                 implementation(libs.kotest.common)
-                implementation(libs.kotest.framework.engine)
                 implementation(libs.kotest.assertions.core)
-                implementation(libs.kotest.framework.datatest)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.kotest.runner.junit5)
-                implementation(libs.logback.classic)
+                implementation(projects.trixnityTestUtils)
             }
         }
     }

@@ -1,6 +1,8 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
+    alias(libs.plugins.kotlinxKover)
+    trixnity.publish
 }
 
 kotlin {
@@ -15,11 +17,12 @@ kotlin {
         }
         commonMain {
             dependencies {
-                api(project(":trixnity-api-client"))
-                api(project(":trixnity-clientserverapi:trixnity-clientserverapi-model"))
+                api(projects.trixnityApiClient)
+                api(projects.trixnityClientserverapi.trixnityClientserverapiModel)
 
                 implementation(libs.kotlinx.datetime)
 
+                implementation(libs.ktor.client.auth)
                 implementation(libs.ktor.client.contentNegotiation)
                 implementation(libs.ktor.client.resources)
 
@@ -29,16 +32,13 @@ kotlin {
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
-                implementation(project(":test-utils"))
+                implementation(projects.ktorTestUtils)
 
                 implementation(libs.ktor.client.mock)
                 implementation(libs.kotest.assertions.core)
                 implementation(libs.kotlinx.coroutines.test)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.logback.classic)
+
+                implementation(projects.trixnityTestUtils)
             }
         }
     }

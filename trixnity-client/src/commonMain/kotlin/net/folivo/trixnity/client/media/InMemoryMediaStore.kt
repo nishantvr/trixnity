@@ -12,8 +12,8 @@ class InMemoryMediaStore : MediaStore {
         media.update { it + (id to content.toByteArray()) }
     }
 
-    override suspend fun getMedia(id: String): ByteArrayFlow? =
-        media.value[id]?.toByteArrayFlow()
+    override suspend fun getMedia(id: String): PlatformMedia? =
+        media.value[id]?.toByteArrayFlow()?.let(::InMemoryPlatformMedia)
 
     override suspend fun deleteMedia(id: String) {
         media.update { it - id }
@@ -35,4 +35,10 @@ class InMemoryMediaStore : MediaStore {
     override suspend fun deleteAll() {
         clearCache()
     }
+}
+
+class InMemoryPlatformMedia(private val delegate: ByteArrayFlow) : PlatformMedia,
+    ByteArrayFlow by delegate {
+    override fun transformByteArrayFlow(transformer: (ByteArrayFlow) -> ByteArrayFlow): PlatformMedia =
+        InMemoryPlatformMedia(delegate.let(transformer))
 }

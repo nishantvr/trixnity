@@ -2,15 +2,19 @@ plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
     alias(libs.plugins.ksp)
+    alias(libs.plugins.kotest)
+    alias(libs.plugins.kotlinxKover)
+    alias(libs.plugins.room)
+    trixnity.publish
 }
 
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    // TODO enable native targets as soon as it is more stable
-    // does not use addNativeTargets() because mingw is not supported yet
-    //addNativeAppleTargets()
-    //linuxX64()
+    // does not use addNativeTargets() because some ar not supported yet
+    iosArm64()
+    iosSimulatorArm64()
+    iosX64()
 
     sourceSets {
         all {
@@ -19,17 +23,17 @@ kotlin {
 
         commonMain {
             dependencies {
-                implementation(project(":trixnity-client"))
+                implementation(projects.trixnityClient)
 
                 implementation(libs.oshai.logging)
 
-                implementation(libs.androidx.room.runtime)
+                api(libs.androidx.room.runtime)
             }
         }
         commonTest {
             dependencies {
                 implementation(kotlin("test"))
-                implementation(project(":trixnity-client:client-repository-test"))
+                implementation(projects.trixnityClient.clientRepositoryTest)
 
                 implementation(libs.androidx.sqlite.bundled)
 
@@ -47,9 +51,18 @@ kotlin {
     }
 }
 
+room {
+    schemaDirectory("$projectDir/schemas")
+}
+
 dependencies {
     configurations
-        .filter { it.name.startsWith("ksp") }
+        .filter {
+            it.name != "ksp"
+                    && it.name.startsWith("ksp")
+                    && it.name.contains("Common").not()
+                    && it.name.contains("Test").not()
+        }
         .forEach {
             add(it.name, libs.androidx.room.compiler)
         }

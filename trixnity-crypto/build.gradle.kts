@@ -1,7 +1,8 @@
 plugins {
     kotlin("multiplatform")
     kotlin("plugin.serialization")
-    alias(libs.plugins.kotest)
+    alias(libs.plugins.kotlinxKover)
+    trixnity.publish
 }
 
 kotlin {
@@ -16,10 +17,10 @@ kotlin {
         }
         commonMain {
             dependencies {
-                api(project(":trixnity-core"))
-                api(project(":trixnity-crypto-core"))
-                api(project(":trixnity-olm"))
-                api(project(":trixnity-clientserverapi:trixnity-clientserverapi-model"))
+                api(projects.trixnityCore)
+                api(projects.trixnityCryptoCore)
+                api(projects.trixnityOlm)
+                api(projects.trixnityClientserverapi.trixnityClientserverapiModel)
 
                 implementation(libs.kotlinx.datetime)
                 implementation(libs.oshai.logging)
@@ -29,16 +30,8 @@ kotlin {
             dependencies {
                 implementation(kotlin("test"))
                 implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.common)
                 implementation(libs.kotest.assertions.core)
-                implementation(libs.kotest.framework.engine)
-                implementation(libs.kotest.assertions.core)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.kotest.runner.junit5)
-                implementation(libs.logback.classic)
+                implementation(projects.trixnityTestUtils)
             }
         }
     }

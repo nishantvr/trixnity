@@ -1,14 +1,18 @@
 package net.folivo.trixnity.client.media.okio
 
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import net.folivo.trixnity.client.media.MediaStore
-import net.folivo.trixnity.utils.ByteArrayFlow
-import net.folivo.trixnity.utils.KeyedMutex
-import net.folivo.trixnity.utils.readByteArrayFlow
-import net.folivo.trixnity.utils.write
+import net.folivo.trixnity.utils.*
 import okio.FileSystem
 import okio.Path
 import kotlin.coroutines.CoroutineContext
+import kotlin.random.Random
+
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.media.okio.OkioMediaStore")
 
 class OkioMediaStore(
     private val basePath: Path,
@@ -21,12 +25,23 @@ class OkioMediaStore(
     private val basePathLock = KeyedMutex<String>()
     private val downloadsLock = KeyedMutex<String>()
 
-    override suspend fun init() = withContext(coroutineContext) {
+    private fun createDirs() {
         if (fileSystem.exists(basePath).not()) {
             fileSystem.createDirectories(basePath)
         }
         if (fileSystem.exists(downloadsPath).not()) {
             fileSystem.createDirectories(downloadsPath)
+        }
+        if (fileSystem.exists(tmpPath).not()) {
+            fileSystem.createDirectories(tmpPath)
+        }
+    }
+
+    override suspend fun init(coroutineScope: CoroutineScope): Unit = withContext(coroutineContext) {
+        fileSystem.deleteRecursively(tmpPath)
+        createDirs()
+        coroutineScope.coroutineContext.job.invokeOnCompletion {
+            fileSystem.deleteRecursively(tmpPath)
         }
     }
 
@@ -34,37 +49,117 @@ class OkioMediaStore(
 
     override suspend fun deleteAll() = withContext(coroutineContext) {
         fileSystem.deleteRecursively(basePath)
-        init()
+        createDirs()
     }
 
     override suspend fun addMedia(id: String, content: ByteArrayFlow) = downloadsLock.withLock(id) {
-        // It may happen, that a download is aborted.
-        // Saving into downloadsPath first, prevents [getMedia] to find that broken file.
-        try {
-            fileSystem.write(downloadsPath.resolve(id), content, coroutineContext)
-        } catch (throwable: Throwable) {
-            fileSystem.delete(downloadsPath.resolve(id))
-            throw throwable
-        }
-        basePathLock.withLock(id) {
-            fileSystem.atomicMove(downloadsPath.resolve(id), basePath.resolve(id))
+        withContext(coroutineContext) {
+            // It may happen, that a download is aborted.
+            // Saving into downloadsPath first, prevents [getMedia] to find that broken file.
+            try {
+                fileSystem.write(downloadsPath.resolve(id), content, coroutineContext)
+            } catch (throwable: Throwable) {
+                fileSystem.delete(downloadsPath.resolve(id))
+                throw throwable
+            }
+            basePathLock.withLock(id) {
+                fileSystem.atomicMove(downloadsPath.resolve(id), basePath.resolve(id))
+            }
         }
     }
 
-    override suspend fun getMedia(id: String): ByteArrayFlow? = basePathLock.withLock(id) {
-        fileSystem.readByteArrayFlow(basePath.resolve(id), coroutineContext)
+    override suspend fun getMedia(id: String): OkioPlatformMedia? = basePathLock.withLock(id) {
+        withContext(coroutineContext) {
+            val file = basePath.resolve(id)
+            if (fileSystem.exists(file)) FileBasedOkioPlatformMediaImpl(id, file)
+            else null
+        }
     }
 
-    override suspend fun deleteMedia(id: String) = withContext(coroutineContext) {
-        basePathLock.withLock(id) {
+    override suspend fun deleteMedia(id: String) = basePathLock.withLock(id) {
+        withContext(coroutineContext) {
             fileSystem.delete(basePath.resolve(id))
         }
     }
 
-    override suspend fun changeMediaId(oldId: String, newId: String) = withContext(coroutineContext) {
+    override suspend fun changeMediaId(oldId: String, newId: String) =
         basePathLock.withLock(oldId) {
             basePathLock.withLock(newId) {
-                fileSystem.atomicMove(basePath.resolve(oldId), basePath.resolve(newId))
+                withContext(coroutineContext) {
+                    try {
+                        fileSystem.atomicMove(basePath.resolve(oldId), basePath.resolve(newId))
+                    } catch (exception: Exception) {
+                        log.error(exception) { "could not change media id" }
+                    }
+                }
+            }
+        }
+
+    // #########################################
+    // ############ temporary files ############
+    // #########################################
+
+    private val tmpPath = basePath.resolve("tmp")
+
+    private inner class FileBasedOkioPlatformMediaImpl(
+        private val id: String,
+        private val file: Path,
+    ) : OkioPlatformMedia {
+        private val delegate = byteArrayFlowFromSource(coroutineContext) { fileSystem.source(file) }
+
+        override fun transformByteArrayFlow(transformer: (ByteArrayFlow) -> ByteArrayFlow): OkioPlatformMedia =
+            OkioPlatformMediaImpl(id, file, delegate.let(transformer))
+
+        override suspend fun getTemporaryFile(): Result<OkioPlatformMedia.TemporaryFile> =
+            runCatching {
+                basePathLock.withLock(id) {
+                    withContext(coroutineContext) {
+                        val tmpFile = tmpPath.resolve(Random.nextString(12))
+                        try {
+                            fileSystem.copy(file, tmpFile)
+                        } catch (throwable: Throwable) {
+                            fileSystem.delete(tmpFile)
+                            throw throwable
+                        }
+                        OkioPlatformMediaTemporaryFileImpl(tmpFile)
+                    }
+                }
+            }
+
+        override suspend fun collect(collector: FlowCollector<ByteArray>) = delegate.collect(collector)
+    }
+
+    private inner class OkioPlatformMediaImpl(
+        private val id: String,
+        private val file: Path,
+        private val delegate: ByteArrayFlow,
+    ) : OkioPlatformMedia, ByteArrayFlow by delegate {
+        override fun transformByteArrayFlow(transformer: (ByteArrayFlow) -> ByteArrayFlow): OkioPlatformMedia =
+            OkioPlatformMediaImpl(id, file, delegate.let(transformer))
+
+        override suspend fun getTemporaryFile(): Result<OkioPlatformMedia.TemporaryFile> =
+            runCatching {
+                basePathLock.withLock(id) {
+                    withContext(coroutineContext) {
+                        val tmpFile = tmpPath.resolve(Random.nextString(12))
+                        try {
+                            fileSystem.write(tmpFile, delegate, coroutineContext)
+                        } catch (throwable: Throwable) {
+                            fileSystem.delete(tmpFile)
+                            throw throwable
+                        }
+                        OkioPlatformMediaTemporaryFileImpl(tmpFile)
+                    }
+                }
+            }
+    }
+
+    private inner class OkioPlatformMediaTemporaryFileImpl(
+        override val path: Path
+    ) : OkioPlatformMedia.TemporaryFile {
+        override suspend fun delete() {
+            withContext(coroutineContext) {
+                fileSystem.delete(path)
             }
         }
     }

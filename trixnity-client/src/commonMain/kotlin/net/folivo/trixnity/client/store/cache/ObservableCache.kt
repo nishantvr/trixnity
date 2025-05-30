@@ -1,15 +1,18 @@
 package net.folivo.trixnity.client.store.cache
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
+import net.folivo.trixnity.client.store.Transaction
+import net.folivo.trixnity.utils.concurrentMutableMap
 import kotlin.jvm.JvmInline
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
-private val log = KotlinLogging.logger { }
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.store.cache.ObservableCache")
 
 internal sealed interface CacheValue<T> {
     class Init<T> : CacheValue<T>
@@ -46,11 +49,16 @@ internal interface ObservableCacheStore<K, V> {
 /**
  * An index to track which entries have been added to or removed from the cache.
  */
-internal interface ObservableMapIndex<K> {
+internal interface ObservableCacheIndex<K> {
     /**
      * Called, when an entry is added to the cache.
      */
     suspend fun onPut(key: K)
+
+    /**
+     * Called, when an entry has skipped the cache. Skipping is done, when there is no subscriber of a cache entry.
+     */
+    suspend fun onSkipPut(key: K)
 
     /**
      * Called, when an entry is removed from the cache.
@@ -67,7 +75,9 @@ internal interface ObservableMapIndex<K> {
     /**
      * Get the subscription count on an index entry, which uses an entry of the cache.
      */
-    suspend fun getSubscriptionCount(key: K): Flow<Int>
+    suspend fun getSubscriptionCount(key: K): Int
+
+    suspend fun collectStatistic(): ObservableCacheIndexStatistic?
 }
 
 /**
@@ -76,162 +86,293 @@ internal interface ObservableMapIndex<K> {
  * @param name The name is just used for logging.
  * @param cacheScope A long living [CoroutineScope] to spawn coroutines, which remove entries from cache when not used anymore.
  * @param expireDuration Duration to wait until entries from cache are when not used anymore.
- * @param removeFromCacheOnNull removes an entry from the cache, when the value is null.
  */
-internal open class ObservableCache<K, V, S : ObservableCacheStore<K, V>>(
-    name: String,
+internal open class ObservableCache<K : Any, V, S : ObservableCacheStore<K, V>>(
+    val name: String,
     protected val store: S,
     cacheScope: CoroutineScope,
+    clock: Clock,
     expireDuration: Duration = 1.minutes,
-    removeFromCacheOnNull: Boolean = false,
-    values: ConcurrentObservableMap<K, MutableStateFlow<CacheValue<V?>>> = ConcurrentObservableMap(),
-) : ObservableCacheBase<K, V>(
-    name = name,
-    cacheScope = cacheScope,
-    expireDuration = expireDuration,
-    removeFromCacheOnNull = removeFromCacheOnNull,
-    values = values,
-) {
-    suspend fun deleteAll() {
-        store.deleteAll()
-        clear()
-    }
-
-    fun read(key: K): Flow<V?> = flow {
-        emitAll(
-            updateAndGet(
-                key = key,
-                get = { store.get(key) },
-            )
-        )
-    }
-
-    suspend fun write(
-        key: K,
-        persistEnabled: Boolean = true,
-        onPersist: (newValue: V?) -> Unit = {},
-        updater: suspend (oldValue: V?) -> V?,
-    ) {
-        updateAndGet(
-            key = key,
-            updater = updater,
-            get = { store.get(key) },
-            persist = { newValue ->
-                if (persistEnabled) store.persist(key, newValue).also { onPersist(newValue) }
-            },
-        )
-    }
-
-    suspend fun write(
-        key: K,
-        value: V?,
-        persistEnabled: Boolean = true,
-        onPersist: (newValue: V?) -> Unit = {},
-    ) {
-        updateAndGet(
-            key = key,
-            updater = { value },
-            persist = { newValue ->
-                if (persistEnabled) store.persist(key, newValue).also { onPersist(newValue) }
-            },
-        )
-    }
-}
-
-internal open class ObservableCacheBase<K, V>(
-    protected val name: String,
-    protected val cacheScope: CoroutineScope,
-    protected val expireDuration: Duration = 1.minutes,
-    protected val removeFromCacheOnNull: Boolean = false,
+    private val removeFromCacheOnNull: Boolean = false,
     private val values: ConcurrentObservableMap<K, MutableStateFlow<CacheValue<V?>>> = ConcurrentObservableMap(),
 ) {
+    private val removerIndex =
+        if (expireDuration.isInfinite().not()) {
+            RemoverJobExecutingIndex(name, values, clock, expireDuration)
+                .also { addIndex(it) }
+        } else null
+
     init {
-        addIndex(RemoverJobExecutingIndex(name, values, cacheScope, expireDuration))
+        if (removerIndex != null)
+            cacheScope.launch {
+                while (isActive) {
+                    delay(2.seconds)
+                    removerIndex.invalidateCache()
+                }
+            }
     }
 
-    fun addIndex(index: ObservableMapIndex<K>) {
+    fun addIndex(index: ObservableCacheIndex<K>) {
         values.indexes.update { it + index }
+    }
+
+    suspend fun invalidate() {
+        removerIndex?.invalidateCache()
     }
 
     suspend fun clear() {
         values.removeAll()
     }
 
-    protected suspend fun updateAndGet(
-        key: K,
-        updater: (suspend (oldValue: V?) -> V?)? = null,
-        get: (suspend () -> V?)? = null,
-        persist: (suspend (newValue: V?) -> Unit)? = null,
-    ): Flow<V?> {
-        val cacheEntry = values.getOrPut(key) {
-            MutableStateFlow<CacheValue<V?>>(CacheValue.Init())
-                .also { log.trace { "$name: no cache hit for key $key" } }
-        }
-        cacheEntry.first() // resets expire duration by increasing subscription count for a moment
-        val newValue = cacheEntry.updateAndGet(updater, get, persist)
-        if (removeFromCacheOnNull && updater != null && newValue == null) {
-            log.trace { "$name: remove value from cache with key $key because it is stale and is allowed to remove (will never be not-null again)" }
-            values.remove(key, true)
-        }
-        return cacheEntry.filterIsInstance<CacheValue.Value<V?>>().map { it.value }
+    suspend fun deleteAll() {
+        store.deleteAll()
+        clear()
     }
 
-    private suspend fun <V> MutableStateFlow<CacheValue<V?>>.updateAndGet(
-        updater: (suspend (oldValue: V?) -> V?)? = null,
-        get: (suspend () -> V?)? = null,
-        persist: (suspend (newValue: V?) -> Unit)? = null,
+    fun get(key: K): Flow<V?> = flow {
+        val cacheEntry =
+            values.getOrPut(key) {
+                log.trace { "$name (get): no cache hit for key $key" }
+                MutableStateFlow(CacheValue.Init())
+            }.also {
+                it.get { store.get(key) }
+            }
+        emitAll(cacheEntry.filterIsInstance<CacheValue.Value<V?>>().map { it.value })
+    }
+
+    private suspend inline fun <V> MutableStateFlow<CacheValue<V?>>.get(
+        noinline get: (suspend () -> V?),
     ): V? {
         while (true) {
             val oldRawValue = value
             val oldValue = when (oldRawValue) {
-                is CacheValue.Init -> get?.invoke()
+                is CacheValue.Init -> get()
                 is CacheValue.Value -> oldRawValue.value
             }
-            val newValue = if (updater != null) updater(oldValue) else oldValue
-            val newRawValue = CacheValue.Value(newValue)
+            val newRawValue = CacheValue.Value(oldValue)
             if (compareAndSet(oldRawValue, newRawValue)) {
-                // There is a tiny chance, that on concurrent persists the wrong value is persisted.
-                // In trixnity-client this is very unlikely to happen as entities of the same type are usually updated sequentially.
-                if (persist != null && (oldValue != newValue || get == null)) persist(newValue)
-                return newValue
+                return oldValue
             }
         }
     }
-}
 
-private class RemoverJobExecutingIndex<K, V>(
-    private val name: String,
-    private val values: ConcurrentObservableMap<K, MutableStateFlow<CacheValue<V?>>>,
-    private val cacheScope: CoroutineScope,
-    private val expireDuration: Duration = 1.minutes,
-) : ObservableMapIndex<K> {
-    private val infiniteCache = expireDuration.isInfinite()
-    override suspend fun onPut(key: K) {
-        if (infiniteCache.not()) {
-            val value = values.get(key) ?: return
-            cacheScope.launch {
-                log.trace { "$name: launch remover job for key $key" }
-                combine(
-                    value.subscriptionCount,
-                    values.getIndexSubscriptionCount(key),
-                ) { subscriptionCount, indexSubscriptionCount ->
-                    subscriptionCount to indexSubscriptionCount
-                }.collectLatest { (subscriptionCount, indexSubscriptionCount) ->
-                    delay(expireDuration)
-                    val stale = value.value.valueOrNull() == null
-                    log.trace { "$name: remover job check for key $key (subscriptionCount=$subscriptionCount, indexSubscriptionCount=$indexSubscriptionCount, stale=$stale)" }
-                    // indexSubscriptionCount currently means, that a collection of entries is subscribed.
-                    // Therefore, it's okay to remove cache entries. The index would just update its list.
-                    if (subscriptionCount == 0 && (stale || indexSubscriptionCount == 0)) {
-                        log.trace { "$name: remove value from cache with key $key" }
-                        values.remove(key, stale)
+    suspend fun set(
+        key: K,
+        value: V?,
+        persistEnabled: Boolean = true,
+        onPersist: (newValue: V?) -> Unit = {},
+    ) {
+        val transaction = currentCoroutineContext()[Transaction]
+        val persist: (suspend (V?) -> Unit)? =
+            if (persistEnabled) {
+                { newValue -> store.persist(key, newValue).also { onPersist(newValue) } }
+            } else null
+
+        if (persist != null
+            && values.get(key) == null
+            && values.getIndexSubscriptionCount(key) == 0
+        ) {
+            log.trace { "$name (set): skipped cache and persist directly because there is no cache entry or subscriber for key $key" }
+            values.skipPut(key)
+            persist(value)
+
+            transaction?.onCommitActions?.write {
+                add {
+                    val cacheEntry = values.get(key)
+                    if (cacheEntry != null) {
+                        log.trace { "$name (set): skipped cache but found a cache entry and therefore filling it for key $key" }
+                        cacheEntry.set(key, value, transaction, null, forceCacheOnly = true)?.also { (oldValue, newValue) ->
+                            possiblyRemoveFromCache(oldValue, newValue, key)
+                        }
                     }
                 }
             }
+        } else {
+            val cacheEntry =
+                values.getOrPut(key) {
+                    log.trace { "$name (set): no cache hit for key $key" }
+                    MutableStateFlow(CacheValue.Value(value))
+                }
+            cacheEntry.set(key, value, transaction, persist)?.also { (oldValue, newValue) ->
+                possiblyRemoveFromCache(oldValue, newValue, key)
+            }
         }
     }
 
-    override suspend fun onRemove(key: K, stale: Boolean) {}
-    override suspend fun onRemoveAll() {}
-    override suspend fun getSubscriptionCount(key: K): StateFlow<Int> = MutableStateFlow(0)
+    private suspend inline fun <V> MutableStateFlow<CacheValue<V?>>.set(
+        key: K,
+        newValue: V?,
+        transaction: Transaction?,
+        noinline persist: (suspend (newValue: V?) -> Unit)? = null,
+        forceCacheOnly: Boolean = false,
+    ) : ValueUpdate<V>? {
+        while (true) {
+            val oldRawValue = value
+            val oldValue = oldRawValue.valueOrNull()
+            // prefer cache value (when not going to be nulled)
+            if (forceCacheOnly.not() && newValue != null && persist == null && oldRawValue is CacheValue.Value)
+                return null
+            val newRawValue = CacheValue.Value(newValue)
+            transaction?.onRollbackActions?.write {
+                add {
+                    log.trace { "$name (set): rollback cache update for key $key" }
+                    if (compareAndSet(newRawValue, oldRawValue).not()) {
+                        log.warn { "$name (set): cache entry has been updated outside of this transaction. Force rollback for key $key" }
+                        value = oldRawValue
+                    }
+                }
+            }
+            if (compareAndSet(oldRawValue, newRawValue)) {
+                if (forceCacheOnly.not() && persist != null && (oldValue != newValue)) persist(newValue)
+                return ValueUpdate(oldValue, newValue)
+            }
+        }
+    }
+
+    suspend fun update(
+        key: K,
+        persistEnabled: Boolean = true,
+        onPersist: (newValue: V?) -> Unit = {},
+        updater: suspend (oldValue: V?) -> V?,
+    ) {
+        val transaction = currentCoroutineContext()[Transaction]
+        val persist: (suspend (V?) -> Unit)? =
+            if (persistEnabled) {
+                { newValue -> store.persist(key, newValue).also { onPersist(newValue) } }
+            } else null
+
+        val cacheEntry =
+            values.getOrPut(key) {
+                log.trace { "$name (update): no cache hit for key $key" }
+                MutableStateFlow(CacheValue.Init())
+            }
+        val (oldValue, newValue) = cacheEntry.updateAndGet(key, updater, transaction, { store.get(key) }, persist)
+        possiblyRemoveFromCache(oldValue, newValue, key)
+    }
+
+    private suspend inline fun <V> MutableStateFlow<CacheValue<V?>>.updateAndGet(
+        key: K,
+        noinline updater: (suspend (oldValue: V?) -> V?),
+        transaction: Transaction?,
+        noinline get: (suspend () -> V?),
+        noinline persist: (suspend (newValue: V?) -> Unit)? = null,
+    ): ValueUpdate<V> {
+        while (true) {
+            val oldRawValue = value
+            val oldValue = when (oldRawValue) {
+                is CacheValue.Init -> get()
+                is CacheValue.Value -> oldRawValue.value
+            }
+            val newValue = updater(oldValue)
+            val newRawValue = CacheValue.Value(newValue)
+            transaction?.onRollbackActions?.write {
+                add {
+                    log.trace { "$name (update): rollback cache update for key $key" }
+                    if (compareAndSet(newRawValue, oldRawValue).not()) {
+                        log.warn { "$name (update): cache entry has been updated outside of this transaction. Force rollback for key $key" }
+                        value = oldRawValue
+                    }
+                }
+            }
+            if (compareAndSet(oldRawValue, newRawValue)) {
+                if (persist != null && (oldValue != newValue)) persist(newValue)
+                return ValueUpdate(oldValue, newValue)
+            }
+        }
+    }
+
+    private suspend fun possiblyRemoveFromCache(oldValue: V?, newValue: V?, key: K) {
+        if (removeFromCacheOnNull && newValue == null && oldValue != null) {
+            log.trace { "$name: remove value from cache with key $key because it is stale and is allowed to remove (will never be not-null again)" }
+            values.remove(key, true)
+        }
+    }
+
+    internal suspend fun collectStatistic(): ObservableCacheStatistic {
+        val (all, subscribed) = values.internalRead {
+            count() to values.count { it.subscriptionCount.value > 0 }
+        }
+        return ObservableCacheStatistic(
+            name = name,
+            all = all,
+            subscribed = subscribed,
+            indexes = values.indexes.value.mapNotNull { it.collectStatistic() }
+        )
+    }
 }
+
+private class RemoverJobExecutingIndex<K : Any, V>(
+    private val name: String,
+    private val cacheValues: ConcurrentObservableMap<K, MutableStateFlow<CacheValue<V?>>>,
+    private val clock: Clock,
+    private val expireDuration: Duration,
+) : ObservableCacheIndex<K> {
+    private val activityCount = MutableStateFlow(0)
+    private val removeAfter = concurrentMutableMap<K, Instant>()
+
+    suspend fun invalidateCache() {
+        if (removeAfter.read { isNotEmpty() }) {
+            log.trace { "$name: start invalidate cache" }
+            activityCount.first { it == 0 }
+            val now = clock.now()
+            val (unsubscribed, subscribed) = removeAfter.read {
+                val partition = entries.partition { (key, _) ->
+                    val cacheValue = cacheValues.get(key)
+                    (cacheValue?.subscriptionCount?.value ?: 0) == 0
+                            && (
+                            cacheValue?.value?.valueOrNull() == null
+                                    || cacheValues.getIndexSubscriptionCount(key) == 0
+                            )
+                }
+                // This is needed, because using Map.Entry from a mutable map is not safe to use.
+                partition.first.map { it.key to it.value } to partition.second.map { it.key }
+            }
+            coroutineScope {
+                launch {
+                    val nextExpiration = now + expireDuration
+                    log.trace { "$name: update invalidation to $nextExpiration for ${subscribed.size} entries" }
+                    removeAfter.write {
+                        putAll(subscribed.map { it to nextExpiration })
+                    }
+                }
+                launch {
+                    log.trace { "$name: check invalidation at $now for ${unsubscribed.size} entries" }
+                    unsubscribed.forEach { (key, value) ->
+                        if (now > value) {
+                            val cacheValue = cacheValues.get(key)
+                            if (cacheValue != null) {
+                                val stale = cacheValue.value.valueOrNull() == null
+                                log.trace { "$name: remove value from cache with key $key (stale=$stale)" }
+                                cacheValues.remove(key, stale)
+                            }
+                        }
+                    }
+                }
+            }
+            log.trace { "$name: finished invalidate cache" }
+        }
+    }
+
+    override suspend fun onPut(key: K) {
+        removeAfter.write { put(key, clock.now() + expireDuration) }
+    }
+
+    override suspend fun onSkipPut(key: K) {}
+
+    override suspend fun onRemove(key: K, stale: Boolean) {
+        removeAfter.write { remove(key) }
+    }
+
+    override suspend fun onRemoveAll() {
+        removeAfter.write { clear() }
+    }
+
+    override suspend fun collectStatistic(): ObservableCacheIndexStatistic? = null
+
+    override suspend fun getSubscriptionCount(key: K): Int = 0
+}
+
+private data class ValueUpdate<V>(
+    val oldValue: V?,
+    val newValue: V?
+)

@@ -8,7 +8,6 @@ import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
 import io.ktor.http.*
-import io.ktor.server.auth.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
 import kotlinx.serialization.json.buildJsonObject
@@ -23,10 +22,11 @@ import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent
 import net.folivo.trixnity.core.model.push.*
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
-class PushRoutesTest {
+class PushRoutesTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
 
@@ -35,7 +35,14 @@ class PushRoutesTest {
     private fun ApplicationTestBuilder.initCut() {
         application {
             installMatrixAccessTokenAuth {
-                authenticationFunction = { AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null) }
+                authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
+                }
             }
             matrixApiServer(json) {
                 pushApiRoutes(handlerMock, json, mapping)
@@ -102,7 +109,7 @@ class PushRoutesTest {
     }
 
     @Test
-    fun shouldSetPushers() = testApplication {
+    fun shouldSetPushersSet() = testApplication {
         initCut()
         everySuspend { handlerMock.setPushers(any()) }
             .returns(Unit)
@@ -136,7 +143,7 @@ class PushRoutesTest {
         }
         verifySuspend {
             handlerMock.setPushers(assert {
-                it.requestBody shouldBe SetPushers.Request(
+                it.requestBody shouldBe SetPushers.Request.Set(
                     appDisplayName = "Mat Rix",
                     appId = "com.example.app.ios",
                     append = false,
@@ -149,6 +156,39 @@ class PushRoutesTest {
                     kind = "http",
                     lang = "en",
                     profileTag = "xxyyzz",
+                    pushkey = "APA91bHPRgkF3JUikC4ENAHEeMrd41Zxv3hVZjC9KtT8OvPVGJ-hQMRKRrZuJAEcl7B338qju59zJMjw2DELjzEvxwYv7hH5Ynpc1ODQ0aT4U4OFEeco8ohsN5PjL1iC2dNtk2BAokeMCg2ZXKqpc8FXKmhX94kIxQ"
+                )
+            })
+        }
+    }
+
+    @Test
+    fun shouldSetPushersRemove() = testApplication {
+        initCut()
+        everySuspend { handlerMock.setPushers(any()) }
+            .returns(Unit)
+        val response = client.post("/_matrix/client/v3/pushers/set") {
+            bearerAuth("token")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """
+                {
+                  "app_id":"com.example.app.ios",
+                  "kind":null,
+                  "pushkey":"APA91bHPRgkF3JUikC4ENAHEeMrd41Zxv3hVZjC9KtT8OvPVGJ-hQMRKRrZuJAEcl7B338qju59zJMjw2DELjzEvxwYv7hH5Ynpc1ODQ0aT4U4OFEeco8ohsN5PjL1iC2dNtk2BAokeMCg2ZXKqpc8FXKmhX94kIxQ"
+                }
+            """.trimIndent()
+            )
+        }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            this.body<String>() shouldBe "{}"
+        }
+        verifySuspend {
+            handlerMock.setPushers(assert {
+                it.requestBody shouldBe SetPushers.Request.Remove(
+                    appId = "com.example.app.ios",
                     pushkey = "APA91bHPRgkF3JUikC4ENAHEeMrd41Zxv3hVZjC9KtT8OvPVGJ-hQMRKRrZuJAEcl7B338qju59zJMjw2DELjzEvxwYv7hH5Ynpc1ODQ0aT4U4OFEeco8ohsN5PjL1iC2dNtk2BAokeMCg2ZXKqpc8FXKmhX94kIxQ"
                 )
             })

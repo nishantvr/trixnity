@@ -9,7 +9,7 @@ sidebar_position: 2
 Select from [modules](/docs/modules) the dependency you need and add it to you project:
 
 ```kotlin
-// get version from https://gitlab.com/benkuly/trixnity/-/releases
+// get version from https://gitlab.com/trixnity/trixnity/-/releases
 val trixnityVersion = "x.x.x"
 
 fun trixnity(module: String, version: String = trixnityVersion) =
@@ -33,8 +33,24 @@ dependencies {
 }
 ```
 
+### Ktor Client engine
+
 Modules containing `-client` in the name (for example `trixnity-client` or `trixnity-clientserverapi-client`) also need
 a Ktor client engine, that can be found [here](https://ktor.io/docs/http-client-engines.html).
+
+### Close a Client
+
+Many classes and functions in Trixnity have optional `httpClientEngine` and `httpClientConfig` parameters. These allow
+to reuse a `HttpClientEngine` (which is highly recommended) and configure the underlying `HttpClient`.
+
+Additionally, you should always `close()` a class or use `use`, when not needed anymore. For example
+
+```kotlin
+httpClient.close()
+MatrixClientServerApiClientImpl().use {
+    // do something
+}
+```
 
 ## Examples
 
@@ -46,7 +62,7 @@ the [integration tests](https://gitlab.com/trixnity/trixnity/-/tree/main/trixnit
 For a messenger implementation you can take a look into the community
 project [Smalk](https://gitlab.com/terrakok/smalk).
 
-If you you just want to implement a messenger without having to dive to deep into trixnity-client and Matrix, consider
+If you you just want to implement a messenger without having to dive too deep into trixnity-client and Matrix, consider
 using [trixnity-messenger](https://gitlab.com/connect2x/trixnity-messenger).
 
 ## dev builds

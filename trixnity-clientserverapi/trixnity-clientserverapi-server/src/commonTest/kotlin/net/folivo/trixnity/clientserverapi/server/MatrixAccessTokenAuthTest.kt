@@ -15,22 +15,26 @@ import io.ktor.server.routing.*
 import io.ktor.server.testing.*
 import kotlinx.serialization.Serializable
 import net.folivo.trixnity.api.server.matrixEndpoint
+import net.folivo.trixnity.core.Auth
+import net.folivo.trixnity.core.AuthRequired
 import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MatrixEndpoint
-import net.folivo.trixnity.core.WithoutAuth
+import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.serialization.createDefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
+import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.Test
 
-class MatrixAccessTokenAuthTest {
+class MatrixAccessTokenAuthTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val mapping = createDefaultEventContentSerializerMappings()
+    private val principal = MatrixClientPrincipal(UserId("user", "server"), "deviceId")
 
     private fun ApplicationTestBuilder.testEndpoint(
-        authenticationFunction: AccessTokenAuthenticationFunction = {
+        authenticationFunction: AccessTokenAuthenticationFunction = AccessTokenAuthenticationFunction {
             it.accessToken shouldBe "accessToken"
-            AccessTokenAuthenticationFunctionResult(UserIdPrincipal("dino"), null)
+            AccessTokenAuthenticationFunctionResult(principal, null)
         }
     ) {
         application {
@@ -69,7 +73,7 @@ class MatrixAccessTokenAuthTest {
         testEndpoint()
         val result = client.get("/test")
         result.status shouldBe HttpStatusCode.Unauthorized
-        result.body<String>() shouldBe """{"errcode":"M_MISSING_TOKEN"}"""
+        result.body<String>() shouldBe """{"errcode":"M_MISSING_TOKEN","error":"missing token"}"""
     }
 
     @Test
@@ -79,7 +83,7 @@ class MatrixAccessTokenAuthTest {
         }
         val result = client.get("/test?access_token=wrong")
         result.status shouldBe HttpStatusCode.Unauthorized
-        result.body<String>() shouldBe """{"errcode":"M_UNKNOWN_TOKEN","soft_logout":false}"""
+        result.body<String>() shouldBe """{"errcode":"M_UNKNOWN_TOKEN","error":"invalid token","soft_logout":false}"""
     }
 
     @Test
@@ -89,7 +93,7 @@ class MatrixAccessTokenAuthTest {
         }
         val result = client.get("/test?access_token=wrong")
         result.status shouldBe HttpStatusCode.Unauthorized
-        result.body<String>() shouldBe """{"errcode":"M_UNKNOWN_TOKEN","soft_logout":false}"""
+        result.body<String>() shouldBe """{"errcode":"M_UNKNOWN_TOKEN","error":"invalid token","soft_logout":false}"""
     }
 
     @Test
@@ -109,14 +113,14 @@ class MatrixAccessTokenAuthTest {
                 json(json)
             }
             installMatrixAccessTokenAuth {
-                this.authenticationFunction = {
-                    AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null)
+                this.authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(principal, null)
                 }
             }
             routing {
                 authenticate {
                     get("/test") {
-                        call.principal<UserIdPrincipal>() shouldBe UserIdPrincipal("user")
+                        call.matrixClientPrincipal() shouldBe principal
                         call.respond(HttpStatusCode.OK)
                     }
                 }
@@ -133,13 +137,13 @@ class MatrixAccessTokenAuthTest {
     @Serializable
     @Resource("/get")
     @HttpMethod(GET)
-    @WithoutAuth
+    @Auth(AuthRequired.NO)
     object GetResourceWithoutAuth : MatrixEndpoint<Unit, Unit>
 
     @Serializable
     @Resource("/get")
     @HttpMethod(GET)
-    @WithoutAuth(true)
+    @Auth(AuthRequired.OPTIONAL)
     object GetResourceWithOptionalAuth : MatrixEndpoint<Unit, Unit>
 
     @Test
@@ -150,8 +154,13 @@ class MatrixAccessTokenAuthTest {
             }
             install(Resources)
             installMatrixAccessTokenAuth {
-                this.authenticationFunction = {
-                    AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null)
+                this.authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
                 }
             }
             routing {
@@ -173,8 +182,13 @@ class MatrixAccessTokenAuthTest {
             }
             install(Resources)
             installMatrixAccessTokenAuth {
-                this.authenticationFunction = {
-                    AccessTokenAuthenticationFunctionResult(null, null)
+                this.authenticationFunction = AccessTokenAuthenticationFunction {
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
                 }
             }
             routing {
@@ -190,33 +204,38 @@ class MatrixAccessTokenAuthTest {
 
     @Test
     fun shouldAuthenticateWhenResourceOptionallyAllowsIt() = testApplication {
-        var username: String? = null
+        var observedPrincipal: MatrixClientPrincipal? = null
         application {
             install(ContentNegotiation) {
                 json(json)
             }
             install(Resources)
             installMatrixAccessTokenAuth {
-                this.authenticationFunction = {
+                this.authenticationFunction = AccessTokenAuthenticationFunction {
                     it.accessToken shouldBe "accessToken"
-                    AccessTokenAuthenticationFunctionResult(UserIdPrincipal("user"), null)
+                    AccessTokenAuthenticationFunctionResult(
+                        MatrixClientPrincipal(
+                            UserId("user", "server"),
+                            "deviceId"
+                        ), null
+                    )
                 }
             }
             routing {
                 authenticate {
                     matrixEndpoint<GetResourceWithOptionalAuth, Unit, Unit>(json, mapping) {
-                        username = call.authentication.principal<UserIdPrincipal>()?.name
+                        observedPrincipal = call.principal<MatrixClientPrincipal>()
                         call.respond(HttpStatusCode.OK)
                     }
                 }
             }
         }
         client.get("/get").status shouldBe HttpStatusCode.OK
-        username shouldBe null
+        observedPrincipal shouldBe null
 
         client.get("/get") {
             header(HttpHeaders.Authorization, "Bearer accessToken")
         }.status shouldBe HttpStatusCode.OK
-        username shouldBe "user"
+        observedPrincipal shouldBe principal
     }
 }

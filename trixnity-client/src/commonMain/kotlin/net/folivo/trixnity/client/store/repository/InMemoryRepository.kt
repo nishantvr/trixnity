@@ -11,6 +11,7 @@ import net.folivo.trixnity.core.model.events.ClientEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.GlobalAccountDataEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomAccountDataEvent
 import net.folivo.trixnity.core.model.keys.Key
+import net.folivo.trixnity.core.model.keys.KeyValue.Curve25519KeyValue
 import net.folivo.trixnity.crypto.SecretType
 import net.folivo.trixnity.crypto.olm.StoredInboundMegolmMessageIndex
 import net.folivo.trixnity.crypto.olm.StoredInboundMegolmSession
@@ -60,6 +61,7 @@ abstract class InMemoryMapRepository<K1, K2, V> : MapRepository<K1, K2, V> {
 }
 
 class InMemoryAccountRepository : AccountRepository, InMemoryMinimalRepository<Long, Account>()
+class InMemoryServerDataRepository : ServerDataRepository, InMemoryMinimalRepository<Long, ServerData>()
 class InMemoryOutdatedKeysRepository : OutdatedKeysRepository, InMemoryMinimalRepository<Long, Set<UserId>>()
 class InMemoryDeviceKeysRepository : DeviceKeysRepository,
     InMemoryMinimalRepository<UserId, Map<String, StoredDeviceKeys>>()
@@ -78,7 +80,7 @@ class InMemoryOlmForgetFallbackKeyAfterRepository : OlmForgetFallbackKeyAfterRep
     InMemoryMinimalRepository<Long, Instant>()
 
 class InMemoryOlmSessionRepository : OlmSessionRepository,
-    InMemoryMinimalRepository<Key.Curve25519Key, Set<StoredOlmSession>>()
+    InMemoryMinimalRepository<Curve25519KeyValue, Set<StoredOlmSession>>()
 
 class InMemoryInboundMegolmMessageIndexRepository : InboundMegolmMessageIndexRepository,
     InMemoryMinimalRepository<InboundMegolmMessageIndexRepositoryKey, StoredInboundMegolmMessageIndex>()
@@ -135,6 +137,9 @@ class InMemoryMediaCacheMappingRepository : MediaCacheMappingRepository,
 class InMemoryGlobalAccountDataRepository : GlobalAccountDataRepository,
     InMemoryMapRepository<String, String, GlobalAccountDataEvent<*>>()
 
+class InMemoryUserPresenceRepository : UserPresenceRepository,
+    InMemoryMinimalRepository<UserId, UserPresence>()
+
 class InMemoryRoomAccountDataRepository : RoomAccountDataRepository,
     InMemoryMapRepository<RoomAccountDataRepositoryKey, String, RoomAccountDataEvent<*>>() {
     override suspend fun deleteByRoomId(roomId: RoomId) {
@@ -157,7 +162,11 @@ class InMemoryInboundMegolmSessionRepository : InboundMegolmSessionRepository,
 class InMemoryRoomRepository : RoomRepository, InMemoryFullRepository<RoomId, Room>()
 
 class InMemoryRoomOutboxMessageRepository : RoomOutboxMessageRepository,
-    InMemoryFullRepository<String, RoomOutboxMessage<*>>()
+    InMemoryFullRepository<RoomOutboxMessageRepositoryKey, RoomOutboxMessage<*>>() {
+    override suspend fun deleteByRoomId(roomId: RoomId) {
+        content.update { value -> value.filterKeys { it.roomId != roomId } }
+    }
+}
 
 class InMemoryKeyChainLinkRepository : KeyChainLinkRepository {
     private val values = MutableStateFlow<Set<KeyChainLink>>(setOf())

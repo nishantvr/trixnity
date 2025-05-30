@@ -19,9 +19,10 @@ fun Application.matrixClientServerApiServer(
     installMatrixAccessTokenAuth("matrix-access-token-auth") {
         this.authenticationFunction = accessTokenAuthenticationFunction
     }
+    install(ConvertMediaPlugin)
     matrixApiServer(json) {
         createChild(object : RouteSelector() {
-            override fun evaluate(context: RoutingResolveContext, segmentIndex: Int): RouteSelectorEvaluation =
+            override suspend fun evaluate(context: RoutingResolveContext, segmentIndex: Int): RouteSelectorEvaluation =
                 RouteSelectorEvaluation.Transparent
         }).apply {
             installMatrixClientServerApiServer()
@@ -34,7 +35,6 @@ fun Application.matrixClientServerApiServer(
 
 fun Route.installMatrixClientServerApiServer() {
     // TODO rate limit
-    install(ConvertMediaPlugin)
     // see also https://spec.matrix.org/v1.10/client-server-api/#web-browser-clients
     install(CORS) {
         anyHost()

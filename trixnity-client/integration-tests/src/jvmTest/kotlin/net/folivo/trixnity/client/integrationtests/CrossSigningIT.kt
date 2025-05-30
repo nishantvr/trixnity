@@ -13,11 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import net.folivo.trixnity.client.*
-import net.folivo.trixnity.client.key.DeviceTrustLevel
-import net.folivo.trixnity.client.key.DeviceTrustLevel.NotCrossSigned
 import net.folivo.trixnity.client.key.KeyService
-import net.folivo.trixnity.client.key.UserTrustLevel.CrossSigned
-import net.folivo.trixnity.client.key.UserTrustLevel.NotAllDevicesCrossSigned
 import net.folivo.trixnity.client.media.InMemoryMediaStore
 import net.folivo.trixnity.client.store.repository.exposed.createExposedRepositoriesModule
 import net.folivo.trixnity.client.user.getAccountData
@@ -36,6 +32,10 @@ import net.folivo.trixnity.core.model.events.m.key.verification.VerificationMeth
 import net.folivo.trixnity.core.model.events.m.room.EncryptionEventContent
 import net.folivo.trixnity.core.model.events.m.room.Membership.JOIN
 import net.folivo.trixnity.core.model.events.m.secretstorage.DefaultSecretKeyEventContent
+import net.folivo.trixnity.crypto.key.DeviceTrustLevel
+import net.folivo.trixnity.crypto.key.DeviceTrustLevel.NotCrossSigned
+import net.folivo.trixnity.crypto.key.UserTrustLevel.CrossSigned
+import net.folivo.trixnity.crypto.key.UserTrustLevel.NotAllDevicesCrossSigned
 import org.jetbrains.exposed.sql.Database
 import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
@@ -106,11 +106,9 @@ class CrossSigningIT {
 
     @AfterTest
     fun afterEach() {
-        runBlocking {
-            client1.stop()
-            client2.stop()
-            client3.stop()
-        }
+        client1.close()
+        client2.close()
+        client3.close()
     }
 
     @Test
@@ -125,9 +123,6 @@ class CrossSigningIT {
             val bootstrap = withClue("bootstrap client1") {
                 client1.key.bootstrapCrossSigning().also {
                     it.result.getOrThrow()
-                        .shouldBeInstanceOf<UIA.Step<Unit>>()
-                        .authenticate(AuthenticationRequest.Password(IdentifierType.User("user1"), password))
-                        .getOrThrow()
                         .shouldBeInstanceOf<UIA.Success<Unit>>()
                 }
             }
@@ -149,8 +144,6 @@ class CrossSigningIT {
 
             withClue("bootstrap client3") {
                 client3.key.bootstrapCrossSigning().result.getOrThrow()
-                    .shouldBeInstanceOf<UIA.Step<Unit>>()
-                    .authenticate(AuthenticationRequest.Password(IdentifierType.User("user3"), password)).getOrThrow()
                     .shouldBeInstanceOf<UIA.Success<Unit>>()
             }
 
@@ -290,9 +283,6 @@ class CrossSigningIT {
             withClue("bootstrap client1") {
                 client1.key.bootstrapCrossSigning().also {
                     it.result.getOrThrow()
-                        .shouldBeInstanceOf<UIA.Step<Unit>>()
-                        .authenticate(AuthenticationRequest.Password(IdentifierType.User("user1"), password))
-                        .getOrThrow()
                         .shouldBeInstanceOf<UIA.Success<Unit>>()
                 }
             }

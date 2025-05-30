@@ -6,7 +6,7 @@ import net.folivo.trixnity.utils.ByteArrayFlow
 interface MediaStore : Store {
     suspend fun addMedia(id: String, content: ByteArrayFlow)
 
-    suspend fun getMedia(id: String): ByteArrayFlow?
+    suspend fun getMedia(id: String): PlatformMedia?
 
     suspend fun deleteMedia(id: String)
 

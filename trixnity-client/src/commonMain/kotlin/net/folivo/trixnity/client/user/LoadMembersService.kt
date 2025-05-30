@@ -2,10 +2,7 @@ package net.folivo.trixnity.client.user
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.getAndUpdate
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import net.folivo.trixnity.client.CurrentSyncState
@@ -18,7 +15,7 @@ import net.folivo.trixnity.clientserverapi.model.sync.Sync
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.m.room.Membership
 
-private val log = KotlinLogging.logger {}
+private val log = KotlinLogging.logger("net.folivo.trixnity.client.user.LoadMembersService")
 
 fun interface LoadMembersService {
     suspend operator fun invoke(roomId: RoomId, wait: Boolean)
@@ -39,8 +36,9 @@ class LoadMembersServiceImpl(
                     SyncState.RUNNING,
                     onError = { log.warn(it) { "failed loading members" } },
                 ) {
-                    val room = roomStore.get(roomId).first()
-                    if (room?.membersLoaded != true) {
+                    val room = roomStore.get(roomId).filterNotNull().first()
+
+                    if (!room.membersLoaded) {
                         log.debug { "load members of room $roomId" }
                         val memberEvents = api.room.getMembers(
                             roomId = roomId,

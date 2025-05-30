@@ -10,7 +10,8 @@ import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
-private val log = KotlinLogging.logger {}
+private val log =
+    KotlinLogging.logger("net.folivo.trixnity.client.store.repository.indexeddb.CreateIndexedDBRepositoriesModule")
 
 suspend fun createIndexedDBRepositoriesModule(
     databaseName: String = "trixnity",
@@ -27,6 +28,7 @@ suspend fun createIndexedDBRepositoriesModule(
         }
         single<RepositoryTransactionManager> { IndexedDBRepositoryTransactionManager(get(), allStoreNames) }
         singleOf(::IndexedDBAccountRepository) { bind<AccountRepository>() }
+        singleOf(::IndexedServerDataRepository) { bind<ServerDataRepository>() }
         singleOf(::IndexedDBCrossSigningKeysRepository) { bind<CrossSigningKeysRepository>() }
         singleOf(::IndexedDBDeviceKeysRepository) { bind<DeviceKeysRepository>() }
         singleOf(::IndexedDBGlobalAccountDataRepository) { bind<GlobalAccountDataRepository>() }
@@ -51,11 +53,13 @@ suspend fun createIndexedDBRepositoriesModule(
         singleOf(::IndexedDBSecretsRepository) { bind<SecretsRepository>() }
         singleOf(::IndexedDBTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
         singleOf(::IndexedDBTimelineEventRepository) { bind<TimelineEventRepository>() }
+        singleOf(::IndexedDBUserPresenceRepository) { bind<UserPresenceRepository>() }
     }
 }
 
 internal val allStoreNames = arrayOf(
     IndexedDBAccountRepository.objectStoreName,
+    IndexedServerDataRepository.objectStoreName,
     IndexedDBCrossSigningKeysRepository.objectStoreName,
     IndexedDBDeviceKeysRepository.objectStoreName,
     IndexedDBGlobalAccountDataRepository.objectStoreName,
@@ -80,11 +84,13 @@ internal val allStoreNames = arrayOf(
     IndexedDBSecretsRepository.objectStoreName,
     IndexedDBTimelineEventRelationRepository.objectStoreName,
     IndexedDBTimelineEventRepository.objectStoreName,
+    IndexedDBUserPresenceRepository.objectStoreName,
 )
 
 internal suspend fun createDatabase(databaseName: String) =
-    openDatabase(databaseName, 3) { database, oldVersion, _ ->
+    openDatabase(databaseName, 7) { database, oldVersion, _ ->
         IndexedDBAccountRepository.apply { migrate(database, oldVersion) }
+        IndexedServerDataRepository.apply { migrate(database, oldVersion) }
         IndexedDBCrossSigningKeysRepository.apply { migrate(database, oldVersion) }
         IndexedDBDeviceKeysRepository.apply { migrate(database, oldVersion) }
         IndexedDBGlobalAccountDataRepository.apply { migrate(database, oldVersion) }
@@ -109,4 +115,5 @@ internal suspend fun createDatabase(databaseName: String) =
         IndexedDBSecretsRepository.apply { migrate(database, oldVersion) }
         IndexedDBTimelineEventRelationRepository.apply { migrate(database, oldVersion) }
         IndexedDBTimelineEventRepository.apply { migrate(database, oldVersion) }
+        IndexedDBUserPresenceRepository.apply { migrate(database, oldVersion) }
     }

@@ -11,11 +11,11 @@ import net.folivo.trixnity.core.MatrixEndpoint
  * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#get_matrixmediav3config">matrix spec</a>
  */
 @Serializable
-@Resource("/_matrix/media/v3/config")
+@Resource("/_matrix/client/v1/media/config")
 @HttpMethod(GET)
 object GetMediaConfig : MatrixEndpoint<Unit, GetMediaConfig.Response> {
     @Serializable
     data class Response(
-        @SerialName("m.upload.size") val maxUploadSize: Long
+        @SerialName("m.upload.size") val maxUploadSize: Long? = null
     )
 }
