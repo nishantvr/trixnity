@@ -116,7 +116,10 @@ class KeySharingIT {
                     repositoriesModule = repositoriesModule,
                     mediaStoreModule = createInMemoryMediaStoreModule(),
                     deviceId = "client3"
-                ) { name = "client3" }.getOrThrow()
+                ) {
+                    name = "client3"
+                    setup()
+                }.getOrThrow()
                 client3.startSync()
                 client3.syncState.firstWithTimeout { it == SyncState.RUNNING }
 
