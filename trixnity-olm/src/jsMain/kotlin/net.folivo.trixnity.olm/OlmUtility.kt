@@ -6,8 +6,7 @@ actual class OlmUtility private constructor() : WantsToBeFree {
     internal actual val ptr: OlmUtilityPointer = rethrow { js("new Olm.Utility()") }.unsafeCast<OlmUtilityPointer>()
 
     actual companion object {
-        actual suspend fun create(): OlmUtility {
-            initOlm()
+        actual fun create(): OlmUtility {
             return OlmUtility()
         }
     }

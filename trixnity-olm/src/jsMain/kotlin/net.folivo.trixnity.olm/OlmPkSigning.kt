@@ -11,8 +11,7 @@ actual class OlmPkSigning private constructor(
     actual val publicKey: String
 ) : WantsToBeFree {
     actual companion object {
-        actual suspend fun create(privateKey: String?): OlmPkSigning {
-            initOlm()
+        actual fun create(privateKey: String?): OlmPkSigning {
             val ptr: PkSigning = rethrow { js("new Olm.PkSigning()") }.unsafeCast<OlmPkSigningPointer>()
             val newPrivateKey = privateKey?.decodeUnpaddedBase64Bytes()?.toUint8Array() ?: ptr.generate_seed()
             val publicKey = rethrow { ptr.init_with_seed(newPrivateKey) }

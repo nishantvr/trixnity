@@ -5,8 +5,7 @@ actual class OlmPkEncryption private constructor() : WantsToBeFree {
         rethrow { js("new Olm.PkEncryption()") }.unsafeCast<OlmPkEncryptionPointer>()
 
     actual companion object {
-        actual suspend fun create(recipientKey: String): OlmPkEncryption {
-            initOlm()
+        actual fun create(recipientKey: String): OlmPkEncryption {
             return OlmPkEncryption().apply {
                 rethrow { ptr.set_recipient_key(recipientKey) }
             }
