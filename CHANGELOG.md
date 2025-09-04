@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added inceptionYear based on LICENSE file and developer name tag for developers in POM to allow Gradle plugins 
   like gradle-license-plugin or aboutLibraries to automatically fetch the correct Copyright information.
 - Add Migration interface to run migrations registered in DI
+- Add new module trixnity-crypto-driver to allow for multiple crypto implementations (libolm, vodozemac, ...)
 
 ### Changed
 
