@@ -1,46 +1,30 @@
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    alias(libs.plugins.kotlinxKover)
-    trixnity.publish
+    multiplatform
+    serialization
 }
 
 kotlin {
-    jvmToolchain()
-    addJvmTarget()
-    addJsTarget(rootDir, browserEnabled = false)
-    addNativeTargets()
+    withJsNode()
+    withJavaBased()
+    withNatives()
 
     sourceSets {
-        all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
+        configureEach {
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
-        commonMain {
-            dependencies {
-                implementation(projects.trixnityClient)
 
-                api(libs.okio)
-                implementation(libs.oshai.logging)
-            }
+        commonMain.dependencies {
+            implementation(projects.trixnityClient)
+
+            api(libs.okio)
         }
-        jsMain {
-            dependencies {
-                implementation(libs.okio.nodefilesystem)
-            }
+
+        jsMain.dependencies {
+            implementation(libs.okio.nodefilesystem)
         }
-        commonTest {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.assertions.core)
-                implementation(libs.okio.fakefilesystem)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.logback.classic)
-            }
+        commonTest.dependencies {
+            implementation(projects.trixnityTestUtils)
+            implementation(libs.okio.fakefilesystem)
         }
     }
 }

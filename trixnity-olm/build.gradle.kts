@@ -1,194 +1,172 @@
-import com.android.build.gradle.tasks.ExternalNativeBuildTask
-import com.android.build.gradle.tasks.ExternalNativeCleanTask
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class) @file:Suppress("UnstableApiUsage")
+
+import de.undercouch.gradle.tasks.download.Download
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
+import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
-    id("com.android.library")
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    alias(libs.plugins.download)
-    alias(libs.plugins.kotlinxKover)
-    trixnity.publish
+    multiplatform
+    serialization
+    android
+    download
 }
 
-val olmBinariesDirs = TrixnityOlmBinariesDirs(project, libs.versions.trixnityOlmBinaries.get())
+val repo = "https://gitlab.com/api/v4/projects/trixnity%2Ftrixnity-olm-binaries/packages/generic/build"
+val repoVersion = libs.versions.trixnityOlmBinaries.get()
 
-class OlmNativeTarget(
-    val target: KonanTarget,
-    val createTarget: KotlinMultiplatformExtension.() -> KotlinNativeTarget,
-) {
-    val libPath: File = olmBinariesDirs.binStatic.resolve(target.name).resolve("libolm.a")
+val source = "$repo/v$repoVersion/build.zip"
+val archive = layout.buildDirectory.file("tmp/trixnity-olm-binaries-$repoVersion.zip")
+val extracted = layout.buildDirectory.dir("trixnity-olm-binaries/$repoVersion")
+
+val downloadBinaries by tasks.registering(Download::class) {
+    src(source)
+    dest(archive)
+    overwrite(false)
+
+    outputs.cacheIf { true }
 }
 
-val olmNativeTargetList = listOf(
-    OlmNativeTarget(
-        target = KonanTarget.LINUX_X64,
-        createTarget = { linuxX64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.MACOS_ARM64,
-        createTarget = { macosArm64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.MACOS_X64,
-        createTarget = { macosX64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.MINGW_X64,
-        createTarget = { mingwX64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.IOS_SIMULATOR_ARM64,
-        createTarget = { iosSimulatorArm64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.IOS_ARM64,
-        createTarget = { iosArm64() },
-    ),
-    OlmNativeTarget(
-        target = KonanTarget.IOS_X64,
-        createTarget = { iosX64() },
-    ),
-)
-
-val installOlmToJvmResources by tasks.registering(Copy::class) {
-    group = "olm"
-    from(olmBinariesDirs.binShared)
-    include("*/libolm.so", "*/olm.dll", "*/libolm.dylib")
-    into(layout.buildDirectory.dir("processedResources/jvm/main"))
-    dependsOn(trixnityBinariesTask)
-}
-
-tasks.withType<ProcessResources> {
-    dependsOn(installOlmToJvmResources)
-}
-
-tasks.withType<ExternalNativeCleanTask> {
-    enabled = false
-}
-
-tasks.withType<ExternalNativeBuildTask> {
-    dependsOn(trixnityBinariesTask)
-}
-
-android {
-    namespace = "net.folivo.trixnity.olm"
-    compileSdk = libs.versions.androidTargetSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-    sourceSets.getByName("main") {
-        manifest.srcFile("src/androidMain/AndroidManifest.xml")
-        jniLibs.srcDirs(olmBinariesDirs.binSharedAndroid)
-    }
-    buildTypes {
-        release {
-            isDefault = true
+val extractBinaries by tasks.registering(Copy::class) {
+    from(zipTree(downloadBinaries.map { it.dest })) {
+        eachFile {
+            relativePath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray())
         }
+        includeEmptyDirs = true
     }
-}
-tasks.withType(com.android.build.gradle.tasks.MergeSourceSetFolders::class).configureEach {
-    if (name.contains("jni", true)) {
-        dependsOn(trixnityBinariesTask)
-    }
+    into(extracted)
 }
 
-val desktopOlmLibs by tasks.registering(Jar::class) {
-    dependsOn(trixnityBinariesTask)
+val olmDir = layout.dir(extractBinaries.map { it.destinationDir }.map { it.resolve("olm") })
+val olmIncludes = olmDir.map { it.dir("headers") }
+val olmShared = olmDir.map { it.dir("bin/shared") }
+val olmAndroid = olmDir.map { it.dir("bin/shared-android") }
 
-    from(olmBinariesDirs.binShared)
-    archiveBaseName = "trixnity-olm-desktop-libs"
-    destinationDirectory = layout.buildDirectory.dir("tmp")
+val desktopJar by tasks.registering(Jar::class) {
+    from(olmShared)
 }
 
 kotlin {
-    jvmToolchain()
-    addJvmTarget()
-    addAndroidTarget()
-    addJsTarget(rootDir)
+    withDefaults()
+    olmNativeInterop()
+
+    sourceSets.named { it == "jvmMain" }.configureEach {
+        resources.srcDir(olmShared)
+    }
+
+    applyDefaultHierarchyTemplate {
+        common {
+            group("olmLibrary") {
+                withJvm()
+                withAndroidTarget()
+
+                group("native") {
+                    withNative()
+                }
+            }
+        }
+    }
 
     compilerOptions {
         freeCompilerArgs.add("-Xexpect-actual-classes")
     }
 
-    val nativeOlmTargets = olmNativeTargetList.map { target ->
-        target.createTarget(this).apply {
-            compilations {
-                "main" {
-                    cinterops {
-                        val libolm by creating {
-                            packageName("org.matrix.olm")
-                            includeDirs(olmBinariesDirs.headers)
-                            tasks.named(interopProcessingTaskName) {
-                                dependsOn(trixnityBinariesTask)
-                            }
-                        }
-                    }
+    sourceSets {
+        configureEach {
+            languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
+        }
+
+        commonMain.dependencies {
+            implementation(projects.trixnityCryptoCore)
+
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.ktor.utils)
+        }
+
+        jvmMain.dependencies {
+            implementation(libs.jna)
+        }
+
+        androidMain.dependencies {
+            implementation(libs.jna)
+        }
+
+        androidMain {
+            // TODO: create a new hierarchy SourceSet
+            kotlin.srcDirs("src/jvmMain/kotlin")
+        }
+
+        jsMain.dependencies {
+            implementation(npm("@matrix-org/olm", libs.versions.olm.get()))
+        }
+
+        commonTest.dependencies {
+            implementation(projects.trixnityTestUtils)
+        }
+
+        androidUnitTest.dependencies {
+            implementation(files(desktopJar))
+        }
+    }
+}
+
+android {
+    namespace = "net.folivo.trixnity.olm"
+}
+
+androidComponents {
+    val jniLibs = tasks.register<OutputDirTask>("olmJniLibs") { inputDir = olmAndroid }
+
+    onVariants { variant ->
+        variant.sources.jniLibs!!.addGeneratedSourceDirectory(
+            jniLibs,
+            OutputDirTask::outputDir,
+        )
+    }
+}
+
+fun olmStaticLibrary(target: KonanTarget) =
+    olmDir.map { it.file("bin/static/${target.name}/libolm.a").asFile.canonicalPath }
+
+fun olmNativeInterop() {
+    kotlin.targets.withType<KotlinNativeTarget> {
+        val target = konanTarget
+
+        compilations.named("main") {
+            cinterops.register("libolm") {
+                packageName("org.matrix.olm")
+                includeDirs(olmIncludes)
+
+                tasks.named(interopProcessingTaskName) {
+                    dependsOn(extractBinaries)
                 }
             }
-            compilerOptions {
-                freeCompilerArgs.addAll(listOf("-include-binary", target.libPath.absolutePath))
+
+            compileTaskProvider.configure {
+                compilerOptions.freeCompilerArgs.add(olmStaticLibrary(target).map { "-include-binary=$it" })
             }
         }
     }
+}
 
-    sourceSets {
-        all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
-            languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
-        }
-        commonMain {
-            dependencies {
-                implementation(projects.trixnityCryptoCore)
-                implementation(libs.kotlinx.serialization.json)
-                implementation(libs.ktor.utils)
-                implementation(libs.oshai.logging)
-            }
-        }
-        val olmLibraryMain by creating {
-            dependsOn(commonMain.get())
-        }
-        jvmMain {
-            dependsOn(olmLibraryMain)
-            dependencies {
-                implementation(libs.jna)
-            }
-        }
-        val androidMain by getting {
-            dependsOn(olmLibraryMain)
-            kotlin.srcDirs("src/jvmMain/kotlin")
-            dependencies {
-                api(libs.jna.get().toString() + "@aar")
-            }
-        }
-        jsMain {
-            dependencies {
-                implementation(npm("@matrix-org/olm", libs.versions.olm.get()))
-            }
-        }
-        val nativeMain by creating {
-            dependsOn(olmLibraryMain)
-        }
-        nativeOlmTargets.forEach {
-            getByName(it.targetName + "Main").dependsOn(nativeMain)
-        }
-        commonTest {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.assertions.core)
+@CacheableTask
+abstract class OutputDirTask @Inject constructor(
+    private val fileSystemOperations: FileSystemOperations
+) : DefaultTask() {
 
-                implementation(projects.trixnityTestUtils)
-            }
-        }
-        androidUnitTest {
-            dependencies {
-                implementation(libs.jna.get().toString() + "@jar")
-                implementation(files(desktopOlmLibs))
-            }
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inputDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    open fun run() {
+        fileSystemOperations.copy {
+            from(inputDir)
+            into(outputDir)
         }
     }
 }

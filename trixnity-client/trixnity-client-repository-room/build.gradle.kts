@@ -1,47 +1,33 @@
+import com.android.utils.cxx.os.exe
+import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
+
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.kotlinxKover)
-    alias(libs.plugins.room)
-    trixnity.publish
+    multiplatform
+    serialization
+    room
+    ksp
 }
 
 kotlin {
-    jvmToolchain()
-    addJvmTarget()
-    // does not use addNativeTargets() because some ar not supported yet
-    addNativeAppleTargets()
-    linuxX64()
+    withJavaBased()
+    withApple()
+    withLinux()
 
     sourceSets {
         all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
 
-        commonMain {
-            dependencies {
-                implementation(projects.trixnityClient)
+        commonMain.dependencies {
+            implementation(projects.trixnityClient)
 
-                implementation(libs.oshai.logging)
-
-                api(libs.androidx.room.runtime)
-            }
+            api(libs.androidx.room.runtime)
         }
         commonTest {
             dependencies {
-                implementation(kotlin("test"))
                 implementation(projects.trixnityClient.clientRepositoryTest)
 
                 implementation(libs.androidx.sqlite.bundled)
-
-                implementation(libs.kotest.assertions.core)
-            }
-        }
-        jvmTest {
-            dependencies {
-                implementation(libs.logback.classic)
             }
         }
     }
@@ -51,15 +37,12 @@ room {
     schemaDirectory("$projectDir/schemas")
 }
 
-dependencies {
-    configurations
-        .filter {
-            it.name != "ksp"
-                    && it.name.startsWith("ksp")
-                    && it.name.contains("Common").not()
-                    && it.name.contains("Test").not()
-        }
-        .forEach {
-            add(it.name, libs.androidx.room.compiler)
-        }
+configureKsp {
+    dependencies.addLater(libs.androidx.room.compiler)
+}
+
+private fun configureKsp(configure: Configuration.() -> Unit) {
+    fun String.normalize() = removePrefix("ksp").replaceFirstChar(Char::lowercase)
+
+    configurations.named { it.normalize() in kotlin.targets.names }.configureEach { configure() }
 }

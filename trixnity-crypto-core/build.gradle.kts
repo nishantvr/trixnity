@@ -1,125 +1,109 @@
-import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
+
+import de.undercouch.gradle.tasks.download.Download
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
-import org.jetbrains.kotlin.konan.target.Family
 import org.jetbrains.kotlin.konan.target.KonanTarget
 
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    alias(libs.plugins.kotlinxKover)
-    trixnity.publish
+    multiplatform
+    serialization
 }
 
-val opensslBinariesDirs = TrixnityOpensslBinariesDirs(project, libs.versions.trixnityOpensslBinaries.get())
+val repo = "https://gitlab.com/api/v4/projects/trixnity%2Ftrixnity-openssl-binaries/packages/generic/build"
+val repoVersion = libs.versions.trixnityOpensslBinaries.get()
 
-class OpensslNativeTarget(
-    val target: KonanTarget,
-    val createTarget: KotlinMultiplatformExtension.() -> KotlinNativeTarget,
-) {
-    val libPath: File = opensslBinariesDirs.lib(target).resolve("libcrypto.a")
-    val includePath: File = opensslBinariesDirs.include(target)
+val source = "$repo/v$repoVersion/build.zip"
+val archive = layout.buildDirectory.file("tmp/trixnity-openssl-binaries-$repoVersion.zip")
+val extracted = layout.buildDirectory.dir("trixnity-openssl-binaries/$repoVersion")
+
+val downloadBinaries by tasks.registering(Download::class) {
+    src(source)
+    dest(archive)
+    overwrite(false)
+
+    outputs.cacheIf { true }
 }
 
-val opensslNativeTargetList = listOf(
-    OpensslNativeTarget(
-        target = KonanTarget.LINUX_X64,
-        createTarget = { linuxX64() },
-    ),
-    OpensslNativeTarget(
-        target = KonanTarget.MINGW_X64,
-        createTarget = { mingwX64() },
-    ),
-)
+val extractBinaries by tasks.registering(Copy::class) {
+    from(zipTree(downloadBinaries.map { it.dest })) {
+        eachFile {
+            relativePath = RelativePath(true, *relativePath.segments.drop(1).toTypedArray())
+        }
+        includeEmptyDirs = true
+    }
+    into(extracted)
+}
+
+val opensslDir = extractBinaries.map { it.destinationDir }.map { it.resolve("openssl") }
 
 kotlin {
-    jvmToolchain()
-    addJvmTarget()
-    addJsTarget(rootDir)
-    addNativeAppleTargets()
+    withDefaults()
 
-    opensslNativeTargetList.onEach { target ->
-        target.createTarget(this).apply {
-            compilations {
-                "main" {
-                    cinterops {
-                        val libopenssl by creating {
-                            defFile("src/opensslMain/cinterop/libopenssl.def")
-                            packageName("org.openssl")
-                            includeDirs(target.includePath)
-                            tasks.named(interopProcessingTaskName) {
-                                dependsOn(trixnityBinariesTask)
-                            }
-                        }
-                        if (target.target.family == Family.LINUX) {
-                            val librandom by creating {
-                                defFile("src/linuxMain/cinterop/librandom.def")
-                                packageName("org.linux.random")
-                            }
-                        }
-                    }
-                }
-            }
-            compilerOptions {
-                freeCompilerArgs.addAll(listOf("-include-binary", target.libPath.absolutePath))
+    applyDefaultHierarchyTemplate {
+        common {
+            group("openssl") {
+                withLinux()
+                withMingw()
             }
         }
     }
 
+    opensslInterop(KonanTarget.LINUX_X64)
+    opensslInterop(KonanTarget.MINGW_X64)
+
+    librandomInterop(KonanTarget.LINUX_X64)
+
     sourceSets {
-        all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
+        configureEach {
             languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
         }
-        commonMain {
-            dependencies {
-                api(projects.trixnityUtils)
 
-                implementation(libs.oshai.logging)
+        commonMain.dependencies {
+            api(projects.trixnityUtils)
+        }
+
+        commonTest.dependencies {
+            implementation(projects.trixnityTestUtils)
+        }
+    }
+}
+
+
+fun opensslIncludes(target: KonanTarget) = opensslDir.map { it.resolve("${target.name}/include") }
+
+fun opensslLibrary(target: KonanTarget) = opensslDir.map { it.resolve("${target.name}/lib/libcrypto.a").canonicalPath }
+
+fun configureNativeTarget(target: KonanTarget, configure: KotlinNativeTarget.() -> Unit) =
+    kotlin.targets.withType<KotlinNativeTarget>().matching { it.konanTarget == target }.configureEach { configure() }
+
+
+fun opensslInterop(target: KonanTarget) {
+    configureNativeTarget(target) {
+        compilations.named("main") {
+            cinterops.register("libopenssl") {
+                defFile("src/opensslMain/cinterop/libopenssl.def")
+                includeDirs(opensslIncludes(target))
+                packageName("org.openssl")
+
+                tasks.named(interopProcessingTaskName) {
+                    dependsOn(extractBinaries)
+                }
+            }
+
+            compileTaskProvider.configure {
+                compilerOptions.freeCompilerArgs.add(opensslLibrary(target).map { "-include-binary=$it" })
             }
         }
+    }
+}
 
-        val opensslMain by creating {
-            dependsOn(commonMain.get())
-        }
-        val linuxMain by creating {
-            dependsOn(opensslMain)
-        }
-        val linuxX64Main by getting {
-            dependsOn(linuxMain)
-        }
-        val mingwMain by creating {
-            dependsOn(opensslMain)
-        }
-        val mingwX64Main by getting {
-            dependsOn(mingwMain)
-        }
-
-        val appleMain by creating {
-            dependsOn(commonMain.get())
-        }
-        val macosX64Main by getting {
-            dependsOn(appleMain)
-        }
-        val macosArm64Main by getting {
-            dependsOn(appleMain)
-        }
-        val iosArm64Main by getting {
-            dependsOn(appleMain)
-        }
-        val iosSimulatorArm64Main by getting {
-            dependsOn(appleMain)
-        }
-        val iosX64Main by getting {
-            dependsOn(appleMain)
-        }
-
-        commonTest {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.assertions.core)
-
-                implementation(projects.trixnityTestUtils)
+fun librandomInterop(target: KonanTarget) {
+    configureNativeTarget(target) {
+        compilations.named("main") {
+            cinterops.register("librandom") {
+                defFile("src/linuxMain/cinterop/librandom.def")
+                packageName("org.linux.random")
             }
         }
     }

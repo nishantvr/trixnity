@@ -1,54 +1,42 @@
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
+
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+
 plugins {
-    id("com.android.library")
-    kotlin("multiplatform")
-    trixnity.publish
+    multiplatform
+    android
 }
 
 kotlin {
-    jvmToolchain()
-    applyDefaultHierarchyTemplate()
+    withDefaults()
 
-    addJsTarget(rootDir)
-    val desktopTargets = addNativeDesktopTargets()
-
-    addJvmTarget()
-    addAndroidTarget()
-    addNativeAppleTargets()
-
-    sourceSets {
-        all {
-            languageSettings.optIn("kotlin.time.ExperimentalTime")
-        }
-        val commonMain by getting
-        val directMain by creating {
-            dependsOn(commonMain)
-        }
-        val logbackMain by creating {
-            dependsOn(commonMain)
-        }
-        val jvmMain by getting {
-            dependsOn(logbackMain)
-        }
-        val androidMain by getting {
-            dependsOn(logbackMain)
-        }
-        val nativeDesktopMain by creating {
-            dependsOn(directMain)
-        }
-        val jsMain by getting {
-            dependsOn(directMain)
-        }
-
-        desktopTargets.forEach {
-            getByName("${it.targetName}Main") {
-                dependsOn(nativeDesktopMain)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("logback") {
+                withJvm()
+                withAndroidTarget()
+            }
+            group("direct") {
+                group("directNative") {
+                    withLinux()
+                    withMingw()
+                }
+                group("directWeb") {
+                    withJs()
+                    withWasmJs()
+                }
             }
         }
+    }
+
+    sourceSets {
+        val logbackMain by getting
 
         commonMain.dependencies {
-            implementation(kotlin("test"))
+            api(libs.kotlin.test)
             api(libs.kotlinx.coroutines.test)
             api(libs.oshai.logging)
+            api(libs.kotest.assertions.core)
         }
 
         logbackMain.dependencies {
@@ -57,19 +45,15 @@ kotlin {
         }
 
         jvmMain.dependencies {
-            implementation(kotlin("test-junit5"))
+            api(libs.kotlin.test.junit5)
         }
 
         androidMain.dependencies {
-            implementation(kotlin("test-junit"))
+            api(libs.kotlin.test.junit)
         }
     }
 }
 
 android {
     namespace = "net.folivo.trixnity.test.utils"
-    compileSdk = libs.versions.androidTargetSdk.get().toInt()
-    defaultConfig {
-        minSdk = libs.versions.androidMinSdk.get().toInt()
-    }
 }
