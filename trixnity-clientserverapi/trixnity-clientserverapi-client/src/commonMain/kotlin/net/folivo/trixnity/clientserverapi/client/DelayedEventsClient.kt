@@ -2,7 +2,6 @@ package net.folivo.trixnity.clientserverapi.client
 
 import net.folivo.trixnity.clientserverapi.model.delayed_events.CancelDelayedEvent
 import net.folivo.trixnity.clientserverapi.model.delayed_events.DelayedEventStatus
-import net.folivo.trixnity.clientserverapi.model.delayed_events.DelayedEvents
 import net.folivo.trixnity.clientserverapi.model.delayed_events.GetDelayedEvents
 import net.folivo.trixnity.clientserverapi.model.delayed_events.RestartDelayedEvent
 import net.folivo.trixnity.clientserverapi.model.delayed_events.SendDelayedEvent
@@ -19,7 +18,7 @@ interface DelayedEventsClient {
         status: DelayedEventStatus? = null,
         delayIds: List<DelayId>? = null,
         from: String? = null,
-    ): Result<DelayedEvents>
+    ): Result<GetDelayedEvents.Response>
 
     /**
      * @see [SendDelayedEvent]
@@ -46,7 +45,7 @@ class DelayedEventsClientImpl(
         status: DelayedEventStatus?,
         delayIds: List<DelayId>?,
         from: String?,
-    ): Result<DelayedEvents> =
+    ): Result<GetDelayedEvents.Response> =
         baseClient.request(GetDelayedEvents(status, delayIds, from))
 
     override suspend fun sendDelayedEvent(delayId: DelayId): Result<Unit> =

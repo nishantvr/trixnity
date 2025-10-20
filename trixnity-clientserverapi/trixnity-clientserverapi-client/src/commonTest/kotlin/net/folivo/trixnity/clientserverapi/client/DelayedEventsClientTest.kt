@@ -11,8 +11,17 @@ import io.ktor.http.Url
 import io.ktor.http.fullPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import net.folivo.trixnity.clientserverapi.model.delayed_events.FinalizedDelayedEvent
+import net.folivo.trixnity.clientserverapi.model.delayed_events.GetDelayedEvents
+import net.folivo.trixnity.clientserverapi.model.delayed_events.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
+import net.folivo.trixnity.clientserverapi.model.delayed_events.ScheduledDelayedEvent.ScheduledDelayedStateEvent
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.EventId
+import net.folivo.trixnity.core.model.RoomId
+import net.folivo.trixnity.core.model.events.m.room.NameEventContent
+import net.folivo.trixnity.core.model.events.m.room.RoomMessageEventContent
+import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.testutils.scopedMockEngine
 import kotlin.test.Test
@@ -21,46 +30,45 @@ import kotlin.test.assertEquals
 @OptIn(MSC4140::class)
 class DelayedEventsClientTest : TrixnityBaseTest() {
 
+    private val json = createMatrixEventJson()
+
     @Test
     fun shouldGetDelayedEvents() = runTest {
-        // FIXME: "content" cannot be deserialized
-        val response = """
-            {
-              "scheduled": [
-                {
-                  "delay_id": "d1",
-                  "room_id": "!room:server",
-                  "type": "m.room.message",
-                  "delay": 1000,
-                  "running_since": 123456789,
-                  "content": {
-                    "body": "This is a delayed message.",
-                    "msgtype": "m.text"
-                  }
-                }
-              ],
-              "finalised": [
-                {
-                    "delayed_event": {
-                        "delay_id": "d2",
-                        "room_id": "!room:server",
-                        "type": "m.call",
-                        "state_key": "m.call#ROOM",
-                        "delay": 1000,
-                        "running_since": 123456789,
-                        "content": {
-                          "name": "This is another delayed message."
-                        }
-                    },
-                    "outcome": "send",
-                    "reason": "delay",
-                    "event_id": "123",
-                    "origin_server_ts": 123456789
-                }
-              ],
-              "next_batch": "foo1234"
-            }
-        """.trimIndent()
+        val response = GetDelayedEvents.Response(
+            scheduled = listOf(
+                ScheduledDelayedMessageEvent(
+                    delayId = DelayId("d1"),
+                    roomId = RoomId("room:server"),
+                    type = "m.room.message",
+                    delayMs = 1000,
+                    runningSince = 123456789,
+                    content = RoomMessageEventContent.Location(
+                        body = "Somewhere",
+                        geoUri = "geo:0,0?q=Somewhere"
+                    )
+                )
+            ),
+            finalised = listOf(
+                FinalizedDelayedEvent(
+                    delayedEvent = ScheduledDelayedStateEvent<NameEventContent>(
+                        delayId = DelayId("d2"),
+                        roomId = RoomId("room:server"),
+                        type = "m.room.name",
+                        stateKey = "m.room.name#ROOM",
+                        delayMs = 1000,
+                        runningSince = 123456789,
+                        content = NameEventContent(
+                            name = "This is another delayed message."
+                        ),
+                    ),
+                    outcome = FinalizedDelayedEvent.Outcome.SEND,
+                    reason = FinalizedDelayedEvent.Reason.DELAY,
+                    eventId = EventId("$123"),
+                    originServerTs = 123456789,
+                )
+            ),
+            nextBatch = "foo1234",
+        )
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
             httpClientEngine = scopedMockEngine {
@@ -70,15 +78,15 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                         request.url.fullPath)
                     assertEquals(HttpMethod.Get, request.method)
                     respond(
-                        response,
+                        json.encodeToString(response),
                         HttpStatusCode.OK,
                         headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
                     )
                 }
             })
         val result = matrixRestClient.delayedEvents.getDelayedEvents().getOrThrow()
-        result.scheduled.first().delayId shouldBe DelayId("d1")
-        result.finalised.first().delayedEvent.delayId shouldBe DelayId("d2")
+        result.scheduled!!.first().delayId shouldBe DelayId("d1")
+        result.finalised!!.first().delayedEvent.delayId shouldBe DelayId("d2")
     }
 
     @Test

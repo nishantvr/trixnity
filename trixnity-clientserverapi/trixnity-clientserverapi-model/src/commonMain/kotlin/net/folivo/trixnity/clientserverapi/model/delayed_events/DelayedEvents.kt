@@ -1,6 +1,5 @@
 package net.folivo.trixnity.clientserverapi.model.delayed_events
 
-import kotlinx.serialization.Contextual
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.ErrorResponse
@@ -8,7 +7,9 @@ import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
-import net.folivo.trixnity.core.model.events.EventContent
+import net.folivo.trixnity.core.model.events.MessageEventContent
+import net.folivo.trixnity.core.model.events.RoomEventContent
+import net.folivo.trixnity.core.model.events.StateEventContent
 
 @MSC4140
 @Serializable
@@ -21,6 +22,8 @@ enum class DelayedEventStatus {
 }
 
 /**
+ * Matrix scheduled delayed event. Either a delayed state event or a delayed message event.
+ *
  * @see <a href="https://github.com/matrix-org/matrix-spec-proposals/pull/4140">MSC4140</a>
  * @param delayId Required. The ID of the delayed event.
  * @param roomId Required. The room ID of the delayed event.
@@ -32,15 +35,38 @@ enum class DelayedEventStatus {
  */
 @MSC4140
 @Serializable
-data class ScheduledDelayedEvent(
-    @SerialName("delay_id") val delayId: DelayId,
-    @SerialName("room_id") val roomId: RoomId,
-    @SerialName("type") val type: String,
-    @SerialName("state_key") val stateKey: String? = null,
-    @SerialName("delay") val delayMs: Long,
-    @SerialName("running_since") val runningSince: Long,
-    @SerialName("content") val content: @Contextual EventContent,
-)
+sealed interface ScheduledDelayedEvent<C : RoomEventContent> {
+    val delayId: DelayId
+    val roomId: RoomId
+    val type: String
+    val stateKey: String?
+    val delayMs: Long
+    val runningSince: Long
+    val content: C
+
+    @Serializable
+    data class ScheduledDelayedStateEvent<C : StateEventContent>(
+        @SerialName("delay_id") override val delayId: DelayId,
+        @SerialName("room_id") override val roomId: RoomId,
+        @SerialName("type") override val type: String,
+        @SerialName("state_key") override val stateKey: String? = null,
+        @SerialName("delay") override val delayMs: Long,
+        @SerialName("running_since") override val runningSince: Long,
+        @SerialName("content") override val content: C,
+    ): ScheduledDelayedEvent<C>
+
+
+    @Serializable
+    data class ScheduledDelayedMessageEvent<C : MessageEventContent>(
+        @SerialName("delay_id") override val delayId: DelayId,
+        @SerialName("room_id") override val roomId: RoomId,
+        @SerialName("type") override val type: String,
+        @SerialName("state_key") override val stateKey: String? = null,
+        @SerialName("delay") override val delayMs: Long,
+        @SerialName("running_since") override val runningSince: Long,
+        @SerialName("content") override val content: C,
+    ): ScheduledDelayedEvent<C>
+}
 
 /**
  * @see <a href="https://github.com/matrix-org/matrix-spec-proposals/pull/4140">MSC4140</a>
@@ -53,8 +79,8 @@ data class ScheduledDelayedEvent(
  */
 @MSC4140
 @Serializable
-data class FinalizedDelayedEvent(
-    @SerialName("delayed_event") val delayedEvent: ScheduledDelayedEvent,
+data class FinalizedDelayedEvent<E: ScheduledDelayedEvent<*>>(
+    @SerialName("delayed_event") val delayedEvent: E,
     @SerialName("outcome") val outcome: Outcome,
     @SerialName("reason") val reason: Reason,
     @SerialName("error") val error: ErrorResponse? = null,
@@ -82,11 +108,3 @@ data class FinalizedDelayedEvent(
         DELAY,
     }
 }
-
-@MSC4140
-@Serializable
-data class DelayedEvents(
-    @SerialName("scheduled") val scheduled: List<ScheduledDelayedEvent>,
-    @SerialName("finalised") val finalised: List<FinalizedDelayedEvent>,
-    @SerialName("next_batch") val nextBatch: String? = null,
-)
