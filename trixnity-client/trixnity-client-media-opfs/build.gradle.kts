@@ -1,33 +1,26 @@
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    trixnity.publish
+    multiplatform
+    serialization
 }
 
 kotlin {
-    jvmToolchain()
-    addJsTarget(rootDir, nodeJsEnabled = false)
+    withJsBrowser()
 
     sourceSets {
-        all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
+        configureEach {
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
-        jsMain {
-            dependencies {
-                implementation(projects.trixnityClient)
 
-                api(project.dependencies.platform(libs.kotlin.wrappers.bom))
-                api(libs.kotlin.wrappers.browser)
-                implementation(libs.oshai.logging)
-            }
+        commonMain.dependencies {
+            implementation(projects.trixnityClient)
+
+            // TODO: migrate to catalog
+            api(project.dependencies.platform(libs.kotlin.wrappers.bom))
+            api(libs.kotlin.wrappers.browser)
         }
-        jsTest {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.assertions.core)
-            }
+
+        commonTest.dependencies {
+            implementation(projects.trixnityTestUtils)
         }
     }
 }

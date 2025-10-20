@@ -1,5 +1,13 @@
+@file:Suppress("UnstableApiUsage")
+
+import net.folivo.trixnity.conventions.Versions
+import net.folivo.trixnity.conventions.withVersionSuffix
+
 rootProject.name = "trixnity"
-include("trixnity-bom")
+
+apply(from = "build-logic/cache.gradle.kts")
+
+include("trixnity-versions")
 include("trixnity-utils")
 include("trixnity-core")
 include("trixnity-crypto-core")
@@ -36,64 +44,53 @@ include("trixnity-applicationservice")
 include("trixnity-test-utils")
 include("ktor-test-utils")
 
-buildCache {
-    val buildCacheUrl = System.getenv("GRADLE_BUILD_CACHE_URL")
-    local {
-        isEnabled = buildCacheUrl == null
-        directory = File(rootDir, ".gradle").resolve("build-cache")
-    }
-    remote<HttpBuildCache> {
-        isEnabled = buildCacheUrl != null
-        if (buildCacheUrl != null) {
-            url = uri(buildCacheUrl)
-            isPush = true
-            credentials {
-                username = System.getenv("GRADLE_BUILD_CACHE_USERNAME")
-                password = System.getenv("GRADLE_BUILD_CACHE_PASSWORD")
-            }
-        }
-    }
-}
 
 pluginManagement {
+    includeBuild("build-logic")
+
+    // TODO: why does apply(from = ...) not work?
     repositories {
-        val dependencyCacheUrl = System.getenv("GRADLE_DEPENDENCY_CACHE_URL")
-        if (dependencyCacheUrl != null)
-            maven {
-                url = uri(dependencyCacheUrl)
-                authentication {
-                    credentials {
-                        username = System.getenv("GRADLE_DEPENDENCY_CACHE_USERNAME")
-                        password = System.getenv("GRADLE_DEPENDENCY_CACHE_PASSWORD")
-                    }
-                }
-            }
         mavenCentral()
         gradlePluginPortal()
         google()
     }
 }
 
-dependencyResolutionManagement {
-    repositories {
-        val dependencyCacheUrl = System.getenv("GRADLE_DEPENDENCY_CACHE_URL")
-        if (dependencyCacheUrl != null)
-            maven {
-                url = uri(dependencyCacheUrl)
-                authentication {
-                    credentials {
-                        username = System.getenv("GRADLE_DEPENDENCY_CACHE_USERNAME")
-                        password = System.getenv("GRADLE_DEPENDENCY_CACHE_PASSWORD")
-                    }
-                }
-            }
-        mavenCentral()
-        google()
-    }
+plugins {
+    id("net.folivo.trixnity.conventions")
 }
 
-plugins {
-    id("org.gradle.toolchains.foojay-resolver-convention") version ("1.0.0") // https://github.com/gradle/foojay-toolchains/tags
+conventions {
+    group = "net.folivo"
+    version = withVersionSuffix(Versions.TRIXNITY)
+
+    jvmToolchain = Versions.JVM_TOOLCHAIN.toInt()
+
+    android {
+        compileSdk = Versions.ANDROID_COMPILESDK.toInt()
+        minSdk = Versions.ANDROID_MINSDK.toInt()
+    }
+
+    signing {
+        keyId = providers.environmentVariable("OSSRH_PGP_KEY_ID")
+        secretKey = providers.environmentVariable("OSSRH_PGP_KEY")
+        password = providers.environmentVariable("OSSRH_PGP_PASSWORD")
+    }
+
+    publishing {
+        description = "Multiplatform Kotlin SDK for matrix-protocol"
+        scm = "https://gitlab.com/trixnity/trixnity"
+        url = scm
+        inceptionYear = "2021"
+
+        licenses.register("Apache License 2.0") {
+            url = "https://www.apache.org/licenses/LICENSE-2.0"
+        }
+
+        developers.register("benkuly") {
+            id = "benkuly"
+        }
+    }
 }
 
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

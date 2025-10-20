@@ -1,36 +1,20 @@
 plugins {
-    kotlin("multiplatform")
-    kotlin("plugin.serialization")
-    alias(libs.plugins.kotlinxKover)
-    trixnity.publish
+    multiplatform
+    serialization
 }
 
 kotlin {
-    jvmToolchain()
-    addJvmTarget()
-    addJsTarget(rootDir)
-    addNativeTargets()
+    withDefaults()
 
     sourceSets {
-        all {
-            languageSettings.optIn("kotlin.RequiresOptIn")
+        commonMain.dependencies {
+            api(projects.trixnityUtils)
+            api(libs.kotlinx.serialization.json)
+            api(libs.ktor.http)
         }
-        commonMain {
-            dependencies {
-                api(projects.trixnityUtils)
-                api(libs.kotlinx.serialization.json)
-                api(libs.ktor.http)
-                implementation(libs.oshai.logging)
-            }
-        }
-        commonTest {
-            dependencies {
-                implementation(kotlin("test"))
-                implementation(libs.kotlinx.coroutines.test)
-                implementation(libs.kotest.assertions.core)
 
-                implementation(projects.trixnityTestUtils)
-            }
+        commonTest.dependencies {
+            implementation(projects.trixnityTestUtils)
         }
     }
 }
