@@ -1,6 +1,8 @@
 package net.folivo.trixnity.clientserverapi.client
 
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.MSC4140
+import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -147,6 +149,18 @@ interface RoomApiClient {
     ): Result<EventId>
 
     /**
+     * @see [SendDelayedStateEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedStateEvent(
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        delayMs: Long,  // TODO: must be > 0, new type?
+        stateKey: String = "",
+        asUserId: UserId? = null
+    ): Result<DelayId>
+
+    /**
      * @see [SendMessageEvent]
      */
     suspend fun sendMessageEvent(
@@ -155,6 +169,18 @@ interface RoomApiClient {
         txnId: String = Random.nextString(22),
         asUserId: UserId? = null
     ): Result<EventId>
+
+    /**
+     * @see [SendDelayedMessageEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedMessageEvent(
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        txnId: String = Random.nextString(22),
+        delayMs: Long,  // TODO: must be > 0, new type?
+        asUserId: UserId? = null
+    ): Result<DelayId>
 
     /**
      * @see [RedactEvent]
@@ -642,6 +668,19 @@ class RoomApiClientImpl(
             .mapCatching { it.eventId }
     }
 
+    @MSC4140
+    override suspend fun sendDelayedStateEvent(
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        delayMs: Long,
+        stateKey: String,
+        asUserId: UserId?
+    ): Result<DelayId> {
+        val eventType = contentMappings.state.contentType(eventContent)
+        return baseClient.request(SendDelayedStateEvent(roomId, eventType, delayMs, stateKey, asUserId), eventContent)
+            .mapCatching { it.delayId }
+    }
+
     override suspend fun sendMessageEvent(
         roomId: RoomId,
         eventContent: MessageEventContent,
@@ -651,6 +690,19 @@ class RoomApiClientImpl(
         val eventType = contentMappings.message.contentType(eventContent)
         return baseClient.request(SendMessageEvent(roomId, eventType, txnId, asUserId), eventContent)
             .mapCatching { it.eventId }
+    }
+
+    @MSC4140
+    override suspend fun sendDelayedMessageEvent(
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        txnId: String,
+        delayMs: Long,
+        asUserId: UserId?
+    ): Result<DelayId> {
+        val eventType = contentMappings.message.contentType(eventContent)
+        return baseClient.request(SendDelayedMessageEvent(roomId, eventType, txnId, delayMs, asUserId), eventContent)
+            .mapCatching { it.delayId }
     }
 
     override suspend fun redactEvent(

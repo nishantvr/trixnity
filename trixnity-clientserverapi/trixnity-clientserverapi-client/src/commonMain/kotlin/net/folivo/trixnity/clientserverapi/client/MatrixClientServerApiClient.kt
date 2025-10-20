@@ -6,6 +6,7 @@ import io.ktor.client.engine.*
 import io.ktor.http.*
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.Json
+import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.serialization.createMatrixEventJson
 import net.folivo.trixnity.core.serialization.events.DefaultEventContentSerializerMappings
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
@@ -27,6 +28,9 @@ interface MatrixClientServerApiClient : AutoCloseable {
     val media: MediaApiClient
     val device: DeviceApiClient
     val push: PushApiClient
+
+    @OptIn(MSC4140::class)
+    val delayedEvents: DelayedEventsClient
 
     val eventContentSerializerMappings: EventContentSerializerMappings
     val json: Json
@@ -101,6 +105,9 @@ class MatrixClientServerApiClientImpl(
     override val media = MediaApiClientImpl(baseClient)
     override val device = DeviceApiClientImpl(baseClient)
     override val push = PushApiClientImpl(baseClient)
+
+    @OptIn(MSC4140::class)
+    override val delayedEvents = DelayedEventsClientImpl(baseClient)
 
     override fun close() {
         coroutineScope.cancel()
