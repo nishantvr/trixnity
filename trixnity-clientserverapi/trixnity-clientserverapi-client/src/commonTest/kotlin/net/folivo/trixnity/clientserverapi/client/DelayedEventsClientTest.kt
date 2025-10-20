@@ -11,10 +11,10 @@ import io.ktor.http.Url
 import io.ktor.http.fullPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import net.folivo.trixnity.clientserverapi.model.delayedevents.FinalizedDelayedEvent
+import net.folivo.trixnity.core.model.events.FinalizedDelayedEvent
 import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
-import net.folivo.trixnity.clientserverapi.model.delayedevents.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
-import net.folivo.trixnity.clientserverapi.model.delayedevents.ScheduledDelayedEvent.ScheduledDelayedStateEvent
+import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
+import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedStateEvent
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId
@@ -50,11 +50,11 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
             ),
             finalised = listOf(
                 FinalizedDelayedEvent(
-                    delayedEvent = ScheduledDelayedStateEvent<NameEventContent>(
+                    delayedEvent = ScheduledDelayedStateEvent(
                         delayId = DelayId("d2"),
                         roomId = RoomId("room:server"),
                         type = "m.room.name",
-                        stateKey = "m.room.name#ROOM",
+                        stateKey = "",
                         delayMs = 1000,
                         runningSince = 123456789,
                         content = NameEventContent(

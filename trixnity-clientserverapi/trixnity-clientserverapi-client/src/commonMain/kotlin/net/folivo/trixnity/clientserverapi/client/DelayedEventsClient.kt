@@ -1,7 +1,7 @@
 package net.folivo.trixnity.clientserverapi.client
 
 import net.folivo.trixnity.clientserverapi.model.delayedevents.CancelDelayedEvent
-import net.folivo.trixnity.clientserverapi.model.delayedevents.DelayedEventStatus
+import net.folivo.trixnity.core.model.events.DelayedEventStatus
 import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
 import net.folivo.trixnity.clientserverapi.model.delayedevents.RestartDelayedEvent
 import net.folivo.trixnity.clientserverapi.model.delayedevents.SendDelayedEvent

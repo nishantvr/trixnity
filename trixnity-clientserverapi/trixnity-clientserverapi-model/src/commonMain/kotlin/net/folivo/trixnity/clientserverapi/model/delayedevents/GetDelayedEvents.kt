@@ -9,6 +9,9 @@ import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.MatrixEndpoint
 import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.events.DelayedEventStatus
+import net.folivo.trixnity.core.model.events.FinalizedDelayedEvent
+import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent
 
 /**
  * @see <a href="https://github.com/matrix-org/matrix-spec-proposals/blob/toger5/expiring-events-keep-alive/proposals/4140-delayed-events-futures.md#scheduling-a-delayed-event">matrix spec</a>
@@ -27,7 +30,7 @@ data class GetDelayedEvents(
     @Serializable
     data class Response(
         @SerialName("scheduled") val scheduled: List<@Contextual ScheduledDelayedEvent<*>>? = null,
-        @SerialName("finalised") val finalised: List<@Contextual FinalizedDelayedEvent<ScheduledDelayedEvent<*>>>? = null,
+        @SerialName("finalised") val finalised: List<FinalizedDelayedEvent<@Contextual ScheduledDelayedEvent<*>>>? = null,
         @SerialName("next_batch") val nextBatch: String? = null,
     )
 }

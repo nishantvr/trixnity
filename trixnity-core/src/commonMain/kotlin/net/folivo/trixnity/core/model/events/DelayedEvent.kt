@@ -1,4 +1,4 @@
-package net.folivo.trixnity.clientserverapi.model.delayedevents
+package net.folivo.trixnity.core.model.events
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -7,9 +7,6 @@ import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
-import net.folivo.trixnity.core.model.events.MessageEventContent
-import net.folivo.trixnity.core.model.events.RoomEventContent
-import net.folivo.trixnity.core.model.events.StateEventContent
 
 @MSC4140
 @Serializable
@@ -28,28 +25,28 @@ enum class DelayedEventStatus {
  * @param delayId Required. The ID of the delayed event.
  * @param roomId Required. The room ID of the delayed event.
  * @param type Required. The event type of the delayed event.
- * @param stateKey Optional. The state key of the delayed event if it is a state event.
  * @param delayMs Required. The delay in milliseconds before the event is to be sent.
  * @param runningSince Required. The timestamp (as Unix time in milliseconds) when the delayed event was scheduled or last restarted.
  * @param content Required. The content of the delayed event. This is the body of the original PUT request, not a preview of the full event after sending.
  */
 @MSC4140
 @Serializable
-sealed interface ScheduledDelayedEvent<C : RoomEventContent> {
+sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
     val delayId: DelayId
     val roomId: RoomId
     val type: String
-    val stateKey: String?
     val delayMs: Long
     val runningSince: Long
-    val content: C
 
+    /**
+      * @param stateKey The state key of the delayed event if it is a state event.
+      */
     @Serializable
     data class ScheduledDelayedStateEvent<C : StateEventContent>(
         @SerialName("delay_id") override val delayId: DelayId,
         @SerialName("room_id") override val roomId: RoomId,
         @SerialName("type") override val type: String,
-        @SerialName("state_key") override val stateKey: String? = null,
+        @SerialName("state_key") val stateKey: String,
         @SerialName("delay") override val delayMs: Long,
         @SerialName("running_since") override val runningSince: Long,
         @SerialName("content") override val content: C,
@@ -61,7 +58,6 @@ sealed interface ScheduledDelayedEvent<C : RoomEventContent> {
         @SerialName("delay_id") override val delayId: DelayId,
         @SerialName("room_id") override val roomId: RoomId,
         @SerialName("type") override val type: String,
-        @SerialName("state_key") override val stateKey: String? = null,
         @SerialName("delay") override val delayMs: Long,
         @SerialName("running_since") override val runningSince: Long,
         @SerialName("content") override val content: C,
