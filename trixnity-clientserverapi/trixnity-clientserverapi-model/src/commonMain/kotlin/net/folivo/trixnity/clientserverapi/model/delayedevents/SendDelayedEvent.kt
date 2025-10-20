@@ -1,4 +1,4 @@
-package net.folivo.trixnity.clientserverapi.model.delayed_events
+package net.folivo.trixnity.clientserverapi.model.delayedevents
 
 import io.ktor.resources.Resource
 import kotlinx.serialization.SerialName
@@ -17,11 +17,11 @@ import net.folivo.trixnity.core.model.DelayId
 //@Resource("/_matrix/client/v1/delayed_events/{delayId}")
 @Resource("/_matrix/client/unstable/org.matrix.msc4140/delayed_events/{delayId}")
 @HttpMethod(POST)
-data class CancelDelayedEvent(
+data class SendDelayedEvent(
     @SerialName("delayId") val delayId: DelayId,
-) : MatrixEndpoint<CancelDelayedEvent.Request, Unit> {
+) : MatrixEndpoint<SendDelayedEvent.Request, Unit> {
     @Serializable
     data class Request(
-        @SerialName("action") val action: String = "cancel",
+        @SerialName("action") val action: String = "send",
     )
 }

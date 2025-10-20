@@ -11,10 +11,10 @@ import io.ktor.http.Url
 import io.ktor.http.fullPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
-import net.folivo.trixnity.clientserverapi.model.delayed_events.FinalizedDelayedEvent
-import net.folivo.trixnity.clientserverapi.model.delayed_events.GetDelayedEvents
-import net.folivo.trixnity.clientserverapi.model.delayed_events.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
-import net.folivo.trixnity.clientserverapi.model.delayed_events.ScheduledDelayedEvent.ScheduledDelayedStateEvent
+import net.folivo.trixnity.clientserverapi.model.delayedevents.FinalizedDelayedEvent
+import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
+import net.folivo.trixnity.clientserverapi.model.delayedevents.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
+import net.folivo.trixnity.clientserverapi.model.delayedevents.ScheduledDelayedEvent.ScheduledDelayedStateEvent
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId

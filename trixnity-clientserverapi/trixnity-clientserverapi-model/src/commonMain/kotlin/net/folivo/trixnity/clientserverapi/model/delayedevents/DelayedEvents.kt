@@ -1,4 +1,4 @@
-package net.folivo.trixnity.clientserverapi.model.delayed_events
+package net.folivo.trixnity.clientserverapi.model.delayedevents
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
