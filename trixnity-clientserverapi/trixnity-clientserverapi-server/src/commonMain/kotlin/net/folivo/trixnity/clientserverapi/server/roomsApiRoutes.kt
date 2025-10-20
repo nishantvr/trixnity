@@ -3,8 +3,10 @@ package net.folivo.trixnity.clientserverapi.server
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.api.server.matrixEndpoint
+import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
 
+@OptIn(MSC4140::class)
 internal fun Route.roomsApiRoutes(
     handler: RoomsApiHandler,
     json: Json,
@@ -21,7 +23,9 @@ internal fun Route.roomsApiRoutes(
     matrixEndpoint(json, contentMappings, handler::getRelationsByRelationTypeAndEventType)
     matrixEndpoint(json, contentMappings, handler::getThreads)
     matrixEndpoint(json, contentMappings, handler::sendStateEvent)
+    matrixEndpoint(json, contentMappings, handler::sendDelayedStateEvent)
     matrixEndpoint(json, contentMappings, handler::sendMessageEvent)
+    matrixEndpoint(json, contentMappings, handler::sendDelayedMessageEvent)
     matrixEndpoint(json, contentMappings, handler::redactEvent)
     matrixEndpoint(json, contentMappings, handler::createRoom)
     matrixEndpoint(json, contentMappings, handler::setRoomAlias)

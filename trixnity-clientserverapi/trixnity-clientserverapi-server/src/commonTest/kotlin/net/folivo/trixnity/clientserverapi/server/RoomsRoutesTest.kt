@@ -14,6 +14,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.MSC4140
+import net.folivo.trixnity.core.model.DelayId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -694,6 +696,38 @@ class RoomsRoutesTest : TrixnityBaseTest() {
     }
 
     @Test
+    @OptIn(MSC4140::class)
+    fun shouldSendDelayedStateEvent() = testApplication {
+        initCut()
+        everySuspend { handlerMock.sendDelayedStateEvent(any()) }
+            .returns(SendDelayedEventResponse(DelayId("delay123")))
+        val response =
+            client.put("/_matrix/client/v3/rooms/!room:server/state/m.room.name/?delay=1000") {
+                bearerAuth("token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"name":"name"}""")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            this.body<String>() shouldBe """
+               {
+                  "delay_id":"delay123"
+               }
+            """.trimToFlatJson()
+        }
+        verifySuspend {
+            handlerMock.sendDelayedStateEvent(assert {
+                it.endpoint.delayMs shouldBe 1000
+                it.endpoint.roomId shouldBe RoomId("!room:server")
+                it.endpoint.stateKey shouldBe ""
+                it.endpoint.type shouldBe "m.room.name"
+                it.requestBody shouldBe NameEventContent("name")
+            })
+        }
+    }
+
+    @Test
     fun shouldSendMessageEvent() = testApplication {
         initCut()
         everySuspend { handlerMock.sendMessageEvent(any()) }
@@ -752,6 +786,38 @@ class RoomsRoutesTest : TrixnityBaseTest() {
                     JsonObject(mapOf("dino" to JsonPrimitive("unicorn"))),
                     "m.unknown"
                 )
+            })
+        }
+    }
+
+    @Test
+    @OptIn(MSC4140::class)
+    fun shouldSendDelayedMessageEvent() = testApplication {
+        initCut()
+        everySuspend { handlerMock.sendDelayedMessageEvent(any()) }
+            .returns(SendDelayedEventResponse(DelayId("delay123")))
+        val response =
+            client.put("/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?delay=1000") {
+                bearerAuth("token")
+                contentType(ContentType.Application.Json)
+                setBody("""{"body":"someBody","msgtype":"m.text"}""")
+            }
+        assertSoftly(response) {
+            this.status shouldBe HttpStatusCode.OK
+            this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
+            this.body<String>() shouldBe """
+               {
+                  "delay_id":"delay123"
+               }
+            """.trimToFlatJson()
+        }
+        verifySuspend {
+            handlerMock.sendDelayedMessageEvent(assert {
+                it.endpoint.delayMs shouldBe 1000
+                it.endpoint.roomId shouldBe RoomId("!room:server")
+                it.endpoint.txnId shouldBe "someTxnId"
+                it.endpoint.type shouldBe "m.room.message"
+                it.requestBody shouldBe RoomMessageEventContent.TextBased.Text("someBody")
             })
         }
     }
