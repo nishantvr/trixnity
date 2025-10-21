@@ -153,9 +153,9 @@ interface RoomApiClient {
      */
     @MSC4140
     suspend fun sendDelayedStateEvent(
+        delayMs: Long,  // TODO: must be > 0, new type?
         roomId: RoomId,
         eventContent: StateEventContent,
-        delayMs: Long,  // TODO: must be > 0, new type?
         stateKey: String = "",
         asUserId: UserId? = null
     ): Result<OpaqueId>
@@ -175,10 +175,10 @@ interface RoomApiClient {
      */
     @MSC4140
     suspend fun sendDelayedMessageEvent(
+        delayMs: Long,  // TODO: must be > 0, new type?
         roomId: RoomId,
         eventContent: MessageEventContent,
         txnId: String = Random.nextString(22),
-        delayMs: Long,  // TODO: must be > 0, new type?
         asUserId: UserId? = null
     ): Result<OpaqueId>
 
@@ -670,9 +670,9 @@ class RoomApiClientImpl(
 
     @MSC4140
     override suspend fun sendDelayedStateEvent(
+        delayMs: Long,
         roomId: RoomId,
         eventContent: StateEventContent,
-        delayMs: Long,
         stateKey: String,
         asUserId: UserId?
     ): Result<OpaqueId> {
@@ -694,10 +694,10 @@ class RoomApiClientImpl(
 
     @MSC4140
     override suspend fun sendDelayedMessageEvent(
+        delayMs: Long,
         roomId: RoomId,
         eventContent: MessageEventContent,
         txnId: String,
-        delayMs: Long,
         asUserId: UserId?
     ): Result<OpaqueId> {
         val eventType = contentMappings.message.contentType(eventContent)
