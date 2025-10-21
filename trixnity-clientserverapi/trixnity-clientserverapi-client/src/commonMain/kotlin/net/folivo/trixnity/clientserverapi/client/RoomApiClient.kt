@@ -2,7 +2,7 @@ package net.folivo.trixnity.clientserverapi.client
 
 import net.folivo.trixnity.clientserverapi.model.rooms.*
 import net.folivo.trixnity.core.MSC4140
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -158,7 +158,7 @@ interface RoomApiClient {
         delayMs: Long,  // TODO: must be > 0, new type?
         stateKey: String = "",
         asUserId: UserId? = null
-    ): Result<DelayId>
+    ): Result<OpaqueId>
 
     /**
      * @see [SendMessageEvent]
@@ -180,7 +180,7 @@ interface RoomApiClient {
         txnId: String = Random.nextString(22),
         delayMs: Long,  // TODO: must be > 0, new type?
         asUserId: UserId? = null
-    ): Result<DelayId>
+    ): Result<OpaqueId>
 
     /**
      * @see [RedactEvent]
@@ -675,7 +675,7 @@ class RoomApiClientImpl(
         delayMs: Long,
         stateKey: String,
         asUserId: UserId?
-    ): Result<DelayId> {
+    ): Result<OpaqueId> {
         val eventType = contentMappings.state.contentType(eventContent)
         return baseClient.request(SendDelayedStateEvent(roomId, eventType, delayMs, stateKey, asUserId), eventContent)
             .mapCatching { it.delayId }
@@ -699,7 +699,7 @@ class RoomApiClientImpl(
         txnId: String,
         delayMs: Long,
         asUserId: UserId?
-    ): Result<DelayId> {
+    ): Result<OpaqueId> {
         val eventType = contentMappings.message.contentType(eventContent)
         return baseClient.request(SendDelayedMessageEvent(roomId, eventType, txnId, delayMs, asUserId), eventContent)
             .mapCatching { it.delayId }

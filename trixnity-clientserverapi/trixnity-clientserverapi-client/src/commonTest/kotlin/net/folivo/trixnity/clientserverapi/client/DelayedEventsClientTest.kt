@@ -16,7 +16,7 @@ import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
 import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
 import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedStateEvent
 import net.folivo.trixnity.core.MSC4140
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.m.room.NameEventContent
@@ -37,7 +37,7 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
         val response = GetDelayedEvents.Response(
             scheduled = listOf(
                 ScheduledDelayedMessageEvent(
-                    delayId = DelayId("d1"),
+                    delayId = OpaqueId("d1"),
                     roomId = RoomId("room:server"),
                     type = "m.room.message",
                     delayMs = 1000,
@@ -51,7 +51,7 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
             finalised = listOf(
                 FinalizedDelayedEvent(
                     delayedEvent = ScheduledDelayedStateEvent(
-                        delayId = DelayId("d2"),
+                        delayId = OpaqueId("d2"),
                         roomId = RoomId("room:server"),
                         type = "m.room.name",
                         stateKey = "",
@@ -85,8 +85,8 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                 }
             })
         val result = matrixRestClient.delayedEvents.getDelayedEvents().getOrThrow()
-        result.scheduled!!.first().delayId shouldBe DelayId("d1")
-        result.finalised!!.first().delayedEvent.delayId shouldBe DelayId("d2")
+        result.scheduled!!.first().delayId shouldBe OpaqueId("d1")
+        result.finalised!!.first().delayedEvent.delayId shouldBe OpaqueId("d2")
     }
 
     @Test
@@ -108,7 +108,7 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                     )
                 }
             })
-        matrixRestClient.delayedEvents.sendDelayedEvent(DelayId("d1")).getOrThrow()
+        matrixRestClient.delayedEvents.sendDelayedEvent(OpaqueId("d1")).getOrThrow()
     }
 
     @Test
@@ -129,7 +129,7 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                     )
                 }
             })
-        matrixRestClient.delayedEvents.cancelDelayedEvent(DelayId("d1")).getOrThrow()
+        matrixRestClient.delayedEvents.cancelDelayedEvent(OpaqueId("d1")).getOrThrow()
     }
 
     @Test
@@ -150,6 +150,6 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                     )
                 }
             })
-        matrixRestClient.delayedEvents.restartDelayedEvent(DelayId("d1")).getOrThrow()
+        matrixRestClient.delayedEvents.restartDelayedEvent(OpaqueId("d1")).getOrThrow()
     }
 }

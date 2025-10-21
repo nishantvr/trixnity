@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import net.folivo.trixnity.api.server.matrixApiServer
 import net.folivo.trixnity.clientserverapi.model.rooms.*
 import net.folivo.trixnity.core.MSC4140
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -700,7 +700,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
     fun shouldSendDelayedStateEvent() = testApplication {
         initCut()
         everySuspend { handlerMock.sendDelayedStateEvent(any()) }
-            .returns(SendDelayedEventResponse(DelayId("delay123")))
+            .returns(SendDelayedEventResponse(OpaqueId("delay123")))
         val response =
             client.put("/_matrix/client/v3/rooms/!room:server/state/m.room.name/?delay=1000") {
                 bearerAuth("token")
@@ -795,7 +795,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
     fun shouldSendDelayedMessageEvent() = testApplication {
         initCut()
         everySuspend { handlerMock.sendDelayedMessageEvent(any()) }
-            .returns(SendDelayedEventResponse(DelayId("delay123")))
+            .returns(SendDelayedEventResponse(OpaqueId("delay123")))
         val response =
             client.put("/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?delay=1000") {
                 bearerAuth("token")

@@ -9,7 +9,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
 import net.folivo.trixnity.clientserverapi.model.rooms.*
 import net.folivo.trixnity.core.MSC4140
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -601,7 +601,7 @@ class RoomsApiClientTest : TrixnityBaseTest() {
     @OptIn(MSC4140::class)
     @Test
     fun shouldSendDelayedStateEvent() = runTest {
-        val response = SendDelayedEventResponse(DelayId("delay"))
+        val response = SendDelayedEventResponse(OpaqueId("delay"))
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
             httpClientEngine = scopedMockEngine {
@@ -627,7 +627,7 @@ class RoomsApiClientTest : TrixnityBaseTest() {
             stateKey = "someStateKey",
             delayMs = 123456,
         ).getOrThrow()
-        assertEquals(DelayId("delay"), result)
+        assertEquals(OpaqueId("delay"), result)
     }
 
     @Test
@@ -691,7 +691,7 @@ class RoomsApiClientTest : TrixnityBaseTest() {
     @OptIn(MSC4140::class)
     @Test
     fun shouldSendDelayedRoomEvent() = runTest {
-        val response = SendDelayedEventResponse(DelayId("delay"))
+        val response = SendDelayedEventResponse(OpaqueId("delay"))
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
             httpClientEngine = scopedMockEngine {
@@ -719,7 +719,7 @@ class RoomsApiClientTest : TrixnityBaseTest() {
             txnId = "someTxnId",
             delayMs = 123456,
         ).getOrThrow()
-        assertEquals(DelayId("delay"), result)
+        assertEquals(OpaqueId("delay"), result)
     }
 
     @Test

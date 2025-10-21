@@ -7,7 +7,7 @@ import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.POST
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.MatrixEndpoint
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 
 /**
  * @see <a href="https://github.com/matrix-org/matrix-spec-proposals/blob/toger5/expiring-events-keep-alive/proposals/4140-delayed-events-futures.md#scheduling-a-delayed-event">matrix spec</a>
@@ -18,7 +18,7 @@ import net.folivo.trixnity.core.model.DelayId
 @Resource("/_matrix/client/unstable/org.matrix.msc4140/delayed_events/{delayId}")
 @HttpMethod(POST)
 data class CancelDelayedEvent(
-    @SerialName("delayId") val delayId: DelayId,
+    @SerialName("delayId") val delayId: OpaqueId,
 ) : MatrixEndpoint<CancelDelayedEvent.Request, Unit> {
     @Serializable
     data class Request(

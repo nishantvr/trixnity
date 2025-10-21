@@ -10,11 +10,10 @@ import kotlinx.serialization.encoding.Encoder
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.util.MatrixIdRegex
 
-@MSC4140
-@Serializable(with = DelayIdSerializer::class)
-data class DelayId(val full: String) {
+@Serializable(with = OpaqueIdSerializer::class)
+data class OpaqueId(val full: String) {
     companion object {
-        fun isValid(id: String): Boolean = id.length <= 255 && id.matches(MatrixIdRegex.delayId)
+        fun isValid(id: String): Boolean = id.length <= 255 && id.matches(MatrixIdRegex.opaqueId)
     }
 
     val isValid by lazy { isValid(full) }
@@ -22,12 +21,11 @@ data class DelayId(val full: String) {
     override fun toString() = full
 }
 
-@OptIn(MSC4140::class)
-object DelayIdSerializer : KSerializer<DelayId> {
-    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("DelayIdSerializer", PrimitiveKind.STRING)
-    override fun deserialize(decoder: Decoder): DelayId = DelayId(decoder.decodeString())
+object OpaqueIdSerializer : KSerializer<OpaqueId> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("OpaqueIdSerializer", PrimitiveKind.STRING)
+    override fun deserialize(decoder: Decoder): OpaqueId = OpaqueId(decoder.decodeString())
 
-    override fun serialize(encoder: Encoder, value: DelayId) {
+    override fun serialize(encoder: Encoder, value: OpaqueId) {
         encoder.encodeString(value.full)
     }
 }

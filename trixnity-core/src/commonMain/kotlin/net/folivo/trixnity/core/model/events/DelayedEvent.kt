@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.MSC4140
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomId
 
@@ -32,7 +32,7 @@ enum class DelayedEventStatus {
 @MSC4140
 @Serializable
 sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
-    val delayId: DelayId
+    val delayId: OpaqueId
     val roomId: RoomId
     val type: String
     val delayMs: Long
@@ -43,7 +43,7 @@ sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
       */
     @Serializable
     data class ScheduledDelayedStateEvent<C : StateEventContent>(
-        @SerialName("delay_id") override val delayId: DelayId,
+        @SerialName("delay_id") override val delayId: OpaqueId,
         @SerialName("room_id") override val roomId: RoomId,
         @SerialName("type") override val type: String,
         @SerialName("state_key") val stateKey: String,
@@ -55,7 +55,7 @@ sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
 
     @Serializable
     data class ScheduledDelayedMessageEvent<C : MessageEventContent>(
-        @SerialName("delay_id") override val delayId: DelayId,
+        @SerialName("delay_id") override val delayId: OpaqueId,
         @SerialName("room_id") override val roomId: RoomId,
         @SerialName("type") override val type: String,
         @SerialName("delay") override val delayMs: Long,

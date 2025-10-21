@@ -8,7 +8,7 @@ import net.folivo.trixnity.core.HttpMethod
 import net.folivo.trixnity.core.HttpMethodType.GET
 import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.MatrixEndpoint
-import net.folivo.trixnity.core.model.DelayId
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.events.DelayedEventStatus
 import net.folivo.trixnity.core.model.events.FinalizedDelayedEvent
 import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent
@@ -23,7 +23,7 @@ import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent
 @HttpMethod(GET)
 data class GetDelayedEvents(
     @SerialName("status") val status: DelayedEventStatus?,
-    @SerialName("delay_id") val delayIds: List<DelayId>?,
+    @SerialName("delay_id") val delayIds: List<OpaqueId>?,
     @SerialName("from") val from: String?,
 ) : MatrixEndpoint<Unit, GetDelayedEvents.Response> {
 
