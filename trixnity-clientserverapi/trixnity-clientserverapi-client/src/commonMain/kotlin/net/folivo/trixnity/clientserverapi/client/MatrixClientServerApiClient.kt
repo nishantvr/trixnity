@@ -29,9 +29,6 @@ interface MatrixClientServerApiClient : AutoCloseable {
     val device: DeviceApiClient
     val push: PushApiClient
 
-    @OptIn(MSC4140::class)
-    val delayedEvents: DelayedEventsClient
-
     val eventContentSerializerMappings: EventContentSerializerMappings
     val json: Json
 
@@ -105,9 +102,6 @@ class MatrixClientServerApiClientImpl(
     override val media = MediaApiClientImpl(baseClient)
     override val device = DeviceApiClientImpl(baseClient)
     override val push = PushApiClientImpl(baseClient)
-
-    @OptIn(MSC4140::class)
-    override val delayedEvents = DelayedEventsClientImpl(baseClient)
 
     override fun close() {
         coroutineScope.cancel()
