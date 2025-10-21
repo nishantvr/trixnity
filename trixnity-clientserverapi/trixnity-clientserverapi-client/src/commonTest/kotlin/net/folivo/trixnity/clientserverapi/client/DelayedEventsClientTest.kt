@@ -39,7 +39,6 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                 ScheduledDelayedMessageEvent(
                     delayId = OpaqueId("d1"),
                     roomId = RoomId("room:server"),
-                    type = "m.room.message",
                     delayMs = 1000,
                     runningSince = 123456789,
                     content = RoomMessageEventContent.Location(
@@ -53,7 +52,6 @@ class DelayedEventsClientTest : TrixnityBaseTest() {
                     delayedEvent = ScheduledDelayedStateEvent(
                         delayId = OpaqueId("d2"),
                         roomId = RoomId("room:server"),
-                        type = "m.room.name",
                         stateKey = "",
                         delayMs = 1000,
                         runningSince = 123456789,

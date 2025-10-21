@@ -24,7 +24,6 @@ enum class DelayedEventStatus {
  * @see <a href="https://github.com/matrix-org/matrix-spec-proposals/pull/4140">MSC4140</a>
  * @param delayId Required. The ID of the delayed event.
  * @param roomId Required. The room ID of the delayed event.
- * @param type Required. The event type of the delayed event.
  * @param delayMs Required. The delay in milliseconds before the event is to be sent.
  * @param runningSince Required. The timestamp (as Unix time in milliseconds) when the delayed event was scheduled or last restarted.
  * @param content Required. The content of the delayed event. This is the body of the original PUT request, not a preview of the full event after sending.
@@ -34,7 +33,6 @@ enum class DelayedEventStatus {
 sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
     val delayId: OpaqueId
     val roomId: RoomId
-    val type: String
     val delayMs: Long
     val runningSince: Long
 
@@ -45,7 +43,6 @@ sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
     data class ScheduledDelayedStateEvent<C : StateEventContent>(
         @SerialName("delay_id") override val delayId: OpaqueId,
         @SerialName("room_id") override val roomId: RoomId,
-        @SerialName("type") override val type: String,
         @SerialName("state_key") val stateKey: String,
         @SerialName("delay") override val delayMs: Long,
         @SerialName("running_since") override val runningSince: Long,
@@ -57,7 +54,6 @@ sealed interface ScheduledDelayedEvent<C : RoomEventContent>: Event<C> {
     data class ScheduledDelayedMessageEvent<C : MessageEventContent>(
         @SerialName("delay_id") override val delayId: OpaqueId,
         @SerialName("room_id") override val roomId: RoomId,
-        @SerialName("type") override val type: String,
         @SerialName("delay") override val delayMs: Long,
         @SerialName("running_since") override val runningSince: Long,
         @SerialName("content") override val content: C,
