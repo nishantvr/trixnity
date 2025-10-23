@@ -1,6 +1,7 @@
 package net.folivo.trixnity.clientserverapi.client
 
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.ktor.http.ContentType.*
@@ -9,7 +10,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
 import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.ErrorResponse
 import net.folivo.trixnity.core.MSC4140
+import net.folivo.trixnity.core.MatrixServerException
 import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
@@ -632,6 +635,41 @@ class RoomsApiClientTest : TrixnityBaseTest() {
             delayMs = 123456,
         ).getOrThrow()
         assertEquals(OpaqueId("delay"), result)
+    }
+
+    @OptIn(MSC4140::class)
+    @Test
+    fun shouldReportMaxDelayExceededOnSendDelayedStateEvent() = runTest {
+        val response = """{
+            "errcode": "M_MAX_DELAY_EXCEEDED",
+            "error": "The requested delay exceeds the allowed maximum.",
+            "max_delay": 86400000
+        }
+        """
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    respondError(
+                        HttpStatusCode.BadRequest,
+                        response,
+                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
+                    )
+                }
+            })
+        val eventContent = NameEventContent("name")
+
+        val result = matrixRestClient.room.sendDelayedStateEvent(
+            roomId = RoomId("!room:server"),
+            eventContent = eventContent,
+            stateKey = "someStateKey",
+            delayMs = 123456,
+        ).exceptionOrNull()
+        result.shouldBeInstanceOf<MatrixServerException>()
+        result.errorResponse.shouldBe(ErrorResponse.MaxDelayExceeded(
+            "The requested delay exceeds the allowed maximum.",
+            86400000
+        ))
     }
 
     @Test

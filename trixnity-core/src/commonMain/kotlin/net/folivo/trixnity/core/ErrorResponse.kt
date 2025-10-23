@@ -312,6 +312,19 @@ sealed interface ErrorResponse {
     @SerialName("M_DUPLICATE_ANNOTATION")
     data class DuplicateAnnotation(override val error: String) : ErrorResponse
 
+    @MSC4140
+    @Serializable
+    @SerialName("M_MAX_DELAY_EXCEEDED")
+    data class MaxDelayExceeded(
+        override val error: String,
+        @SerialName("max_delay") val maxDelay: Long,
+    ) : ErrorResponse
+
+    @MSC4140
+    @Serializable
+    @SerialName("M_MAX_DELAYED_EVENTS_EXCEEDED")
+    data class MaxDelayedEventsExceeded(override val error: String) : ErrorResponse
+
     /**
      * All ErrorResponses, that we cannot map to a subtype of ErrorResponse.
      */
