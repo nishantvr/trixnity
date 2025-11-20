@@ -1,12 +1,19 @@
 package net.folivo.trixnity.clientserverapi.client
 
+import net.folivo.trixnity.clientserverapi.model.delayedevents.CancelDelayedEvent
+import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
+import net.folivo.trixnity.clientserverapi.model.delayedevents.RestartDelayedEvent
+import net.folivo.trixnity.clientserverapi.model.delayedevents.SendDelayedEvent
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.MSC4140
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
+import net.folivo.trixnity.core.model.events.DelayedEventStatus
 import net.folivo.trixnity.core.model.events.InitialStateEvent
 import net.folivo.trixnity.core.model.events.MessageEventContent
 import net.folivo.trixnity.core.model.events.RoomAccountDataEventContent
@@ -505,6 +512,58 @@ interface RoomApiClient {
         timestamp: Long,
         dir: TimestampToEvent.Direction = TimestampToEvent.Direction.FORWARDS,
     ): Result<TimestampToEvent.Response>
+
+    /**
+     * @see [SendDelayedStateEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedStateEvent(
+        delayMs: Long,  // TODO: must be > 0, new type?
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        stateKey: String = "",
+        asUserId: UserId? = null
+    ): Result<OpaqueId>
+
+    /**
+     * @see [SendDelayedMessageEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedMessageEvent(
+        delayMs: Long,  // TODO: must be > 0, new type?
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        txnId: String = Random.nextString(22),
+        asUserId: UserId? = null
+    ): Result<OpaqueId>
+
+    /**
+     * @see [GetDelayedEvents]
+     */
+    @MSC4140
+    suspend fun getDelayedEvents(
+        status: DelayedEventStatus? = null,
+        delayIds: List<OpaqueId>? = null,
+        from: String? = null,
+    ): Result<GetDelayedEvents.Response>
+
+    /**
+     * @see [SendDelayedEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedEvent(delayId: OpaqueId): Result<Unit>
+
+    /**
+     * @see [CancelDelayedEvent]
+     */
+    @MSC4140
+    suspend fun cancelDelayedEvent(delayId: OpaqueId): Result<Unit>
+
+    /**
+     * @see [RestartDelayedEvent]
+     */
+    @MSC4140
+    suspend fun restartDelayedEvent(delayId: OpaqueId): Result<Unit>
 }
 
 class RoomApiClientImpl(
@@ -972,6 +1031,52 @@ class RoomApiClientImpl(
         dir: TimestampToEvent.Direction
     ): Result<TimestampToEvent.Response> =
         baseClient.request(TimestampToEvent(roomId, timestamp, dir))
+
+    @MSC4140
+    override suspend fun sendDelayedStateEvent(
+        delayMs: Long,
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        stateKey: String,
+        asUserId: UserId?
+    ): Result<OpaqueId> {
+        val eventType = contentMappings.state.contentType(eventContent)
+        return baseClient.request(SendDelayedStateEvent(roomId, eventType, delayMs, stateKey, asUserId), eventContent)
+            .mapCatching { it.delayId }
+    }
+
+    @MSC4140
+    override suspend fun sendDelayedMessageEvent(
+        delayMs: Long,
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        txnId: String,
+        asUserId: UserId?
+    ): Result<OpaqueId> {
+        val eventType = contentMappings.message.contentType(eventContent)
+        return baseClient.request(SendDelayedMessageEvent(roomId, eventType, txnId, delayMs, asUserId), eventContent)
+            .mapCatching { it.delayId }
+    }
+
+    @MSC4140
+    override suspend fun getDelayedEvents(
+        status: DelayedEventStatus?,
+        delayIds: List<OpaqueId>?,
+        from: String?,
+    ): Result<GetDelayedEvents.Response> =
+        baseClient.request(GetDelayedEvents(status, delayIds, from))
+
+    @MSC4140
+    override suspend fun sendDelayedEvent(delayId: OpaqueId): Result<Unit> =
+        baseClient.request(SendDelayedEvent(delayId), SendDelayedEvent.Request())
+
+    @MSC4140
+    override suspend fun cancelDelayedEvent(delayId: OpaqueId): Result<Unit> =
+        baseClient.request(CancelDelayedEvent(delayId), CancelDelayedEvent.Request())
+
+    @MSC4140
+    override suspend fun restartDelayedEvent(delayId: OpaqueId): Result<Unit> =
+        baseClient.request(RestartDelayedEvent(delayId), RestartDelayedEvent.Request())
 }
 
 /**

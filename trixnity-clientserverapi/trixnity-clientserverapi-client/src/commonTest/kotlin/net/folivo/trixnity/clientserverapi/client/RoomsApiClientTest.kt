@@ -1,13 +1,19 @@
 package net.folivo.trixnity.clientserverapi.client
 
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import io.ktor.client.engine.mock.*
 import io.ktor.http.*
 import io.ktor.http.ContentType.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.builtins.ListSerializer
+import net.folivo.trixnity.clientserverapi.model.delayedevents.GetDelayedEvents
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.ErrorResponse
+import net.folivo.trixnity.core.MSC4140
+import net.folivo.trixnity.core.MatrixServerException
+import net.folivo.trixnity.core.model.OpaqueId
 import net.folivo.trixnity.core.model.EventId
 import net.folivo.trixnity.core.model.RoomAliasId
 import net.folivo.trixnity.core.model.RoomId
@@ -16,7 +22,10 @@ import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.StrippedStateEvent
 import net.folivo.trixnity.core.model.events.Event
+import net.folivo.trixnity.core.model.events.FinalizedDelayedEvent
 import net.folivo.trixnity.core.model.events.MessageEventContent
+import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedMessageEvent
+import net.folivo.trixnity.core.model.events.ScheduledDelayedEvent.ScheduledDelayedStateEvent
 import net.folivo.trixnity.core.model.events.StateEventContent
 import net.folivo.trixnity.core.model.events.UnsignedRoomEventData
 import net.folivo.trixnity.core.model.events.UnsignedRoomEventData.UnsignedStateEventData
@@ -596,6 +605,73 @@ class RoomsApiClientTest : TrixnityBaseTest() {
         }
     }
 
+    @OptIn(MSC4140::class)
+    @Test
+    fun shouldSendDelayedStateEvent() = runTest {
+        val response = SendDelayedEventResponse(OpaqueId("delay"))
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/v3/rooms/!room:server/state/m.room.name/someStateKey?delay=123456",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Put, request.method)
+                    assertEquals("""{"name":"name"}""", request.body.toByteArray().decodeToString())
+                    respond(
+                        json.encodeToString(response),
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
+                    )
+                }
+            })
+        val eventContent = NameEventContent("name")
+
+        val result = matrixRestClient.room.sendDelayedStateEvent(
+            roomId = RoomId("!room:server"),
+            eventContent = eventContent,
+            stateKey = "someStateKey",
+            delayMs = 123456,
+        ).getOrThrow()
+        assertEquals(OpaqueId("delay"), result)
+    }
+
+    @OptIn(MSC4140::class)
+    @Test
+    fun shouldReportMaxDelayExceededOnSendDelayedStateEvent() = runTest {
+        val response = """{
+            "errcode": "M_MAX_DELAY_EXCEEDED",
+            "error": "The requested delay exceeds the allowed maximum.",
+            "max_delay": 86400000
+        }
+        """
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    respondError(
+                        HttpStatusCode.BadRequest,
+                        response,
+                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
+                    )
+                }
+            })
+        val eventContent = NameEventContent("name")
+
+        val result = matrixRestClient.room.sendDelayedStateEvent(
+            roomId = RoomId("!room:server"),
+            eventContent = eventContent,
+            stateKey = "someStateKey",
+            delayMs = 123456,
+        ).exceptionOrNull()
+        result.shouldBeInstanceOf<MatrixServerException>()
+        result.errorResponse.shouldBe(ErrorResponse.MaxDelayExceeded(
+            "The requested delay exceeds the allowed maximum.",
+            86400000
+        ))
+    }
+
     @Test
     fun shouldSendRoomEvent() = runTest {
         val response = SendEventResponse(EventId("event"))
@@ -652,6 +728,40 @@ class RoomsApiClientTest : TrixnityBaseTest() {
                 fail("error should be of type ${IllegalArgumentException::class} but was ${error::class}")
             }
         }
+    }
+
+    @OptIn(MSC4140::class)
+    @Test
+    fun shouldSendDelayedRoomEvent() = runTest {
+        val response = SendDelayedEventResponse(OpaqueId("delay"))
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?delay=123456",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Put, request.method)
+                    assertEquals(
+                        """{"body":"someBody","msgtype":"m.text"}""",
+                        request.body.toByteArray().decodeToString()
+                    )
+                    respond(
+                        json.encodeToString(response),
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
+                    )
+                }
+            })
+        val eventContent = RoomMessageEventContent.TextBased.Text("someBody")
+        val result = matrixRestClient.room.sendDelayedMessageEvent(
+            roomId = RoomId("!room:server"),
+            eventContent = eventContent,
+            txnId = "someTxnId",
+            delayMs = 123456,
+        ).getOrThrow()
+        assertEquals(OpaqueId("delay"), result)
     }
 
     @Test
@@ -2068,5 +2178,128 @@ class RoomsApiClientTest : TrixnityBaseTest() {
             eventId = EventId("$143273582443PhrSn:example.org"),
             originTimestamp = 1432735824653,
         )
+    }
+
+    @Test
+    @OptIn(MSC4140::class)
+    fun shouldGetDelayedEvents() = runTest {
+        val response = GetDelayedEvents.Response(
+            scheduled = listOf(
+                ScheduledDelayedMessageEvent(
+                    delayId = OpaqueId("d1"),
+                    roomId = RoomId("room:server"),
+                    delayMs = 1000,
+                    runningSince = 123456789,
+                    content = RoomMessageEventContent.Location(
+                        body = "Somewhere",
+                        geoUri = "geo:0,0?q=Somewhere"
+                    )
+                )
+            ),
+            finalised = listOf(
+                FinalizedDelayedEvent(
+                    delayedEvent = ScheduledDelayedStateEvent(
+                        delayId = OpaqueId("d2"),
+                        roomId = RoomId("room:server"),
+                        stateKey = "",
+                        delayMs = 1000,
+                        runningSince = 123456789,
+                        content = NameEventContent(
+                            name = "This is another delayed message."
+                        ),
+                    ),
+                    outcome = FinalizedDelayedEvent.Outcome.SEND,
+                    reason = FinalizedDelayedEvent.Reason.DELAY,
+                    eventId = EventId("$123"),
+                    originServerTs = 123456789,
+                )
+            ),
+            nextBatch = "foo1234",
+        )
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/unstable/org.matrix.msc4140/delayed_events",
+                        request.url.fullPath)
+                    assertEquals(HttpMethod.Get, request.method)
+                    respond(
+                        json.encodeToString(response),
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    )
+                }
+            })
+        val result = matrixRestClient.room.getDelayedEvents().getOrThrow()
+        result.scheduled!!.first().delayId shouldBe OpaqueId("d1")
+        result.finalised!!.first().delayedEvent.delayId shouldBe OpaqueId("d2")
+    }
+
+    @Test
+    @OptIn(MSC4140::class)
+    fun shouldSendDelayedEvent() = runTest {
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/d1",
+                        request.url.fullPath
+                    )
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals("{\"action\":\"send\"}", request.body.toByteArray().decodeToString())
+                    respond(
+                        "{}",
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    )
+                }
+            })
+        matrixRestClient.room.sendDelayedEvent(OpaqueId("d1")).getOrThrow()
+    }
+
+    @Test
+    @OptIn(MSC4140::class)
+    fun shouldCancelDelayedEvent() = runTest {
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/d1",
+                        request.url.fullPath)
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals("{\"action\":\"cancel\"}", request.body.toByteArray().decodeToString())
+                    respond(
+                        "{}",
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    )
+                }
+            })
+        matrixRestClient.room.cancelDelayedEvent(OpaqueId("d1")).getOrThrow()
+    }
+
+    @Test
+    @OptIn(MSC4140::class)
+    fun shouldRestartDelayedEvent() = runTest {
+        val matrixRestClient = MatrixClientServerApiClientImpl(
+            baseUrl = Url("https://matrix.host"),
+            httpClientEngine = scopedMockEngine {
+                addHandler { request ->
+                    assertEquals(
+                        "/_matrix/client/unstable/org.matrix.msc4140/delayed_events/d1",
+                        request.url.fullPath)
+                    assertEquals(HttpMethod.Post, request.method)
+                    assertEquals("{\"action\":\"restart\"}", request.body.toByteArray().decodeToString())
+                    respond(
+                        "{}",
+                        HttpStatusCode.OK,
+                        headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
+                    )
+                }
+            })
+        matrixRestClient.room.restartDelayedEvent(OpaqueId("d1")).getOrThrow()
     }
 }

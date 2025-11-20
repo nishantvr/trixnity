@@ -1,5 +1,7 @@
 package net.folivo.trixnity.core.util
 
+import net.folivo.trixnity.core.MSC4140
+
 internal object MatrixIdRegex {
     /**
      * @see [https://spec.matrix.org/unstable/appendices/#server-name]
@@ -12,6 +14,7 @@ internal object MatrixIdRegex {
      */
     // language=Regexp
     private const val OPAQUE_ID_PATTERN = "[0-9A-Za-z-._~]+"
+    val opaqueId = OPAQUE_ID_PATTERN.toRegex()
 
     /**
      * clients and servers MUST accept user IDs with localparts consisting of any legal non-surrogate Unicode

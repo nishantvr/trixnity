@@ -2,6 +2,7 @@ package net.folivo.trixnity.clientserverapi.server
 
 import net.folivo.trixnity.api.server.MatrixEndpointContext
 import net.folivo.trixnity.clientserverapi.model.rooms.*
+import net.folivo.trixnity.core.MSC4140
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent
 import net.folivo.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
 import net.folivo.trixnity.core.model.events.MessageEventContent
@@ -66,9 +67,21 @@ interface RoomsApiHandler {
     suspend fun sendStateEvent(context: MatrixEndpointContext<SendStateEvent, StateEventContent, SendEventResponse>): SendEventResponse
 
     /**
+     * @see [SendDelayedStateEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedStateEvent(context: MatrixEndpointContext<SendDelayedStateEvent, StateEventContent, SendDelayedEventResponse>): SendDelayedEventResponse
+
+    /**
      * @see [SendMessageEvent]
      */
     suspend fun sendMessageEvent(context: MatrixEndpointContext<SendMessageEvent, MessageEventContent, SendEventResponse>): SendEventResponse
+
+    /**
+     * @see [SendDelayedMessageEvent]
+     */
+    @MSC4140
+    suspend fun sendDelayedMessageEvent(context: MatrixEndpointContext<SendDelayedMessageEvent, MessageEventContent, SendDelayedEventResponse>): SendDelayedEventResponse
 
     /**
      * @see [RedactEvent]
