@@ -1,9 +1,12 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.olm
 
 import js.typedarrays.toUint8Array
+import kotlin.js.ExperimentalWasmJsInterop
 
 actual class OlmUtility private constructor() : WantsToBeFree {
-    internal actual val ptr: OlmUtilityPointer = rethrow { Utility() }.unsafeCast<OlmUtilityPointer>()
+    internal actual val ptr: OlmUtilityPointer = rethrow { Utility() }
 
     actual companion object {
         actual fun create(): OlmUtility {

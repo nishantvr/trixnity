@@ -1,14 +1,17 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.openDatabase
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
+import kotlinx.coroutines.suspendCancellableCoroutine
 import net.folivo.trixnity.client.store.repository.*
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
+import web.events.EventHandler
+import web.idb.indexedDB
+import kotlin.coroutines.resume
 
 private val log =
     KotlinLogging.logger("net.folivo.trixnity.client.store.repository.indexeddb.CreateIndexedDBRepositoriesModule")
@@ -95,8 +98,18 @@ internal val allStoreNames = arrayOf(
     IndexedDBMigrationRepository.objectStoreName,
 )
 
-internal suspend fun createDatabase(databaseName: String) =
-    openDatabase(databaseName, 8) { database, oldVersion, _ ->
+internal suspend fun createDatabase(databaseName: String) = suspendCancellableCoroutine { continuation ->
+    val request = indexedDB.open(databaseName, 8.0)
+
+    request.onerror = EventHandler { TODO() }
+    request.onblocked = EventHandler { TODO() }
+    request.onsuccess = EventHandler { event ->
+        continuation.resume(event.target.result)
+    }
+    request.onupgradeneeded = EventHandler { event ->
+        val oldVersion = event.oldVersion.toInt()
+        val database = event.target.result
+
         IndexedDBAccountRepository.apply { migrate(database, oldVersion) }
         IndexedServerDataRepository.apply { migrate(database, oldVersion) }
         IndexedDBCrossSigningKeysRepository.apply { migrate(database, oldVersion) }
@@ -129,3 +142,4 @@ internal suspend fun createDatabase(databaseName: String) =
         IndexedDBNotificationUpdateRepository.apply { migrate(database, oldVersion) }
         IndexedDBMigrationRepository.apply { migrate(database, oldVersion) }
     }
+}

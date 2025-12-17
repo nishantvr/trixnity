@@ -1,9 +1,7 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
+import js.array.jsArrayOf
+import js.objects.unsafeJso
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.toList
@@ -20,6 +18,9 @@ import net.folivo.trixnity.client.store.repository.RoomOutboxMessageRepositoryKe
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.events.MessageEventContent
 import net.folivo.trixnity.core.serialization.events.EventContentSerializerMappings
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import kotlin.js.JsAny
 
 @Serializable
 internal class IndexedDBRoomOutboxMessage<T : MessageEventContent>(
@@ -72,10 +73,10 @@ internal class IndexedDBRoomOutboxMessageRepository(
 
     companion object {
         const val objectStoreName = "room_outbox_message_2"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 6)
                 createIndexedDBMinimalStoreRepository(database, objectStoreName) {
-                    createIndex("roomId", KeyPath("roomId"), unique = false)
+                    createIndex("roomId", jsStringArrayOf("roomId"), unsafeJso { unique = false })
                 }
         }
     }
@@ -84,9 +85,22 @@ internal class IndexedDBRoomOutboxMessageRepository(
     override suspend fun get(key: RoomOutboxMessageRepositoryKey): RoomOutboxMessage<*>? =
         internalRepository.get(key)?.value
 
-    override suspend fun getAll(): List<RoomOutboxMessage<*>> = withIndexedDBRead { store ->
-        store.openCursor(autoContinue = true)
-            .mapNotNull { json.decodeFromDynamicNullable(serializer, it.value) }
+    override suspend fun getAll(): List<RoomOutboxMessage<*>> {
+        val result = mutableListOf<JsAny?>()
+
+        withIndexedDBRead { store ->
+            store.openCursor()
+                .onsuccess = EventHandler { event ->
+                    val cursor = event.target.result ?: return@EventHandler
+                result.add(cursor.value)
+                cursor.`continue`()
+            }
+
+        }
+
+        return result
+            .asSequence()
+            .mapNotNull { json.decodeFromDynamicNullable(serializer, it) }
             .map { it.value }
             .toList()
     }
@@ -104,9 +118,11 @@ internal class IndexedDBRoomOutboxMessageRepository(
         internalRepository.deleteAll()
 
     override suspend fun deleteByRoomId(roomId: RoomId) = withIndexedDBWrite { store ->
-        store.index("roomId").openCursor(Key(roomId.full), autoContinue = true)
-            .collect {
-                store.delete(Key(it.primaryKey))
-            }
+        store.index("roomId").openCursor(IDBValidKey(roomId.full))
+            .onsuccess = EventHandler { event ->
+                val cursor = event.target.result ?: return@EventHandler
+            store.delete(cursor.primaryKey)
+            cursor.`continue`()
+        }
     }
 }

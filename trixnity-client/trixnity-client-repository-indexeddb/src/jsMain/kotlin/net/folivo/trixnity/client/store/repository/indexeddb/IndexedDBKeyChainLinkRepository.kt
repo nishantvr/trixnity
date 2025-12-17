@@ -1,19 +1,17 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.toSet
+
+import js.objects.unsafeJso
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToDynamic
 import net.folivo.trixnity.client.store.KeyChainLink
 import net.folivo.trixnity.client.store.repository.KeyChainLinkRepository
 import net.folivo.trixnity.core.model.UserId
 import net.folivo.trixnity.core.model.keys.Key
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import kotlin.js.JsAny
 
 @Serializable
 data class IndexedDBKeyChainLink(
@@ -31,70 +29,94 @@ internal class IndexedDBKeyChainLinkRepository(
 ) : KeyChainLinkRepository, IndexedDBRepository(objectStoreName) {
     companion object {
         const val objectStoreName = "key_chain_link"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) {
                 database.createObjectStore(
                     objectStoreName,
-                    KeyPath(
-                        "signingUserId",
-                        "signingKeyId",
-                        "signingKeyValue",
-                        "signedUserId",
-                        "signedKeyId",
-                        "signedKeyValue"
-                    )
+                    unsafeJso {
+                        keyPath = jsStringArrayOf(
+                            "signingUserId",
+                            "signingKeyId",
+                            "signingKeyValue",
+                            "signedUserId",
+                            "signedKeyId",
+                            "signedKeyValue"
+                        )
+                    }
                 ).apply {
-                    createIndex("signing", KeyPath("signingUserId", "signingKeyId", "signingKeyValue"), false)
-                    createIndex("signed", KeyPath("signedUserId", "signedKeyId", "signedKeyValue"), false)
+                    createIndex("signing", jsStringArrayOf("signingUserId", "signingKeyId", "signingKeyValue"), unsafeJso { unique = false })
+                    createIndex("signed", jsStringArrayOf("signedUserId", "signedKeyId", "signedKeyValue"), unsafeJso { unique = false })
                 }
             }
         }
     }
 
-    override suspend fun save(keyChainLink: KeyChainLink): Unit = withIndexedDBWrite { store ->
-        store.put(
-            json.encodeToDynamic(
-                IndexedDBKeyChainLink(
-                    signingUserId = keyChainLink.signingUserId.full,
-                    signingKeyId = keyChainLink.signingKey.id ?: "",
-                    signingKeyValue = keyChainLink.signingKey.value.value,
-                    signedUserId = keyChainLink.signedUserId.full,
-                    signedKeyId = keyChainLink.signedKey.id ?: "",
-                    signedKeyValue = keyChainLink.signedKey.value.value,
-                )
+    override suspend fun save(keyChainLink: KeyChainLink) {
+        val value = json.encodeToDynamic(
+            IndexedDBKeyChainLink.serializer(),
+            IndexedDBKeyChainLink(
+                signingUserId = keyChainLink.signingUserId.full,
+                signingKeyId = keyChainLink.signingKey.id ?: "",
+                signingKeyValue = keyChainLink.signingKey.value.value,
+                signedUserId = keyChainLink.signedUserId.full,
+                signedKeyId = keyChainLink.signedKey.id ?: "",
+                signedKeyValue = keyChainLink.signedKey.value.value,
             )
         )
-        Unit
+        withIndexedDBWrite { store ->
+            store.put(value)
+        }
     }
 
-    override suspend fun getBySigningKey(signingUserId: UserId, signingKey: Key.Ed25519Key): Set<KeyChainLink> =
+    override suspend fun getBySigningKey(signingUserId: UserId, signingKey: Key.Ed25519Key): Set<KeyChainLink> {
+        val result = mutableListOf<JsAny?>()
+
         withIndexedDBRead { store ->
             store.index("signing")
                 .openCursor(
-                    com.juul.indexeddb.Key(signingUserId.full, signingKey.id, signingKey.value.value),
-                    autoContinue = true
+                    IDBValidKey(
+                        signingUserId.full,
+                        signingKey.id,
+                        signingKey.value.value
+                    ),
                 )
-                .mapNotNull { json.decodeFromDynamicNullable<IndexedDBKeyChainLink>(it.value) }
-                .map {
-                    KeyChainLink(
+                .onsuccess = EventHandler { event ->
+                val cursor = event.target.result ?: return@EventHandler
+                result.add(cursor.value)
+                cursor.`continue`()
+            }
+        }
+
+        return result.asSequence()
+            .mapNotNull { json.decodeFromDynamicNullable(IndexedDBKeyChainLink.serializer(),it) }
+            .map {
+                KeyChainLink(
                         signingUserId = UserId(it.signingUserId),
                         signingKey = Key.Ed25519Key(it.signingKeyId, it.signingKeyValue),
                         signedUserId = UserId(it.signedUserId),
                         signedKey = Key.Ed25519Key(it.signedKeyId, it.signedKeyValue),
                     )
-                }
-                .toSet()
+            }
+            .toSet()
+    }
+
+    override suspend fun deleteBySignedKey(signedUserId: UserId, signedKey: Key.Ed25519Key) {
+        withIndexedDBWrite { store ->
+            store.index("signed").openKeyCursor(IDBValidKey())
         }
 
-    override suspend fun deleteBySignedKey(signedUserId: UserId, signedKey: Key.Ed25519Key): Unit =
         withIndexedDBWrite { store ->
             store.index("signed")
                 .openKeyCursor(
-                    com.juul.indexeddb.Key(signedUserId.full, signedKey.id, signedKey.value.value),
-                    autoContinue = true
+                    IDBValidKey(signedUserId.full, signedKey.id, signedKey.value.value),
                 )
-                .collect { store.delete(com.juul.indexeddb.Key(it.primaryKey)) }
+                .onsuccess = EventHandler { event ->
+                    val cursor = event.target.result ?: return@EventHandler
+                    store.delete(cursor.primaryKey)
+                cursor.`continue`()
+            }
         }
+    }
 
     override suspend fun deleteAll(): Unit = withIndexedDBWrite { store ->
         store.clear()

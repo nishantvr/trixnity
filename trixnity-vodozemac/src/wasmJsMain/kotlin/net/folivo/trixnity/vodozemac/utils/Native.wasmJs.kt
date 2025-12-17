@@ -1,11 +1,13 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.vodozemac.utils
 
-import js.core.JsPrimitives.toByte
 import js.core.JsPrimitives.toJsByte
 import js.core.JsPrimitives.toJsInt
 import js.core.JsPrimitives.toJsShort
-import js.core.JsPrimitives.toShort
-import js.reflect.unsafeCast
+import js.core.JsPrimitives.toKotlinByte
+import js.core.JsPrimitives.toKotlinInt
+import js.core.JsPrimitives.toKotlinShort
 import js.typedarrays.BigInt64Array
 import js.typedarrays.Int16Array
 import js.typedarrays.Int32Array
@@ -35,21 +37,21 @@ internal actual fun toWasm(dest: NativePointer, src: LongArray) {
 internal actual fun fromWasm(src: NativePointer, result: ByteArray) {
     val view = Int8Array(memory.buffer, src, result.size)
     for (index in result.indices) {
-        result[index] = view[index].toByte()
+        result[index] = view[index].toKotlinByte()
     }
 }
 
 internal actual fun fromWasm(src: NativePointer, result: ShortArray) {
     val view = Int16Array(memory.buffer, src, result.size)
     for (index in result.indices) {
-        result[index] = view[index].toShort()
+        result[index] = view[index].toKotlinShort()
     }
 }
 
 internal actual fun fromWasm(src: NativePointer, result: IntArray) {
     val view = Int32Array(memory.buffer, src, result.size)
     for (index in result.indices) {
-        result[index] = view[index].toInt()
+        result[index] = view[index].toKotlinInt()
     }
 }
 

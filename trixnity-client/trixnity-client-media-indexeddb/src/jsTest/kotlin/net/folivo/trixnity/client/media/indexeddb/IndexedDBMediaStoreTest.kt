@@ -1,23 +1,43 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.client.media.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.openDatabase
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
-import io.ktor.utils.io.core.*
-import js.typedarrays.*
-import kotlinx.coroutines.*
+import io.ktor.utils.io.core.toByteArray
+import js.array.jsArrayOf
+import js.core.JsPrimitives.toKotlinString
+import js.typedarrays.Uint8Array
+import js.typedarrays.toByteArray
+import js.typedarrays.toUint8Array
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import net.folivo.trixnity.client.media.indexeddb.IndexedDBMediaStore.Companion.MEDIA_OBJECT_STORE_NAME
 import net.folivo.trixnity.client.media.indexeddb.IndexedDBMediaStore.Companion.TMP_MEDIA_OBJECT_STORE_NAME
 import net.folivo.trixnity.utils.nextString
 import net.folivo.trixnity.utils.toByteArrayFlow
 import web.blob.Blob
 import web.blob.arrayBuffer
+import web.blob.byteArray
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import web.idb.IDBRequest
+import web.idb.IDBValidKey
+import web.idb.indexedDB
+import kotlin.coroutines.resume
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsString
+import kotlin.js.length
+import kotlin.js.toJsString
+import kotlin.js.unsafeCast
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -26,7 +46,7 @@ class IndexedDBMediaStoreTest {
 
     @Suppress("DEPRECATION")
     private lateinit var cut: IndexedDBMediaStore
-    private lateinit var database: Database
+    private lateinit var database: IDBDatabase
     private lateinit var coroutineScope: CoroutineScope
 
     private val file1 = "file1"
@@ -37,7 +57,13 @@ class IndexedDBMediaStoreTest {
         cut = IndexedDBMediaStore(Random.nextString(22))
         coroutineScope = CoroutineScope(Dispatchers.Default)
         cut.init(coroutineScope)
-        database = openDatabase(cut.databaseName, 2) { _, _, _ -> }
+        database = suspendCancellableCoroutine { continuation ->
+            val request = indexedDB.open(cut.databaseName, 2.0)
+
+            request.onsuccess = EventHandler { event ->
+                continuation.resume(event.target.result)
+            }
+        }
     }
 
     private fun afterTest() {
@@ -59,7 +85,7 @@ class IndexedDBMediaStoreTest {
     @Test
     fun shouldInit() = test {
         // should not fail
-        database.transaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
             objectStore(MEDIA_OBJECT_STORE_NAME)
             objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
         }
@@ -69,43 +95,53 @@ class IndexedDBMediaStoreTest {
     fun shouldDeleteAll() = test {
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
             val mediaStore = objectStore(MEDIA_OBJECT_STORE_NAME)
-            mediaStore.put(ByteArray(0).asInt8Array(), Key(file1))
-            mediaStore.put(ByteArray(0).asInt8Array(), Key(file2))
+            mediaStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file1))
+            mediaStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file2))
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.put(ByteArray(0).asInt8Array(), Key(file1))
-            tmpStore.put(ByteArray(0).asInt8Array(), Key(file2))
+            tmpStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file1))
+            tmpStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file2))
         }
-        database.transaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
             val mediaStore = objectStore(MEDIA_OBJECT_STORE_NAME)
-            mediaStore.getAll().size shouldBe 2
+            mediaStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 2 }
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 2
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 2 }
         }
         cut.deleteAll()
-        database.transaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME, TMP_MEDIA_OBJECT_STORE_NAME) {
             val mediaStore = objectStore(MEDIA_OBJECT_STORE_NAME)
-            mediaStore.getAll().size shouldBe 0
+            mediaStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
     }
 
     @Test
     fun shouldAddMedia() = test {
         cut.addMedia(file1, flowOf("h".toByteArray(), "i".toByteArray()))
-        database.transaction(MEDIA_OBJECT_STORE_NAME) {
+        lateinit var blob: Blob
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.getAll().size shouldBe 1
-            store.get(Key(file1)).unsafeCast<Blob>()
-        }.let { Int8Array(it.arrayBuffer()) }
-            .asByteArray().decodeToString() shouldBe "hi"
+            store.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
+            store.get(IDBValidKey(file1)).unsafeCast<IDBRequest<Blob>>().onsuccess =
+                EventHandler { event ->
+                    blob = event.target.result
+                }
+        }
+        blob.byteArray().decodeToString() shouldBe "hi"
     }
 
     @Test
     fun shouldGetMedia() = test {
+        val blob = Blob(jsArrayOf("hi".toJsString()))
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.put(Blob(arrayOf("hi".encodeToByteArray().asInt8Array())), Key(file1))
+            store.put(blob, IDBValidKey(file1))
         }
         cut.getMedia(file1)?.toByteArray()?.decodeToString() shouldBe "hi"
     }
@@ -119,12 +155,13 @@ class IndexedDBMediaStoreTest {
     fun shouldDeleteMedia() = test {
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.put("hi".encodeToByteArray().asInt8Array(), Key(file1))
+            store.put("hi".toJsString(), IDBValidKey(file1))
         }
         cut.deleteMedia(file1)
-        database.transaction(MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.getAll().size shouldBe 0
+            store.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
     }
 
@@ -138,22 +175,27 @@ class IndexedDBMediaStoreTest {
     fun shouldChangeMediaUrl() = test {
         database.writeTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.put("hi".encodeToByteArray().asInt8Array(), Key(file1))
+            store.put("hi".toJsString(), IDBValidKey(file1))
         }
         cut.changeMediaUrl(file1, file2)
-        database.transaction(MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.getAll().size shouldBe 1
-            store.get(Key(file2)).unsafeCast<ByteArray?>()?.decodeToString() shouldBe "hi"
+            store.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
+            store.get(IDBValidKey(file2))
+                .unsafeCast<IDBRequest<JsString>>()
+                .onsuccess =
+                EventHandler { event -> event.target.result.toKotlinString() shouldBe "hi" }
         }
     }
 
     @Test
     fun shouldChangeMediaUrlWhenFileNotExists() = test {
         cut.changeMediaUrl(file1, file2)
-        database.transaction(MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(MEDIA_OBJECT_STORE_NAME) {
             val store = objectStore(MEDIA_OBJECT_STORE_NAME)
-            store.getAll().size shouldBe 0
+            store.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
     }
 
@@ -161,16 +203,18 @@ class IndexedDBMediaStoreTest {
     fun shouldDeleteTmpDatabaseOnStartup() = test {
         database.writeTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.put(ByteArray(0).asInt8Array(), Key(file1))
+            tmpStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file1))
         }
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 1
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
         }
         cut.init(coroutineScope)
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
     }
 
@@ -178,19 +222,21 @@ class IndexedDBMediaStoreTest {
     fun shouldDeleteTmpDirectoryOnShutdown() = test {
         database.writeTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.put(ByteArray(0).asInt8Array(), Key(file1))
+            tmpStore.put(ByteArray(0).toUint8Array(), IDBValidKey(file1))
         }
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 1
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
         }
         coroutineScope.cancel()
         withContext(Dispatchers.Default) {
             delay(50.milliseconds)
         }
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
         cut.init(coroutineScope)
     }
@@ -200,14 +246,16 @@ class IndexedDBMediaStoreTest {
         cut.init(coroutineScope)
         cut.addMedia("url1", "hi".encodeToByteArray().toByteArrayFlow())
         val platformMedia = cut.getMedia("url1").shouldNotBeNull()
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
         val tmpFile = platformMedia.getTemporaryFile().getOrThrow()
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 1
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
         }
         Uint8Array(tmpFile.file.arrayBuffer()).toByteArray().decodeToString() shouldBe "hi"
     }
@@ -217,17 +265,19 @@ class IndexedDBMediaStoreTest {
         cut.init(coroutineScope)
         cut.addMedia("url1", "hi".encodeToByteArray().toByteArrayFlow())
         val platformMedia = cut.getMedia("url1").shouldNotBeNull()
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
         val tmpFile = platformMedia
             .transformByteArrayFlow { "###encrypted###".encodeToByteArray().toByteArrayFlow() }
             .getTemporaryFile()
             .getOrThrow()
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 1
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 1 }
         }
         Uint8Array(tmpFile.file.arrayBuffer()).toByteArray().decodeToString() shouldBe "###encrypted###"
     }
@@ -239,9 +289,10 @@ class IndexedDBMediaStoreTest {
         val platformMedia = cut.getMedia("url1").shouldNotBeNull()
         val tmpFile = platformMedia.getTemporaryFile().getOrThrow()
         tmpFile.delete()
-        database.transaction(TMP_MEDIA_OBJECT_STORE_NAME) {
+        database.readTransaction(TMP_MEDIA_OBJECT_STORE_NAME) {
             val tmpStore = objectStore(TMP_MEDIA_OBJECT_STORE_NAME)
-            tmpStore.getAll().size shouldBe 0
+            tmpStore.getAll().onsuccess =
+                EventHandler { event -> event.target.result.length shouldBe 0 }
         }
     }
 }

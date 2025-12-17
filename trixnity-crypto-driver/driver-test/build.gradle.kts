@@ -5,7 +5,7 @@ plugins {
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
     addNativeTargets()
 
     sourceSets {

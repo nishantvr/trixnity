@@ -6,7 +6,7 @@ plugins {
 
 kotlin {
     jvmToolchain()
-    addJsTarget(rootDir, nodeJsEnabled = false)
+    addWebTarget(rootDir, nodeJsEnabled = false)
 
     sourceSets {
         all {
@@ -19,7 +19,8 @@ kotlin {
 
                 implementation(libs.oshai.logging)
 
-                api(libs.juulLabs.indexeddb)
+                api(project.dependencies.platform(libs.kotlin.wrappers.bom))
+                api(libs.kotlin.wrappers.browser)
             }
         }
         jsTest {

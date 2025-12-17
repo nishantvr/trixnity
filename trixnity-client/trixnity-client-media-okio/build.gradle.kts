@@ -8,7 +8,7 @@ plugins {
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir, browserEnabled = false)
+    addWebTarget(rootDir, browserEnabled = false)
     addNativeTargets()
 
     sourceSets {
@@ -24,9 +24,9 @@ kotlin {
                 implementation(libs.oshai.logging)
             }
         }
-        jsMain {
+        webMain {
             dependencies {
-                implementation(libs.okio.nodefilesystem)
+                // implementation(libs.okio.nodefilesystem)
             }
         }
         commonTest {

@@ -30,7 +30,7 @@ kotlin {
     addAndroidTarget()
     addNativeTargets()
     addNativeAppleTargets()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
 
     applyDefaultHierarchyTemplate()
 }

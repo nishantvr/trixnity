@@ -1,8 +1,11 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.olm
 
+import kotlin.js.ExperimentalWasmJsInterop
+
 actual class OlmPkEncryption private constructor() : WantsToBeFree {
-    internal actual val ptr: OlmPkEncryptionPointer =
-        rethrow { PkEncryption() }.unsafeCast<OlmPkEncryptionPointer>()
+    internal actual val ptr: OlmPkEncryptionPointer = rethrow { PkEncryption() }
 
     actual companion object {
         actual fun create(recipientKey: String): OlmPkEncryption {

@@ -1,18 +1,16 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.toSet
+import js.objects.unsafeJso
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.client.store.repository.InboundMegolmSessionRepository
 import net.folivo.trixnity.client.store.repository.InboundMegolmSessionRepositoryKey
 import net.folivo.trixnity.crypto.olm.StoredInboundMegolmSession
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import web.idb.IDBValidKey
+import kotlin.js.JsAny
 
 @Serializable
 data class IndexedDBInboundMegolmSession(
@@ -46,18 +44,32 @@ internal class IndexedDBInboundMegolmSessionRepository(
 
     companion object {
         const val objectStoreName = "inbound_megolm_session"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) {
                 database.createObjectStore(objectStoreName).apply {
-                    createIndex("hasBeenBackedUp", KeyPath("hasBeenBackedUp"), unique = false)
+                    createIndex("hasBeenBackedUp", "hasBeenBackedUp", unsafeJso { unique = false })
                 }
             }
         }
     }
 
-    override suspend fun getByNotBackedUp(): Set<StoredInboundMegolmSession> = withIndexedDBRead { store ->
-        store.index("hasBeenBackedUp").openCursor(Key(0), autoContinue = true)
-            .mapNotNull { json.decodeFromDynamicNullable(internalRepository.valueSerializer, it.value) }
+    override suspend fun getByNotBackedUp(): Set<StoredInboundMegolmSession> {
+        val result = mutableListOf<JsAny?>()
+
+        withIndexedDBRead { store ->
+            store.index("hasBeenBackedUp")
+                .openCursor(IDBValidKey(0))
+                .onsuccess = EventHandler { event ->
+                    val cursor = event.target.result ?: return@EventHandler
+                    result.add(cursor.value)
+                    cursor.`continue`()
+
+                }
+        }
+
+        return result
+            .asSequence()
+            .mapNotNull { json.decodeFromDynamicNullable(internalRepository.valueSerializer, it) }
             .map { it.toStoredInboundMegolmSession() }
             .toSet()
     }

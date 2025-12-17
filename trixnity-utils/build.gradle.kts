@@ -7,7 +7,7 @@ plugins {
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
     addNativeTargets()
 
     sourceSets {
@@ -22,7 +22,7 @@ kotlin {
                 api(libs.oshai.logging)
             }
         }
-        jsMain {
+        webMain {
             dependencies {
                 api(project.dependencies.platform(libs.kotlin.wrappers.bom))
                 api(libs.kotlin.wrappers.browser)

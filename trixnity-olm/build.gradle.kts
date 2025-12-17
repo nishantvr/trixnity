@@ -116,7 +116,7 @@ kotlin {
     jvmToolchain()
     addJvmTarget()
     addAndroidTarget()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
 
     applyDefaultHierarchyTemplate {
         common {
@@ -189,7 +189,7 @@ kotlin {
                 implementation(libs.jna.get().toString() + "@jar")
             }
         }
-        jsMain {
+        webMain {
             dependencies {
                 implementation(npm(
                     "trixnity-olm-wrapper",

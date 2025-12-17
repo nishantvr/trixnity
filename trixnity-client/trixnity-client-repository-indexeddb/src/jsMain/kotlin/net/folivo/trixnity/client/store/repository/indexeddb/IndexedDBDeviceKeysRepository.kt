@@ -1,12 +1,11 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.client.store.StoredDeviceKeys
 import net.folivo.trixnity.client.store.repository.DeviceKeysRepository
 import net.folivo.trixnity.core.model.UserId
+import web.idb.IDBDatabase
 
 internal class IndexedDBDeviceKeysRepository(
     json: Json
@@ -19,7 +18,7 @@ internal class IndexedDBDeviceKeysRepository(
     ) {
     companion object {
         const val objectStoreName = "device_keys"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) createIndexedDBMinimalStoreRepository(database, objectStoreName)
         }
     }

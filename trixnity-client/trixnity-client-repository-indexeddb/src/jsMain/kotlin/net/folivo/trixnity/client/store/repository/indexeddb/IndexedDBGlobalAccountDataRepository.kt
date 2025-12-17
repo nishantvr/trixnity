@@ -1,13 +1,11 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.store.repository.GlobalAccountDataRepository
 import net.folivo.trixnity.core.model.events.ClientEvent.GlobalAccountDataEvent
+import web.idb.IDBDatabase
 
 @Serializable
 internal class IndexedDBGlobalAccountData(
@@ -33,14 +31,14 @@ internal class IndexedDBGlobalAccountDataRepository(
     ) {
     companion object {
         const val objectStoreName = "global_account_data"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1)
                 createIndexedDBTwoDimensionsStoreRepository(
                     database = database,
                     objectStoreName = objectStoreName,
-                    keyPath = KeyPath("type", "key"),
+                    keyPath = jsStringArrayOf("type", "key"),
                     firstKeyIndexName = "type",
-                    firstKeyIndexKeyPath = KeyPath("type"),
+                    firstKeyIndexKeyPath = jsStringArrayOf("type"),
                 )
         }
     }

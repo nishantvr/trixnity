@@ -1,5 +1,6 @@
 import org.gradle.kotlin.dsl.get
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.KotlinSourceSetTree
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
@@ -33,8 +34,9 @@ fun KotlinMultiplatformExtension.addJsTarget(
     testEnabled: Boolean = true,
     browserEnabled: Boolean = true,
     nodeJsEnabled: Boolean = true,
+    name: String = "js",
 ): KotlinJsTargetDsl =
-    js(IR) {
+    js(name, IR) {
         if (browserEnabled)
             browser {
                 commonWebpackConfig {
@@ -60,6 +62,59 @@ fun KotlinMultiplatformExtension.addJsTarget(
         useEsModules()
         binaries.executable()
     }
+
+@OptIn(ExperimentalWasmDsl::class)
+fun KotlinMultiplatformExtension.addWasmJsTarget(
+    rootDir: File,
+    testEnabled: Boolean = true,
+    browserEnabled: Boolean = true,
+    nodeJsEnabled: Boolean = true,
+): KotlinJsTargetDsl =
+    wasmJs {
+        if (browserEnabled)
+            browser {
+                commonWebpackConfig {
+                    configDirectory = rootDir.resolve("webpack.config.d")
+                }
+                testTask {
+                    useKarma {
+                        useFirefoxHeadless()
+                        useConfigDirectory(rootDir.resolve("karma.config.d"))
+                    }
+                    enabled = testEnabled
+                }
+            }
+        if (nodeJsEnabled)
+            nodejs {
+                testTask {
+                    enabled = testEnabled
+                }
+            }
+        useEsModules()
+        binaries.executable()
+    }
+
+@OptIn(ExperimentalWasmDsl::class, ExperimentalKotlinGradlePluginApi::class)
+fun KotlinMultiplatformExtension.addWebTarget(
+    rootDir: File,
+    testEnabled: Boolean = true,
+    browserEnabled: Boolean = true,
+    nodeJsEnabled: Boolean = true,
+) {
+    addJsTarget(rootDir, testEnabled, browserEnabled, nodeJsEnabled, "jsOnly")
+    addWasmJsTarget(rootDir, testEnabled, browserEnabled, nodeJsEnabled)
+
+    applyDefaultHierarchyTemplate {
+        common {
+            group("web") {
+                group("js") {
+                    withJs()
+                    withWasmJs()
+                }
+            }
+        }
+    }
+}
 
 fun KotlinMultiplatformExtension.addNativeTargets(configure: (KotlinNativeTarget.() -> Unit) = {}): Set<KotlinNativeTarget> =
     addNativeDesktopTargets(configure) + addNativeAppleTargets(configure)

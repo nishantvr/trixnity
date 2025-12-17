@@ -1,21 +1,22 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.ObjectStore
-import com.juul.indexeddb.VersionChangeTransaction
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToDynamic
 import net.folivo.trixnity.client.store.repository.FullRepository
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import web.idb.IDBObjectStore
+import web.idb.IDBRequest
+import web.idb.IDBValidKey
+import kotlin.js.JsAny
+import kotlin.js.toJsArray
+import kotlin.js.unsafeCast
 
-fun VersionChangeTransaction.createIndexedDBMinimalStoreRepository(
-    database: Database,
+fun createIndexedDBMinimalStoreRepository(
+    database: IDBDatabase,
     objectStoreName: String,
-    block: ObjectStore.() -> Unit = {},
+    block: IDBObjectStore.() -> Unit = {},
 ) {
     database.createObjectStore(objectStoreName).apply {
         block()
@@ -29,27 +30,56 @@ internal abstract class IndexedDBFullRepository<K, V : Any>(
     val json: Json,
 ) : FullRepository<K, V>, IndexedDBRepository(objectStoreName) {
 
-    override suspend fun get(key: K): V? = withIndexedDBRead { store ->
-        json.decodeFromDynamicNullable(valueSerializer, store.get(Key(keySerializer(key))))
+    override suspend fun get(key: K): V? {
+        var result: JsAny? = null
+        withIndexedDBRead { store ->
+            val request = store.get(IDBValidKey(keySerializer(key).map(::IDBValidKey).toTypedArray().toJsArray())).unsafeCast<IDBRequest<JsAny?>>()
+
+            request.onsuccess = EventHandler { event ->
+                result = event.target.result
+            }
+        }
+
+        return json.decodeFromDynamicNullable(valueSerializer, result)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    override suspend fun save(key: K, value: V): Unit = withIndexedDBWrite { store ->
-        store.put(item = json.encodeToDynamic(valueSerializer, value), key = Key(keySerializer(key)))
-        Unit
+    override suspend fun save(key: K, value: V) {
+        val value = json.encodeToDynamic(valueSerializer, value)
+
+        withIndexedDBWrite { store ->
+            store.put(value = value, key = IDBValidKey(keySerializer(key).map(::IDBValidKey).toTypedArray().toJsArray()))
+        }
     }
 
-    override suspend fun delete(key: K): Unit = withIndexedDBWrite { store ->
-        store.delete(Key(keySerializer(key)))
+    override suspend fun delete(key: K) {
+        withIndexedDBWrite { store ->
+            store.delete(IDBValidKey(keySerializer(key).map(::IDBValidKey).toTypedArray().toJsArray()))
+        }
     }
 
-    override suspend fun deleteAll(): Unit = withIndexedDBWrite { store ->
-        store.clear()
+    override suspend fun deleteAll() {
+        withIndexedDBWrite { store ->
+            store.clear()
+        }
     }
 
-    override suspend fun getAll(): List<V> = withIndexedDBRead { store ->
-        store.openCursor(autoContinue = true)
-            .mapNotNull { json.decodeFromDynamicNullable(valueSerializer, it.value) }
+    override suspend fun getAll(): List<V> {
+        val result = mutableListOf<JsAny?>()
+
+        withIndexedDBRead { store ->
+            val request = store.openCursor()
+
+            request.onsuccess = EventHandler { event ->
+                val cursor = event.target.result ?: return@EventHandler
+                result.add(cursor.value)
+                cursor.`continue`()
+            }
+        }
+
+        return result
+            .asSequence()
+            .mapNotNull { json.decodeFromDynamicNullable(valueSerializer, it) }
             .toList()
     }
 }

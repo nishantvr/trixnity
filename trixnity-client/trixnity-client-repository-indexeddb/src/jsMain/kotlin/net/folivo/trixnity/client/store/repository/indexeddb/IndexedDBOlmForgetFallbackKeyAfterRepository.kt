@@ -1,10 +1,9 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.client.store.repository.OlmForgetFallbackKeyAfterRepository
+import web.idb.IDBDatabase
 import kotlin.time.Instant
 
 internal class IndexedDBOlmForgetFallbackKeyAfterRepository(
@@ -18,7 +17,7 @@ internal class IndexedDBOlmForgetFallbackKeyAfterRepository(
     ) {
     companion object {
         const val objectStoreName = "olm_forget_fallback_key_after"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) createIndexedDBMinimalStoreRepository(database, objectStoreName)
         }
     }

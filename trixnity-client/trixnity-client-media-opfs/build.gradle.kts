@@ -6,14 +6,14 @@ plugins {
 
 kotlin {
     jvmToolchain()
-    addJsTarget(rootDir, nodeJsEnabled = false)
+    addWebTarget(rootDir, nodeJsEnabled = false)
 
     sourceSets {
         all {
             languageSettings.optIn("kotlin.RequiresOptIn")
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
-        jsMain {
+        webMain {
             dependencies {
                 implementation(projects.trixnityClient)
 
@@ -22,7 +22,7 @@ kotlin {
                 implementation(libs.oshai.logging)
             }
         }
-        jsTest {
+        webMain {
             dependencies {
                 implementation(projects.trixnityTestUtils)
             }

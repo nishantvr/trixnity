@@ -11,7 +11,7 @@ plugins {
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
     addAndroidTarget()
     addNativeDesktopTargets()
     addNativeAppleTargets()
@@ -26,7 +26,7 @@ kotlin {
             group("direct") {
                 group("linux")
                 group("mingw")
-                group("web") { withJs() }
+                group("web")
             }
         }
     }

@@ -7,22 +7,23 @@ plugins {
 
 kotlin {
     jvmToolchain()
-    addJsTarget(rootDir, nodeJsEnabled = false)
+    addWebTarget(rootDir, nodeJsEnabled = false)
 
     sourceSets {
         all {
             languageSettings.optIn("kotlin.RequiresOptIn")
             languageSettings.optIn("kotlin.time.ExperimentalTime")
         }
-        jsMain {
+        webMain {
             dependencies {
                 implementation(projects.trixnityClient)
 
-                api(libs.juulLabs.indexeddb)
+                api(project.dependencies.platform(libs.kotlin.wrappers.bom))
+                api(libs.kotlin.wrappers.browser)
                 implementation(libs.oshai.logging)
             }
         }
-        jsTest {
+        webTest {
             dependencies {
                 implementation(projects.trixnityTestUtils)
             }

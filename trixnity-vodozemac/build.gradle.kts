@@ -12,12 +12,6 @@ kotlin {
     @OptIn(ExperimentalKotlinGradlePluginApi::class)
     applyDefaultHierarchyTemplate {
         group("common") {
-            group("web") {
-                withJs()
-
-                // TODO: Enable Wasm !544
-                // withWasmJs()
-            }
             group("jni") {
                 withJvm()
                 withAndroidTarget()
@@ -29,6 +23,7 @@ kotlin {
     addJvmTarget()
     addAndroidTarget()
     addJsTarget(rootDir)
+    addWasmJsTarget(rootDir)
     addNativeTargets()
 
     compilerOptions {

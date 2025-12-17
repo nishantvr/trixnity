@@ -1,11 +1,10 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.client.store.StoredSecretKeyRequest
 import net.folivo.trixnity.client.store.repository.SecretKeyRequestRepository
+import web.idb.IDBDatabase
 
 internal class IndexedDBSecretKeyRequestRepository(
     json: Json
@@ -18,7 +17,7 @@ internal class IndexedDBSecretKeyRequestRepository(
     ) {
     companion object {
         const val objectStoreName = "secret_key_request"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) createIndexedDBMinimalStoreRepository(database, objectStoreName)
         }
     }

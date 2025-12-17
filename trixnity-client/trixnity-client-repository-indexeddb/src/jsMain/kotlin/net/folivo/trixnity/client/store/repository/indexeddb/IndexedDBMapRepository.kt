@@ -1,25 +1,32 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.*
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
-import kotlinx.coroutines.flow.toList
+import js.objects.unsafeJso
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.encodeToDynamic
 import net.folivo.trixnity.client.store.repository.MapRepository
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import web.idb.IDBObjectStore
+import web.idb.IDBRequest
+import web.idb.IDBValidKey
+import kotlin.js.JsAny
+import kotlin.js.JsArray
+import kotlin.js.JsString
+import kotlin.js.unsafeCast
 
-fun VersionChangeTransaction.createIndexedDBTwoDimensionsStoreRepository(
-    database: Database,
+fun createIndexedDBTwoDimensionsStoreRepository(
+    database: IDBDatabase,
     objectStoreName: String,
-    keyPath: KeyPath,
+    keyPath: JsArray<JsString>,
     firstKeyIndexName: String,
-    firstKeyIndexKeyPath: KeyPath,
-    block: ObjectStore.() -> Unit = {},
+    firstKeyIndexKeyPath: JsArray<JsString>,
+    block: IDBObjectStore.() -> Unit = {},
 ) {
-    database.createObjectStore(objectStoreName, keyPath).apply {
-        createIndex(firstKeyIndexName, firstKeyIndexKeyPath, unique = false)
+    database.createObjectStore(objectStoreName, unsafeJso {
+        this.keyPath = keyPath
+    }).apply {
+        createIndex(firstKeyIndexName, firstKeyIndexKeyPath, unsafeJso { unique = false })
         block()
     }
 }
@@ -37,38 +44,56 @@ internal abstract class IndexedDBMapRepository<K1, K2, V, R : Any>(
     val json: Json
 ) : MapRepository<K1, K2, V>, IndexedDBRepository(objectStoreName) {
 
-    protected fun keyOf(keys: Array<String>) =
-        Key(keys.first(), *keys.drop(1).toTypedArray())
+    protected fun keyOf(keys: Array<String>) = IDBValidKey(*keys)
 
-    override suspend fun get(firstKey: K1): Map<K2, V> = withIndexedDBRead { store ->
-        store.index(firstKeyIndexName)
-            .openCursor(keyOf(firstKeySerializer(firstKey)), autoContinue = true)
-            .mapNotNull { json.decodeFromDynamicNullable(representationSerializer, it.value) }
-            .map { secondKeyDestructor(it) to mapFromRepresentation(it) }
-            .toList()
-            .associate { it.first to it.second }
-    }
+    override suspend fun get(firstKey: K1): Map<K2, V> {
+        val result = mutableListOf<JsAny?>()
 
-    override suspend fun get(firstKey: K1, secondKey: K2): V? = withIndexedDBRead { store ->
-        json.decodeFromDynamicNullable(
-            representationSerializer,
-            store.get(keyOf(firstKeySerializer(firstKey) + secondKeySerializer(secondKey)))
-        )?.let(mapFromRepresentation)
-    }
-
-    override suspend fun save(firstKey: K1, secondKey: K2, value: V): Unit =
-        withIndexedDBWrite { store ->
-            store.put(
-                item = json.encodeToDynamic(
-                    representationSerializer,
-                    mapToRepresentation(firstKey, secondKey, value)
-                )
-            )
-            Unit
+        withIndexedDBRead { store ->
+            store.index(firstKeyIndexName)
+                .openCursor(keyOf(firstKeySerializer(firstKey)))
+                .onsuccess = EventHandler { event ->
+                    val cursor = event.target.result ?: return@EventHandler
+                    result.add(cursor.value)
+                    cursor.`continue`()
+                }
         }
 
-    override suspend fun delete(firstKey: K1, secondKey: K2): Unit = withIndexedDBWrite { store ->
-        store.delete(keyOf(firstKeySerializer(firstKey) + secondKeySerializer(secondKey)))
+        return result
+            .asSequence()
+            .mapNotNull {
+                json.decodeFromDynamicNullable(representationSerializer, it)
+            }
+            .associate { secondKeyDestructor(it) to mapFromRepresentation(it) }
+    }
+
+    override suspend fun get(firstKey: K1, secondKey: K2): V? {
+        var result: JsAny? = null
+        withIndexedDBRead { store ->
+            store.get(keyOf(firstKeySerializer(firstKey) + secondKeySerializer(secondKey)))
+                .unsafeCast<IDBRequest<JsAny?>>()
+                .onsuccess = EventHandler { event ->
+                    result = event.target.result
+            }
+        }
+
+        return json.decodeFromDynamicNullable(representationSerializer, result)?.let(mapFromRepresentation)
+    }
+
+    override suspend fun save(firstKey: K1, secondKey: K2, value: V): Unit {
+        val value = json.encodeToDynamic(
+            representationSerializer,
+            mapToRepresentation(firstKey, secondKey, value)
+        )
+        withIndexedDBWrite { store ->
+            store.put(value)
+        }
+    }
+
+    override suspend fun delete(firstKey: K1, secondKey: K2): Unit {
+        withIndexedDBWrite { store ->
+            store.delete(keyOf(firstKeySerializer(firstKey) + secondKeySerializer(secondKey)))
+        }
     }
 
     override suspend fun deleteAll(): Unit = withIndexedDBWrite { store ->

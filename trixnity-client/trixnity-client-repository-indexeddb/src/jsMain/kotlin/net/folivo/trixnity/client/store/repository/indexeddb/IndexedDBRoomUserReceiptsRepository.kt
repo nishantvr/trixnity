@@ -1,15 +1,13 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.store.RoomUserReceipts
 import net.folivo.trixnity.client.store.repository.RoomUserReceiptsRepository
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
+import web.events.EventHandler
+import web.idb.IDBDatabase
 
 @Serializable
 internal class IndexedDBRoomUserReceipts(
@@ -34,22 +32,25 @@ internal class IndexedDBRoomUserReceiptsRepository(
     ) {
     companion object {
         const val objectStoreName = "room_user_receipts"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 2)
                 createIndexedDBTwoDimensionsStoreRepository(
                     database = database,
                     objectStoreName = objectStoreName,
-                    keyPath = KeyPath("roomId", "userId"),
+                    keyPath = jsStringArrayOf("roomId", "userId"),
                     firstKeyIndexName = "roomId",
-                    firstKeyIndexKeyPath = KeyPath("roomId"),
+                    firstKeyIndexKeyPath = jsStringArrayOf("roomId"),
                 )
         }
     }
 
     override suspend fun deleteByRoomId(roomId: RoomId): Unit = withIndexedDBWrite { store ->
-        store.index(firstKeyIndexName).openCursor(Key(roomId.full), autoContinue = true)
-            .collect {
-                store.delete(Key(it.primaryKey))
+        store.index(firstKeyIndexName)
+            .openCursor(IDBValidKey(roomId.full))
+                .onsuccess = EventHandler { event ->
+                    val cursor = event.target.result ?: return@EventHandler
+                store.delete(cursor.primaryKey)
+            cursor.`continue`()
             }
     }
 }

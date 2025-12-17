@@ -1,18 +1,22 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.ObjectStore
-import com.juul.indexeddb.Transaction
-import com.juul.indexeddb.WriteTransaction
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.folivo.trixnity.client.store.repository.RepositoryTransactionManager
+import web.events.EventHandler
+import web.idb.IDBDatabase
+import web.idb.IDBObjectStore
+import web.idb.IDBTransactionMode
+import web.idb.readwrite
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.resume
 
 class IndexedDBReadTransaction(
-    val database: Database,
+    val database: IDBDatabase,
 ) : CoroutineContext.Element {
     override val key: CoroutineContext.Key<*> = Key
 
@@ -21,11 +25,11 @@ class IndexedDBReadTransaction(
 
 class IndexedDbWriteOperation(
     val objectStoreName: String,
-    val operation: suspend WriteTransaction.(ObjectStore) -> Unit,
+    val operation: (IDBObjectStore) -> Unit,
 )
 
 class IndexedDBWriteTransaction(
-    val database: Database,
+    val database: IDBDatabase,
     val testMode: Boolean,
 ) : CoroutineContext.Element {
     override val key: CoroutineContext.Key<*> = Key
@@ -35,7 +39,7 @@ class IndexedDBWriteTransaction(
     private val operations = mutableListOf<IndexedDbWriteOperation>()
     private val mutex = Mutex()
 
-    suspend fun addOperation(objectStoreName: String, operation: suspend WriteTransaction.(ObjectStore) -> Unit): Unit =
+    suspend fun addOperation(objectStoreName: String, operation: (IDBObjectStore) -> Unit): Unit =
         mutex.withLock {
             operations.add(IndexedDbWriteOperation(objectStoreName, operation))
         }
@@ -43,28 +47,41 @@ class IndexedDBWriteTransaction(
     fun getOperations(): List<IndexedDbWriteOperation> = operations
 }
 
-suspend fun <T> IndexedDBRepository.withIndexedDBRead(block: suspend Transaction.(ObjectStore) -> T) =
-    coroutineScope {
-        val readTransaction =
-            checkNotNull(coroutineContext[IndexedDBReadTransaction]) { "read transaction is missing" }
-        readTransaction.database.transaction(objectStoreName) {
-            block(objectStore(objectStoreName))
+suspend fun IndexedDBRepository.withIndexedDBRead(block: (IDBObjectStore) -> Unit) {
+    val readTransaction =
+        checkNotNull(currentCoroutineContext()[IndexedDBReadTransaction]) { "read transaction is missing" }
+
+    suspendCancellableCoroutine { continuation ->
+        val transaction = readTransaction.database.transaction(objectStoreName)
+
+        transaction.oncomplete = EventHandler {
+            continuation.resume(Unit)
+        }
+
+        block(transaction.objectStore(objectStoreName))
+    }
+}
+
+
+suspend fun IndexedDBRepository.withIndexedDBWrite(block: (IDBObjectStore) -> Unit) {
+    val writeTransaction =
+        checkNotNull(currentCoroutineContext()[IndexedDBWriteTransaction]) { "write transaction is missing" }
+    if (writeTransaction.testMode) {
+        suspendCancellableCoroutine { continuation ->
+            val transaction =  writeTransaction.database.transaction(objectStoreName, IDBTransactionMode.readwrite)
+
+            transaction.oncomplete = EventHandler {
+                continuation.resume(Unit)
+            }
+
+            block(transaction.objectStore(objectStoreName))
         }
     }
-
-suspend fun IndexedDBRepository.withIndexedDBWrite(block: suspend WriteTransaction.(ObjectStore) -> Unit): Unit =
-    coroutineScope {
-        val writeTransaction =
-            checkNotNull(coroutineContext[IndexedDBWriteTransaction]) { "write transaction is missing" }
-        if (writeTransaction.testMode)
-            writeTransaction.database.writeTransaction(objectStoreName) {
-                block(objectStore(objectStoreName))
-            }
-        else writeTransaction.addOperation(objectStoreName, block)
-    }
+    else writeTransaction.addOperation(objectStoreName, block)
+}
 
 class IndexedDBRepositoryTransactionManager(
-    private val database: Database,
+    private val database: IDBDatabase,
     private val allObjectStores: Array<String>,
     private val testMode: Boolean = false,
 ) : RepositoryTransactionManager {
@@ -81,10 +98,9 @@ class IndexedDBRepositoryTransactionManager(
                 if (testMode.not()) {
                     // we collect all operations, because IndeedDB don't allow doing async work within a transaction
                     val operations = writeTransaction.getOperations()
-                    database.writeTransaction(*allObjectStores) {
-                        operations.forEach { operation ->
-                            operation.operation.invoke(this, objectStore(operation.objectStoreName))
-                        }
+                    val transaction = database.transaction(jsStringArrayOf(*allObjectStores), IDBTransactionMode.readwrite)
+                    operations.forEach { operation ->
+                        operation.operation.invoke(transaction.objectStore(operation.objectStoreName))
                     }
                 }
             }

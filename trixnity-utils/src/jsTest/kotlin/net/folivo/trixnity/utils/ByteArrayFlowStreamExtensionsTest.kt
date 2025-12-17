@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.runTest
 import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import web.streams.ReadableStream
 import web.streams.UnderlyingDefaultSource
-import web.streams.UnderlyingSink
 import web.streams.WritableStream
 import kotlin.test.Test
 
@@ -40,15 +39,17 @@ class ByteArrayFlowStreamExtensionsTest : TrixnityBaseTest() {
     fun shouldWriteFromByteArrayFlow() = runTest {
         val input = listOf("he".toByteArray(), "llo".toByteArray())
         val result = mutableListOf<ByteArray>()
-        WritableStream(
-            UnderlyingSink<Uint8Array<ArrayBuffer>>(
+
+        WritableStream<Uint8Array<ArrayBuffer>>(
+            unsafeJso {
                 write = { chunk, _ ->
                     Promise { resolve, _ ->
                         result.add(chunk.toByteArray())
                         resolve(null)
                     }
                 }
-            )).write(input.asFlow())
+            }
+        ).write(input.asFlow())
         result shouldBe input
     }
 }

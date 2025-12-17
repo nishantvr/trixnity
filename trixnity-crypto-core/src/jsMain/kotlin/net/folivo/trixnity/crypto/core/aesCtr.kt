@@ -1,17 +1,30 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.crypto.core
 
 import createCipheriv
 import io.ktor.util.*
+import js.array.jsArrayOf
 import js.buffer.ArrayBuffer
 import js.buffer.BufferSource
+import js.objects.unsafeJso
 import js.typedarrays.Uint8Array
-import js.typedarrays.asInt8Array
 import js.typedarrays.toByteArray
 import js.typedarrays.toUint8Array
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import net.folivo.trixnity.utils.ByteArrayFlow
-import web.crypto.*
+import web.crypto.AesCtrParams
+import web.crypto.AesKeyAlgorithm
+import web.crypto.CryptoKey
+import web.crypto.KeyFormat
+import web.crypto.KeyUsage
+import web.crypto.crypto
+import web.crypto.decrypt
+import web.crypto.encrypt
+import web.crypto.importKey
+import web.crypto.raw
+import kotlin.js.ExperimentalWasmJsInterop
 
 actual fun ByteArrayFlow.encryptAes256Ctr(
     key: ByteArray,
@@ -19,13 +32,12 @@ actual fun ByteArrayFlow.encryptAes256Ctr(
 ): ByteArrayFlow {
     return if (PlatformUtils.IS_BROWSER) {
         flow {
-            val crypto = crypto.subtle
             aesOperation(
                 this,
                 key,
                 initialisationVector
-            ) { algorithm: AesCtrParams, cryptoKey: CryptoKey, data: BufferSource ->
-                crypto.encrypt(algorithm, cryptoKey, data)
+            ) { counter: BufferSource, cryptoKey: CryptoKey, data: BufferSource ->
+                aesEncryptAsync(cryptoKey, counter, data)
             }
         }.filterNotEmpty()
     } else {
@@ -50,14 +62,13 @@ actual fun ByteArrayFlow.decryptAes256Ctr(
 ): ByteArrayFlow {
     return if (PlatformUtils.IS_BROWSER) {
         flow {
-            val crypto = crypto.subtle
             try {
                 aesOperation(
                     this,
                     key,
                     initialisationVector
-                ) { algorithm: AesCtrParams, cryptoKey: CryptoKey, data: BufferSource ->
-                    crypto.decrypt(algorithm, cryptoKey, data)
+                ) { counter: BufferSource, cryptoKey: CryptoKey, data: BufferSource ->
+                    aesDecryptAsync(cryptoKey, counter, data)
                 }
             } catch (exception: Throwable) {
                 throw AesDecryptionException(exception)
@@ -87,17 +98,10 @@ private suspend fun ByteArrayFlow.aesOperation(
     flowCollector: FlowCollector<ByteArray>,
     key: ByteArray,
     initialisationVector: ByteArray,
-    operation: suspend (algorithm: AesCtrParams, key: CryptoKey, data: BufferSource) -> ArrayBuffer,
+    operation: suspend (counter: BufferSource, key: CryptoKey, data: BufferSource) -> ArrayBuffer,
 ) {
-    val crypto = crypto.subtle
+    val aesKey = aesKeyAsync(key.toUint8Array())
 
-    val aesKey = crypto.importKey(
-        format = KeyFormat.raw,
-        keyData = key.asInt8Array(),
-        algorithm = AesKeyAlgorithm(name = "AES-CTR", length = 256),
-        extractable = false,
-        keyUsages = arrayOf(KeyUsage.encrypt, KeyUsage.decrypt),
-    )
     // iv is composed of a nonce and counter in AES-CTR
     val nonce = initialisationVector.copyOf(8)
     val currentCounter = initialisationVector.copyOfRange(8, 16)
@@ -106,13 +110,9 @@ private suspend fun ByteArrayFlow.aesOperation(
         val input = previousInput + nextInput
         val output = Uint8Array(
             operation(
-                AesCtrParams(
-                    name = "AES-CTR",
-                    counter = (nonce + currentCounter).asInt8Array(),
-                    length = 64,
-                ),
+                (nonce + currentCounter).toUint8Array(),
                 aesKey,
-                input.asInt8Array(),
+                input.toUint8Array(),
             )
         ).toByteArray()
         val nextOutput = output.copyOfRange(previousInput.size, output.size)
@@ -136,3 +136,45 @@ private fun ByteArray.increment() {
         }
     }
 }
+
+suspend fun aesEncryptAsync(
+    key: CryptoKey,
+    counter: BufferSource,
+    data: BufferSource,
+): ArrayBuffer =
+    crypto.subtle.encrypt(
+        unsafeJso<AesCtrParams> {
+            this.name = "AES-CTR"
+            this.counter = counter
+            this.length = 64
+        },
+        key,
+        data
+    )
+
+suspend fun aesDecryptAsync(
+    key: CryptoKey,
+    counter: BufferSource,
+    data: BufferSource,
+): ArrayBuffer =
+    crypto.subtle.decrypt(
+        unsafeJso<AesCtrParams> {
+            this.name = "AES-CTR"
+            this.counter = counter
+            this.length = 64
+        },
+        key,
+        data
+    )
+
+suspend fun aesKeyAsync(key: Uint8Array<*>): CryptoKey =
+    crypto.subtle.importKey(
+        KeyFormat.raw,
+        key,
+        unsafeJso<AesKeyAlgorithm> {
+            this.name = "AES-CTR"
+            this.length = 256
+        },
+        false,
+        jsArrayOf(KeyUsage.encrypt, KeyUsage.decrypt)
+    )

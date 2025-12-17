@@ -1,19 +1,21 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
 @file:JsModule("crypto")
-@file:JsNonModule
 
-import js.typedarrays.Int8Array
+import js.errors.JsError
+import kotlin.js.JsModule
 import js.typedarrays.Uint8Array
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.js.JsNumber
 
-
-external fun randomFillSync(buffer: Int8Array<*>): Uint8Array<*>
+external fun randomFillSync(buffer: Uint8Array<*>): Uint8Array<*>
 
 external fun pbkdf2(
     password: String,
     salt: Uint8Array<*>,
-    iterations: Number,
-    keylen: Number,
+    iterations: JsNumber,
+    keylen: JsNumber,
     digest: String,
-    callback: (err: Error?, derivedKey: Uint8Array<*>) -> Unit
+    callback: (err: JsError?, derivedKey: Uint8Array<*>) -> Unit
 )
 
 external fun createCipheriv(

@@ -10,7 +10,7 @@ import net.folivo.trixnity.test.utils.TrixnityBaseTest
 import net.folivo.trixnity.test.utils.runTest
 import kotlin.test.Test
 
-open class PkEncryptionTest(val driver: CryptoDriver) : TrixnityBaseTest() {
+abstract class PkEncryptionTest(val driver: CryptoDriver) : TrixnityBaseTest() {
 
     @Test
     fun encrypt() = runTest {

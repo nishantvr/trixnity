@@ -37,7 +37,7 @@ val opensslNativeTargetList = listOf(
 kotlin {
     jvmToolchain()
     addJvmTarget()
-    addJsTarget(rootDir)
+    addWebTarget(rootDir)
     addNativeAppleTargets()
 
     opensslNativeTargetList.onEach { target ->

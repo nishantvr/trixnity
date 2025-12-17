@@ -1,11 +1,10 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.serializer
 import net.folivo.trixnity.client.store.StoredRoomKeyRequest
 import net.folivo.trixnity.client.store.repository.RoomKeyRequestRepository
+import web.idb.IDBDatabase
 
 internal class IndexedDBRoomKeyRequestRepository(
     json: Json
@@ -18,7 +17,7 @@ internal class IndexedDBRoomKeyRequestRepository(
     ) {
     companion object {
         const val objectStoreName = "room_key_request"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1) createIndexedDBMinimalStoreRepository(database, objectStoreName)
         }
     }
