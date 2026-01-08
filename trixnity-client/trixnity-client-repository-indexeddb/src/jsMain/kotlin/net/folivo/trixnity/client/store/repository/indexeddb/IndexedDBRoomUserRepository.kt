@@ -1,15 +1,14 @@
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.KeyPath
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import net.folivo.trixnity.client.store.RoomUser
 import net.folivo.trixnity.client.store.repository.RoomUserRepository
 import net.folivo.trixnity.core.model.RoomId
 import net.folivo.trixnity.core.model.UserId
+import net.folivo.trixnity.idb.utils.KeyPath
+import net.folivo.trixnity.idb.utils.WrappedTransaction
+import web.idb.IDBDatabase
 
 @Serializable
 internal class IndexedDBRoomUser(
@@ -34,22 +33,22 @@ internal class IndexedDBRoomUserRepository(
     ) {
     companion object {
         const val objectStoreName = "room_user"
-        fun VersionChangeTransaction.migrate(database: Database, oldVersion: Int) {
+        fun WrappedTransaction.migrate(database: IDBDatabase, oldVersion: Int) {
             if (oldVersion < 1)
                 createIndexedDBTwoDimensionsStoreRepository(
                     database = database,
                     objectStoreName = objectStoreName,
-                    keyPath = KeyPath("roomId", "userId"),
+                    keyPath = KeyPath.Multiple("roomId", "userId"),
                     firstKeyIndexName = "roomId",
-                    firstKeyIndexKeyPath = KeyPath("roomId"),
+                    firstKeyIndexKeyPath = KeyPath.Single("roomId"),
                 )
         }
     }
 
     override suspend fun deleteByRoomId(roomId: RoomId): Unit = withIndexedDBWrite { store ->
-        store.index(firstKeyIndexName).openCursor(Key(roomId.full), autoContinue = true)
+        store.index(firstKeyIndexName).openCursor(keyOf(roomId.full))
             .collect {
-                store.delete(Key(it.primaryKey))
+                store.delete(it.primaryKey)
             }
     }
 }

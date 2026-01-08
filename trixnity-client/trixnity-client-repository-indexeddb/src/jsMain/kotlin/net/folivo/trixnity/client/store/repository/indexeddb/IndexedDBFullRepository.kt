@@ -1,9 +1,7 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
 package net.folivo.trixnity.client.store.repository.indexeddb
 
-import com.juul.indexeddb.Database
-import com.juul.indexeddb.Key
-import com.juul.indexeddb.ObjectStore
-import com.juul.indexeddb.VersionChangeTransaction
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -11,14 +9,17 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToDynamic
 import net.folivo.trixnity.client.store.repository.FullRepository
+import net.folivo.trixnity.idb.utils.WrappedObjectStore
+import net.folivo.trixnity.idb.utils.WrappedTransaction
+import web.idb.IDBDatabase
 
-fun VersionChangeTransaction.createIndexedDBMinimalStoreRepository(
-    database: Database,
+fun WrappedTransaction.createIndexedDBMinimalStoreRepository(
+    database: IDBDatabase,
     objectStoreName: String,
-    block: ObjectStore.() -> Unit = {},
+    block: WrappedTransaction.(WrappedObjectStore) -> Unit = {},
 ) {
-    database.createObjectStore(objectStoreName).apply {
-        block()
+    createObjectStore(database, objectStoreName).apply {
+        block(this)
     }
 }
 
@@ -30,17 +31,16 @@ internal abstract class IndexedDBFullRepository<K, V : Any>(
 ) : FullRepository<K, V>, IndexedDBRepository(objectStoreName) {
 
     override suspend fun get(key: K): V? = withIndexedDBRead { store ->
-        json.decodeFromDynamicNullable(valueSerializer, store.get(Key(keySerializer(key))))
+        json.decodeFromDynamicNullable(valueSerializer, store.get(keyOf(keySerializer(key))))
     }
 
     @OptIn(ExperimentalSerializationApi::class)
     override suspend fun save(key: K, value: V): Unit = withIndexedDBWrite { store ->
-        store.put(item = json.encodeToDynamic(valueSerializer, value), key = Key(keySerializer(key)))
-        Unit
+        store.put(value = json.encodeToDynamic(valueSerializer, value), key = keyOf(keySerializer(key)))
     }
 
     override suspend fun delete(key: K): Unit = withIndexedDBWrite { store ->
-        store.delete(Key(keySerializer(key)))
+        store.delete(keyOf(keySerializer(key)))
     }
 
     override suspend fun deleteAll(): Unit = withIndexedDBWrite { store ->
@@ -48,7 +48,7 @@ internal abstract class IndexedDBFullRepository<K, V : Any>(
     }
 
     override suspend fun getAll(): List<V> = withIndexedDBRead { store ->
-        store.openCursor(autoContinue = true)
+        store.openCursor()
             .mapNotNull { json.decodeFromDynamicNullable(valueSerializer, it.value) }
             .toList()
     }

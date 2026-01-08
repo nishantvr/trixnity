@@ -30,12 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Switch to trixnity-crypto-driver interface instead trixnity-olm
 - Bump Dependencies (Kotlin 2.2.21)
 - Implement IndexedDBMediaStore without juullabs indexeddb
+- Implement IndexedDB Repositories without juullabs indexeddb
 
 ### Deprecated
 
 ### Removed
 
 - Remove trixnity-applicationservice due to lack of usage and support
+- Completely remove juullabs dependency
 
 ### Fixed
 

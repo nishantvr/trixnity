@@ -16,10 +16,7 @@ kotlin {
         jsMain {
             dependencies {
                 implementation(projects.trixnityClient)
-
-                implementation(libs.oshai.logging)
-
-                api(libs.juulLabs.indexeddb)
+                implementation(projects.trixnityIdbUtils)
             }
         }
         jsTest {
