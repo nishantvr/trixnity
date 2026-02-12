@@ -1,20 +1,20 @@
-# MatrixRTC Core (Draft)
+# MatrixRTC Core
 
-This package contains the first upstream-ready MatrixRTC core state machine.
+Pure MatrixRTC room-state core for `trixnity-client`.
 
-Current scope:
+Included in this package:
 - normalized slot/member models (`MatrixRtcSlotEvent`, `MatrixRtcMemberEvent`)
-- pure room-level state machine (`MatrixRtcService`)
+- room-level state machine (`MatrixRtcService`)
 - derived room state (`MatrixRtcRoomState`) with phases:
   - `IDLE`
   - `INCOMING`
   - `IN_CALL`
 
-Out of scope in this draft:
-- parsing raw sync JSON
+Out of scope:
+- parsing raw sync JSON into normalized models
 - sending Matrix events
-- call provider integration (Element Call / WebRTC)
+- call provider integration
 - UI/view models
 
-This split keeps protocol logic independent from app/provider code and is intended
-to be used as a base for a future `RtcService` API in `trixnity-client`.
+This split keeps protocol logic independent from provider and messenger layers
+and can be reused as a base for a higher-level `RtcService` API.

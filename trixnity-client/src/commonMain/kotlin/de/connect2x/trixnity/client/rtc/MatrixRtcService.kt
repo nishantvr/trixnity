@@ -26,14 +26,23 @@ class MatrixRtcService(
 
     val allRoomStates: SharedFlow<MatrixRtcRoomState> = _allRoomStates.asSharedFlow()
 
+    /**
+     * Returns room-specific derived MatrixRTC state as a hot [StateFlow].
+     */
     fun observeRoom(roomId: RoomId): StateFlow<MatrixRtcRoomState> = holderFor(roomId).state
 
+    /**
+     * Marks the current incoming call as acknowledged for this room.
+     */
     fun acknowledgeIncoming(roomId: RoomId, callId: String) {
         if (callId.isBlank()) return
         callStateStore.setLastSeenCallId(roomId, callId)
         refresh(roomId)
     }
 
+    /**
+     * Applies a normalized slot event and recomputes room state.
+     */
     fun applySlotEvent(slot: MatrixRtcSlotEvent) {
         val holder = holderFor(slot.roomId)
         holder.slotId = slot.slotId.ifBlank { MATRIX_RTC_DEFAULT_SLOT_ID }
@@ -56,6 +65,9 @@ class MatrixRtcService(
         refresh(slot.roomId)
     }
 
+    /**
+     * Applies a normalized member event and recomputes room state.
+     */
     fun applyMemberEvent(member: MatrixRtcMemberEvent) {
         val holder = holderFor(member.roomId)
         if (!member.connected) {
