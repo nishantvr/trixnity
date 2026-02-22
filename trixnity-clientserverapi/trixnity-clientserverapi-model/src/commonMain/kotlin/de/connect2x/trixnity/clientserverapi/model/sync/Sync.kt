@@ -86,6 +86,8 @@ data class Sync(
                 @SerialName("state") val state: State? = null,
                 @SerialName("timeline") val timeline: Timeline? = null,
                 @SerialName("state_after") val stateAfter: State? = null,
+                @SerialName("sticky") val sticky: Sticky? = null,
+                @SerialName("msc4354_sticky") val msc4354Sticky: Sticky? = null,
                 @SerialName("ephemeral") val ephemeral: Ephemeral? = null,
                 @SerialName("account_data") val accountData: RoomAccountData? = null,
                 @SerialName("unread_notifications") val unreadNotifications: UnreadNotificationCounts? = null,
@@ -101,6 +103,11 @@ data class Sync(
                 @Serializable
                 data class Ephemeral(
                     @SerialName("events") val events: List<@Contextual EphemeralEvent<*>>? = null
+                )
+
+                @Serializable
+                data class Sticky(
+                    @SerialName("events") val events: List<@Contextual RoomEvent<*>>? = null,
                 )
 
                 @Serializable
@@ -186,6 +193,7 @@ fun Sync.Response.allEvents(): List<ClientEvent<*>> = buildList {
         joinedRoom.state?.events?.forEach { add(it) }
         joinedRoom.timeline?.events?.forEach { add(it) }
         joinedRoom.stateAfter?.events?.forEach { add(it) }
+        (joinedRoom.sticky ?: joinedRoom.msc4354Sticky)?.events?.forEach { add(it) }
         joinedRoom.ephemeral?.events?.forEach { add(it) }
         joinedRoom.accountData?.events?.forEach { add(it) }
     }

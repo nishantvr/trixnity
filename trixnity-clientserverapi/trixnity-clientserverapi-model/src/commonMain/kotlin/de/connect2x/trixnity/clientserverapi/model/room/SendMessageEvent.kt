@@ -24,6 +24,8 @@ data class SendMessageEvent(
     @SerialName("type") val type: String,
     @SerialName("txnId") val txnId: String,
     @SerialName("ts") val ts: Long? = null,
+    @SerialName("sticky_duration_ms") val stickyDurationMs: Long? = null,
+    @SerialName("org.matrix.msc4354.sticky_duration_ms") val msc4354StickyDurationMs: Long? = null,
 ) : MatrixEndpoint<MessageEventContent, SendEventResponse> {
     override fun requestSerializerBuilder(
         mappings: EventContentSerializerMappings,

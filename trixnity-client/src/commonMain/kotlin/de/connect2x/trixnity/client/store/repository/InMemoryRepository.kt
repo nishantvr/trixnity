@@ -133,6 +133,13 @@ class InMemoryTimelineEventRelationRepository : TimelineEventRelationRepository,
 
 }
 
+class InMemoryStickyRoomEventRepository : StickyRoomEventRepository,
+    InMemoryMapRepository<RoomId, EventId, StickyRoomEvent>() {
+    override suspend fun deleteByRoomId(roomId: RoomId) {
+        content.update { it - roomId }
+    }
+}
+
 class InMemoryMediaCacheMappingRepository : MediaCacheMappingRepository,
     InMemoryMinimalRepository<String, MediaCacheMapping>()
 

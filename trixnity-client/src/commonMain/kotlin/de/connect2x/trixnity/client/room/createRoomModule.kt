@@ -56,6 +56,10 @@ fun createRoomModule() = module {
         bind<EventHandler>()
         named<TimelineEventHandlerImpl>()
     }
+    singleOf(::StickyRoomEventHandler) {
+        bind<EventHandler>()
+        named<StickyRoomEventHandler>()
+    }
     singleOf(::ForgetRoomServiceImpl) {
         bind<ForgetRoomService>()
     }

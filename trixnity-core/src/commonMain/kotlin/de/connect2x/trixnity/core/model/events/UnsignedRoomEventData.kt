@@ -21,7 +21,9 @@ sealed interface UnsignedRoomEventData {
         @SerialName("redacted_because") override val redactedBecause: @Contextual MessageEvent<*>? = null,
         @SerialName("transaction_id") override val transactionId: String? = null,
         @SerialName("m.relations") override val relations: Relations? = null,
-        @SerialName("membership") override val membership: Membership? = null
+        @SerialName("membership") override val membership: Membership? = null,
+        @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
+        @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
     ) : UnsignedRoomEventData
 
     @Serializable
@@ -34,5 +36,7 @@ sealed interface UnsignedRoomEventData {
         @SerialName("membership") override val membership: Membership? = null,
         @SerialName("invite_room_state") val inviteRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
         @SerialName("knock_room_state") val knockRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
+        @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
+        @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
     ) : UnsignedRoomEventData
 }

@@ -1560,6 +1560,92 @@ abstract class RepositoryTestSuite(
     }
 
     @Test
+    fun `StickyRoomEventRepository - save get and delete`() = runTestWithSetup {
+        val cut = di.get<StickyRoomEventRepository>()
+        val roomId = RoomId("!room1:server")
+        val eventId1 = EventId("\$event1")
+        val eventId2 = EventId("\$event2")
+
+        val value1 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId1,
+                UserId("sender", "server"),
+                roomId,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+        val value2 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message2"),
+                eventId2,
+                UserId("sender", "server"),
+                roomId,
+                1234,
+            ),
+            fetchedAtMs = 2000,
+            stickyDurationTtlMs = null,
+        )
+
+        rtm.writeTransaction {
+            cut.save(roomId, eventId1, value1)
+            cut.save(roomId, eventId2, value2)
+            cut.get(roomId, eventId1) shouldBe value1
+            cut.get(roomId, eventId2) shouldBe value2
+
+            val all = cut.get(roomId)
+            all.keys shouldBe setOf(eventId1, eventId2)
+
+            cut.delete(roomId, eventId1)
+            cut.get(roomId, eventId1) shouldBe null
+            cut.get(roomId, eventId2) shouldBe value2
+        }
+    }
+
+    @Test
+    fun `StickyRoomEventRepository - deleteByRoomId`() = runTestWithSetup {
+        val cut = di.get<StickyRoomEventRepository>()
+        val room1 = RoomId("!room1:server")
+        val room2 = RoomId("!room2:server")
+        val eventId1 = EventId("\$event1")
+        val eventId2 = EventId("\$event2")
+
+        val value1 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId1,
+                UserId("sender", "server"),
+                room1,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+        val value2 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId2,
+                UserId("sender", "server"),
+                room2,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+
+        rtm.writeTransaction {
+            cut.save(room1, eventId1, value1)
+            cut.save(room2, eventId2, value2)
+
+            cut.deleteByRoomId(room1)
+            cut.get(room1, eventId1) shouldBe null
+            cut.get(room2, eventId2) shouldBe value2
+        }
+    }
+
+    @Test
     fun `UserPresenceRepository - save get and delete`() = runTestWithSetup {
         val cut = di.get<UserPresenceRepository>()
         val key1 = UserId("user1", "server")

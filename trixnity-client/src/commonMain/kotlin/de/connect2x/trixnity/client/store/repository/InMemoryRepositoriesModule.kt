@@ -31,6 +31,7 @@ fun RepositoriesModule.Companion.inMemory() = RepositoriesModule {
         singleOf<RoomStateRepository>(::InMemoryRoomStateRepository)
         singleOf<TimelineEventRepository>(::InMemoryTimelineEventRepository)
         singleOf<TimelineEventRelationRepository>(::InMemoryTimelineEventRelationRepository)
+        singleOf<StickyRoomEventRepository>(::InMemoryStickyRoomEventRepository)
         singleOf<RoomOutboxMessageRepository>(::InMemoryRoomOutboxMessageRepository)
         singleOf<MediaCacheMappingRepository>(::InMemoryMediaCacheMappingRepository)
         singleOf<GlobalAccountDataRepository>(::InMemoryGlobalAccountDataRepository)

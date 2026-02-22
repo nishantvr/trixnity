@@ -52,6 +52,7 @@ fun RepositoriesModule.Companion.indexedDB(databaseName: String = "trixnity"): R
         singleOf(::IndexedDBSecretsRepository) { bind<SecretsRepository>() }
         singleOf(::IndexedDBTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
         singleOf(::IndexedDBTimelineEventRepository) { bind<TimelineEventRepository>() }
+        singleOf(::IndexedDBStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
         singleOf(::IndexedDBUserPresenceRepository) { bind<UserPresenceRepository>() }
         singleOf(::IndexedDBNotificationRepository) { bind<NotificationRepository>() }
         singleOf(::IndexedDBNotificationStateRepository) { bind<NotificationStateRepository>() }
@@ -88,6 +89,7 @@ internal val allStoreNames = arrayOf(
     IndexedDBSecretsRepository.objectStoreName,
     IndexedDBTimelineEventRelationRepository.objectStoreName,
     IndexedDBTimelineEventRepository.objectStoreName,
+    IndexedDBStickyRoomEventRepository.objectStoreName,
     IndexedDBUserPresenceRepository.objectStoreName,
     IndexedDBNotificationRepository.objectStoreName,
     IndexedDBNotificationStateRepository.objectStoreName,
@@ -96,7 +98,7 @@ internal val allStoreNames = arrayOf(
 )
 
 internal suspend fun createDatabase(databaseName: String) =
-    IDBUtils.openDatabase(databaseName, 9) { database, oldVersion, _ ->
+    IDBUtils.openDatabase(databaseName, 10) { database, oldVersion, _ ->
         IndexedDBAccountRepository.apply { migrate(database, oldVersion) }
         IndexedDBAuthenticationRepository.apply { migrate(database, oldVersion) }
         IndexedServerDataRepository.apply { migrate(database, oldVersion) }
@@ -124,6 +126,7 @@ internal suspend fun createDatabase(databaseName: String) =
         IndexedDBSecretsRepository.apply { migrate(database, oldVersion) }
         IndexedDBTimelineEventRelationRepository.apply { migrate(database, oldVersion) }
         IndexedDBTimelineEventRepository.apply { migrate(database, oldVersion) }
+        IndexedDBStickyRoomEventRepository.apply { migrate(database, oldVersion) }
         IndexedDBUserPresenceRepository.apply { migrate(database, oldVersion) }
         IndexedDBNotificationRepository.apply { migrate(database, oldVersion) }
         IndexedDBNotificationStateRepository.apply { migrate(database, oldVersion) }

@@ -1,12 +1,18 @@
 package de.connect2x.trixnity.clientserverapi.model.sync
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.jsonObject
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap.Companion.roomMapOf
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.model.events.ClientEvent
+import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.StateEventContent
+import de.connect2x.trixnity.core.model.events.m.room.EncryptedMessageEventContent
+import de.connect2x.trixnity.core.model.events.sticky
+import de.connect2x.trixnity.core.model.events.stickyDurationTtlMs
 import de.connect2x.trixnity.core.serialization.createMatrixEventJson
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.default
@@ -14,6 +20,8 @@ import de.connect2x.trixnity.core.serialization.events.invoke
 import de.connect2x.trixnity.core.serialization.events.stateOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class SyncResponseSerializerTest {
     @Test
@@ -75,5 +83,54 @@ class SyncResponseSerializerTest {
             actual = json.decodeFromString(serializer, syncResponseString),
             expected = syncResponse,
         )
+    }
+
+    @Test
+    @OptIn(MSC4354::class)
+    fun supportStickyEventsSectionWithUnstableAliases() {
+        val json = createMatrixEventJson()
+        val serializer = SyncResponseSerializer(json, EventContentSerializerMappings.default)
+
+        val syncResponseString =
+            "{" +
+                "\"next_batch\":\"next\"," +
+                "\"rooms\":{" +
+                "\"join\":{" +
+                "\"!room\":{" +
+                "\"msc4354_sticky\":{" +
+                "\"events\":[{" +
+                "\"content\":{" +
+                "\"algorithm\":\"m.megolm.v1.aes-sha2\"," +
+                "\"ciphertext\":\"cipher\"," +
+                "\"session_id\":\"sess\"" +
+                "}," +
+                "\"event_id\":\"${'$'}event\"," +
+                "\"origin_server_ts\":1234," +
+                "\"sender\":\"@sender:sender.org\"," +
+                "\"type\":\"m.room.encrypted\"," +
+                "\"unsigned\":{\"msc4354_sticky_duration_ttl_ms\":50}," +
+                "\"msc4354_sticky\":{\"duration_ms\":60000}" +
+                "}]}" +
+                "}" +
+                "}" +
+                "}" +
+                "}"
+
+        val decoded = json.decodeFromString(serializer, syncResponseString)
+        val joinedRoom = assertNotNull(decoded.room?.join?.get(RoomId("!room")))
+        val stickyEvents = assertNotNull(joinedRoom.msc4354Sticky?.events)
+        assertEquals(1, stickyEvents.size)
+
+        val event = stickyEvents.single()
+        assertEquals(RoomId("!room"), event.roomId)
+        assertEquals(60000, event.sticky?.durationMs)
+        assertEquals(50, event.unsigned?.stickyDurationTtlMs)
+        assertTrue(event is MessageEvent<*>)
+        assertTrue(event.content is EncryptedMessageEventContent)
+
+        val encodedJson = json.encodeToJsonElement(serializer, decoded).jsonObject
+        val joinedRoomJson =
+            encodedJson["rooms"]!!.jsonObject["join"]!!.jsonObject["!room"]!!.jsonObject
+        assertTrue(joinedRoomJson.containsKey("msc4354_sticky"))
     }
 }

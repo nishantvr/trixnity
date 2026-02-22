@@ -48,6 +48,7 @@ fun RepositoriesModule.Companion.room(databaseBuilder: RoomDatabase.Builder<Trix
             singleOf(::RoomSecretsRepository) { bind<SecretsRepository>() }
             singleOf(::RoomTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
             singleOf(::RoomTimelineEventRepository) { bind<TimelineEventRepository>() }
+            singleOf(::RoomStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
             singleOf(::RoomUserPresenceRepository) { bind<UserPresenceRepository>() }
             singleOf(::RoomNotificationRepository) { bind<NotificationRepository>() }
             singleOf(::RoomNotificationStateRepository) { bind<NotificationStateRepository>() }

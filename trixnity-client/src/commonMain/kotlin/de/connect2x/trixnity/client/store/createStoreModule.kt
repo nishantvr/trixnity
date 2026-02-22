@@ -42,6 +42,7 @@ fun createStoreModule() = module {
     singleOf(::RoomStateStore)
     singleOf(::RoomStore)
     singleOf(::RoomTimelineStore)
+    singleOf(::RoomStickyEventStore)
     singleOf(::RoomUserStore)
     singleOf(::UserPresenceStore)
     singleOf(::NotificationStore)
@@ -62,6 +63,7 @@ fun createStoreModule() = module {
                 getOrNull<RoomStateStore>(),
                 getOrNull<RoomStore>(),
                 getOrNull<RoomTimelineStore>(),
+                getOrNull<RoomStickyEventStore>(),
                 getOrNull<RoomUserStore>(),
                 getOrNull<UserPresenceStore>(),
                 getOrNull<NotificationStore>(),

@@ -38,7 +38,9 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @SerialName("sender") override val sender: UserId,
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("origin_server_ts") override val originTimestamp: Long,
-            @SerialName("unsigned") override val unsigned: UnsignedRoomEventData.UnsignedMessageEventData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedRoomEventData.UnsignedMessageEventData? = null,
+            @SerialName("sticky") val stickyData: StickyEventData? = null,
+            @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
         ) : RoomEvent<C>
 
         /**
@@ -56,6 +58,8 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @SerialName("origin_server_ts") override val originTimestamp: Long,
             @SerialName("unsigned") override val unsigned: UnsignedRoomEventData.UnsignedStateEventData? = null,
             @SerialName("state_key") override val stateKey: String,
+            @SerialName("sticky") val stickyData: StickyEventData? = null,
+            @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
         ) : RoomEvent<C>, StateBaseEvent<C>
     }
 

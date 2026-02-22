@@ -42,6 +42,7 @@ fun RepositoriesModule.Companion.exposed(database: Database): RepositoriesModule
             ExposedRoomState,
             ExposedTimelineEvent,
             ExposedTimelineEventRelation,
+            ExposedStickyRoomEvent,
             ExposedRoomUser,
             ExposedRoomUserReceipts,
             ExposedMediaCacheMapping,
@@ -81,6 +82,7 @@ fun RepositoriesModule.Companion.exposed(database: Database): RepositoriesModule
         singleOf(::ExposedRoomStateRepository) { bind<RoomStateRepository>() }
         singleOf(::ExposedTimelineEventRepository) { bind<TimelineEventRepository>() }
         singleOf(::ExposedTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
+        singleOf(::ExposedStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
         singleOf(::ExposedRoomOutboxMessageRepository) { bind<RoomOutboxMessageRepository>() }
         singleOf(::ExposedMediaCacheMappingRepository) { bind<MediaCacheMappingRepository>() }
         singleOf(::ExposedGlobalAccountDataRepository) { bind<GlobalAccountDataRepository>() }

@@ -28,6 +28,8 @@ data class RtcMemberEventContent(
     val rtcTransports: List<RtcTransport>? = null,
     @SerialName("sticky_key")
     val stickyKey: String? = null,
+    @SerialName("msc4354_sticky_key")
+    val msc4354StickyKey: String? = null,
     @SerialName("versions")
     val versions: List<String>? = null,
     @SerialName("disconnect_reason")
@@ -40,6 +42,9 @@ data class RtcMemberEventContent(
 
     override val mentions: Mentions? = null
     override val externalUrl: String? = null
+
+    val resolvedStickyKey: String?
+        get() = stickyKey ?: msc4354StickyKey
 
     @MSC4143
     @Serializable

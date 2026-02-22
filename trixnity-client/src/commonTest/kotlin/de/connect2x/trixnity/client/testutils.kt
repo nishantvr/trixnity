@@ -228,6 +228,21 @@ fun TrixnityBaseTest.getInMemoryRoomTimelineStore(setup: suspend RoomTimelineSto
     }
 }
 
+fun TrixnityBaseTest.getInMemoryRoomStickyEventStore(setup: suspend RoomStickyEventStore.() -> Unit = {}) =
+    RoomStickyEventStore(
+        InMemoryStickyRoomEventRepository(),
+        RepositoryTransactionManagerMock(),
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
+    }
+
 fun TrixnityBaseTest.getInMemoryRoomStateStore(setup: suspend RoomStateStore.() -> Unit = {}) = RoomStateStore(
     InMemoryRoomStateRepository(),
     RepositoryTransactionManagerMock(),
