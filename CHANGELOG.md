@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Kotlin/WasmJs Support
 - Added MSC4143 typed event content for `m.rtc.slot` and `m.rtc.member` with stable/unstable mappings
+- Added MSC4354 sticky events support (sync model, store, handler, extensions)
 
 ### Changed
 
