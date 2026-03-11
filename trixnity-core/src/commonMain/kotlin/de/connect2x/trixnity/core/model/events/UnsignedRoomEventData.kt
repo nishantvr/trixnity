@@ -5,6 +5,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.events.m.Relations
 import de.connect2x.trixnity.core.model.events.m.room.Membership
 
@@ -22,8 +23,8 @@ sealed interface UnsignedRoomEventData {
         @SerialName("transaction_id") override val transactionId: String? = null,
         @SerialName("m.relations") override val relations: Relations? = null,
         @SerialName("membership") override val membership: Membership? = null,
-        @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
-        @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
+        @MSC4354 @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
+        @MSC4354 @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
     ) : UnsignedRoomEventData
 
     @Serializable
@@ -36,7 +37,7 @@ sealed interface UnsignedRoomEventData {
         @SerialName("membership") override val membership: Membership? = null,
         @SerialName("invite_room_state") val inviteRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
         @SerialName("knock_room_state") val knockRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
-        @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
-        @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
+        @MSC4354 @SerialName("sticky_duration_ttl_ms") val stickyDurationTtlMsData: Long? = null,
+        @MSC4354 @SerialName("msc4354_sticky_duration_ttl_ms") val msc4354StickyDurationTtlMsData: Long? = null,
     ) : UnsignedRoomEventData
 }

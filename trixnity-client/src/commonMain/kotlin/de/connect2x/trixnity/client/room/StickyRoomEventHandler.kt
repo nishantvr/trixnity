@@ -8,11 +8,13 @@ import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import de.connect2x.trixnity.clientserverapi.client.SyncEvents
 import de.connect2x.trixnity.core.ClientEventEmitter.Priority
 import de.connect2x.trixnity.core.EventHandler
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.unsubscribeOnCompletion
 import kotlin.time.Clock
 
 private val log = Logger("de.connect2x.trixnity.client.room.StickyRoomEventHandler")
 
+@MSC4354
 class StickyRoomEventHandler(
     private val api: MatrixClientServerApiClient,
     private val roomStickyEventStore: RoomStickyEventStore,

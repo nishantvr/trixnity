@@ -56,6 +56,7 @@ fun createRoomModule() = module {
         bind<EventHandler>()
         named<TimelineEventHandlerImpl>()
     }
+    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
     singleOf(::StickyRoomEventHandler) {
         bind<EventHandler>()
         named<StickyRoomEventHandler>()

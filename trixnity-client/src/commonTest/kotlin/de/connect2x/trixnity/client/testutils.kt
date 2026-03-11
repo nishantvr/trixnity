@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client
 
 import de.connect2x.trixnity.client.mocks.RepositoryTransactionManagerMock

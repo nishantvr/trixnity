@@ -2,6 +2,7 @@ package de.connect2x.trixnity.core.model.events
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
@@ -39,8 +40,8 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("origin_server_ts") override val originTimestamp: Long,
             @SerialName("unsigned") override val unsigned: UnsignedRoomEventData.UnsignedMessageEventData? = null,
-            @SerialName("sticky") val stickyData: StickyEventData? = null,
-            @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
+            @MSC4354 @SerialName("sticky") val stickyData: StickyEventData? = null,
+            @MSC4354 @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
         ) : RoomEvent<C>
 
         /**
@@ -58,8 +59,8 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @SerialName("origin_server_ts") override val originTimestamp: Long,
             @SerialName("unsigned") override val unsigned: UnsignedRoomEventData.UnsignedStateEventData? = null,
             @SerialName("state_key") override val stateKey: String,
-            @SerialName("sticky") val stickyData: StickyEventData? = null,
-            @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
+            @MSC4354 @SerialName("sticky") val stickyData: StickyEventData? = null,
+            @MSC4354 @SerialName("msc4354_sticky") val msc4354StickyData: StickyEventData? = null,
         ) : RoomEvent<C>, StateBaseEvent<C>
     }
 

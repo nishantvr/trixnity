@@ -16,6 +16,7 @@ import kotlinx.serialization.modules.overwriteWith
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap
 import de.connect2x.trixnity.core.HttpMethod
 import de.connect2x.trixnity.core.HttpMethodType.GET
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.MatrixEndpoint
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
@@ -86,8 +87,8 @@ data class Sync(
                 @SerialName("state") val state: State? = null,
                 @SerialName("timeline") val timeline: Timeline? = null,
                 @SerialName("state_after") val stateAfter: State? = null,
-                @SerialName("sticky") val sticky: Sticky? = null,
-                @SerialName("msc4354_sticky") val msc4354Sticky: Sticky? = null,
+                @MSC4354 @SerialName("sticky") val sticky: Sticky? = null,
+                @MSC4354 @SerialName("msc4354_sticky") val msc4354Sticky: Sticky? = null,
                 @SerialName("ephemeral") val ephemeral: Ephemeral? = null,
                 @SerialName("account_data") val accountData: RoomAccountData? = null,
                 @SerialName("unread_notifications") val unreadNotifications: UnreadNotificationCounts? = null,
@@ -185,6 +186,7 @@ data class Sync(
 typealias OneTimeKeysCount = Map<KeyAlgorithm, Int>
 typealias UnusedFallbackKeyTypes = Set<KeyAlgorithm>
 
+@OptIn(MSC4354::class)
 fun Sync.Response.allEvents(): List<ClientEvent<*>> = buildList {
     toDevice?.events?.forEach { add(it) }
     accountData?.events?.forEach { add(it) }

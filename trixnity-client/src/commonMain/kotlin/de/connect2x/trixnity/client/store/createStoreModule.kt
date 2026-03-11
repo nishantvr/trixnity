@@ -42,6 +42,7 @@ fun createStoreModule() = module {
     singleOf(::RoomStateStore)
     singleOf(::RoomStore)
     singleOf(::RoomTimelineStore)
+    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
     singleOf(::RoomStickyEventStore)
     singleOf(::RoomUserStore)
     singleOf(::UserPresenceStore)
@@ -63,6 +64,7 @@ fun createStoreModule() = module {
                 getOrNull<RoomStateStore>(),
                 getOrNull<RoomStore>(),
                 getOrNull<RoomTimelineStore>(),
+                @OptIn(de.connect2x.trixnity.core.MSC4354::class)
                 getOrNull<RoomStickyEventStore>(),
                 getOrNull<RoomUserStore>(),
                 getOrNull<UserPresenceStore>(),

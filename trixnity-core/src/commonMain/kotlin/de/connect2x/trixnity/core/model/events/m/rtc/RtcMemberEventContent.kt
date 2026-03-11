@@ -4,6 +4,7 @@ import kotlinx.serialization.Contextual
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import de.connect2x.trixnity.core.MSC4143
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.model.events.MessageEventContent
 import de.connect2x.trixnity.core.model.events.m.Mentions
@@ -26,8 +27,10 @@ data class RtcMemberEventContent(
     val member: Member? = null,
     @SerialName("rtc_transports")
     val rtcTransports: List<RtcTransport>? = null,
+    @MSC4354
     @SerialName("sticky_key")
     val stickyKey: String? = null,
+    @MSC4354
     @SerialName("msc4354_sticky_key")
     val msc4354StickyKey: String? = null,
     @SerialName("versions")
@@ -43,6 +46,7 @@ data class RtcMemberEventContent(
     override val mentions: Mentions? = null
     override val externalUrl: String? = null
 
+    @MSC4354
     val resolvedStickyKey: String?
         get() = stickyKey ?: msc4354StickyKey
 

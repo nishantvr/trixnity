@@ -16,6 +16,7 @@ import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
 import de.connect2x.trixnity.core.model.events.stickyDurationTtlMs
 import kotlin.time.Clock
 
+@MSC4354
 class RoomStickyEventStore(
     stickyRoomEventRepository: StickyRoomEventRepository,
     tm: RepositoryTransactionManager,
