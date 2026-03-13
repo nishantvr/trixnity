@@ -84,7 +84,7 @@ class OutboxMessageEventHandler(
                 .map { outbox ->
                     alreadyProcessedOutboxMessages.removeAll(alreadyProcessedOutboxMessages - outbox.keys)
                     outbox.filterKeys { !alreadyProcessedOutboxMessages.contains(it) }
-                        .filterValues { it.sentAt == null && it.sendError == null }.values
+                        .filterValues { it.sentAt == null && it.sendError == null && !it.isDraft}.values
                         .also { alreadyProcessedOutboxMessages.addAll(outbox.keys) }
                 }
                 .collect { outboxMessages ->
