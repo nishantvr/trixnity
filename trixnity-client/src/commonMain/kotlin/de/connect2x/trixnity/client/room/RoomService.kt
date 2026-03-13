@@ -6,10 +6,8 @@ import de.connect2x.trixnity.client.CurrentSyncState
 import de.connect2x.trixnity.client.MatrixClientConfiguration
 import de.connect2x.trixnity.client.media.MediaService
 import de.connect2x.trixnity.client.room.message.MessageBuilder
-import de.connect2x.trixnity.client.room.message.text
 import de.connect2x.trixnity.client.store.*
 import de.connect2x.trixnity.client.store.TimelineEvent.TimelineEventContentError
-import de.connect2x.trixnity.client.store.repository.RoomOutboxMessageRepositoryKey
 import de.connect2x.trixnity.client.utils.retry
 import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import de.connect2x.trixnity.clientserverapi.model.room.GetEvents.Direction
@@ -20,23 +18,50 @@ import de.connect2x.trixnity.core.ClientEventEmitter.Priority
 import de.connect2x.trixnity.core.UserInfo
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
-import de.connect2x.trixnity.core.model.events.*
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.StateBaseEvent
+import de.connect2x.trixnity.core.model.events.MessageEventContent
+import de.connect2x.trixnity.core.model.events.RedactedEventContent
+import de.connect2x.trixnity.core.model.events.RoomAccountDataEventContent
+import de.connect2x.trixnity.core.model.events.StateEventContent
+import de.connect2x.trixnity.core.model.events.idOrNull
 import de.connect2x.trixnity.core.model.events.m.RelatesTo
 import de.connect2x.trixnity.core.model.events.m.RelationType
 import de.connect2x.trixnity.core.model.events.m.TypingEventContent
 import de.connect2x.trixnity.core.model.events.m.room.CreateEventContent
 import de.connect2x.trixnity.core.model.events.m.room.Membership
-import de.connect2x.trixnity.core.model.events.m.room.RoomMessageEventContent
 import de.connect2x.trixnity.core.model.events.m.room.TombstoneEventContent
 import de.connect2x.trixnity.core.subscribeAsFlow
 import de.connect2x.trixnity.crypto.core.SecureRandom
 import de.connect2x.trixnity.utils.KeyedMutex
 import de.connect2x.trixnity.utils.nextString
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import kotlin.collections.mapValues
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flatMapConcat
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flattenConcat
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.reflect.KClass
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -167,11 +192,18 @@ interface RoomService {
     /**
      * A draft message is stored in the Outbox but never send. There can only ever be one draft message per room.
      */
-    suspend fun deleteAndCreateDraftMessage(roomId: RoomId, builder: suspend MessageBuilder.() -> Unit): String
+    suspend fun deleteAndCreateDraftMessage(
+        roomId: RoomId,
+        builder: suspend MessageBuilder.() -> Unit
+    ): String
 
-    suspend fun <T: MessageEventContent> updateDraftMessage(roomId: RoomId, contentTransformer: suspend (T) -> T)
+    suspend fun <T : MessageEventContent> updateDraftMessage(
+        roomId: RoomId,
+        contentTransformer: suspend (T) -> T
+    )
 
     suspend fun sendDraftedMessage(roomId: RoomId)
+
     /**
      * Upgraded rooms ([Room.hasBeenReplaced]) should not be rendered.
      *
@@ -226,13 +258,14 @@ class RoomServiceImpl(
     private val currentSyncState: CurrentSyncState,
     private val scope: CoroutineScope,
 ) : RoomService {
-    override val usersTyping: StateFlow<Map<RoomId, TypingEventContent>> = typingEventHandler.usersTyping
+    override val usersTyping: StateFlow<Map<RoomId, TypingEventContent>> =
+        typingEventHandler.usersTyping
 
     private val currentDrafts: Flow<Map<RoomId, Flow<RoomOutboxMessage<*>?>>> =
         roomOutboxMessageStore.getAll().map { outbox ->
             outbox.entries.groupBy(
                 keySelector = { it.key.roomId },
-                valueTransform = {it.value}
+                valueTransform = { it.value }
             ).mapValues { (_, value) ->
                 combine(value) {
                     it.firstOrNull { outboxMessage ->
@@ -251,7 +284,8 @@ class RoomServiceImpl(
             currentSyncState.retry(
                 onError = { error, delay -> log.warn(error) { "failed fill timeline gaps, try again in $delay" } },
             ) {
-                timelineEventHandler.unsafeFillTimelineGaps(startEventId, roomId, limit).getOrThrow()
+                timelineEventHandler.unsafeFillTimelineGaps(startEventId, roomId, limit)
+                    .getOrThrow()
             }
         }.await()
     }
@@ -276,7 +310,8 @@ class RoomServiceImpl(
             .flatMapLatest { timelineEvent ->
                 val event = timelineEvent?.event
                 if (cfg.allowReplaceContent && event is MessageEvent && event.content !is RedactedEventContent) {
-                    val replacedByFlow = getTimelineEventReplaceAggregation(roomId, eventId).map { it.replacedBy }
+                    val replacedByFlow =
+                        getTimelineEventReplaceAggregation(roomId, eventId).map { it.replacedBy }
                     replacedByFlow.flatMapLatest { replacedBy ->
                         if (replacedBy != null) {
                             getTimelineEvent(roomId, replacedBy)
@@ -284,11 +319,12 @@ class RoomServiceImpl(
                                     val newContent =
                                         replacedByTimelineEvent?.content
                                             ?.mapCatching { content ->
-                                                val newContent = if (content is MessageEventContent) {
-                                                    val relatesTo = content.relatesTo
-                                                    if (relatesTo is RelatesTo.Replace) relatesTo.newContent
-                                                    else null
-                                                } else null
+                                                val newContent =
+                                                    if (content is MessageEventContent) {
+                                                        val relatesTo = content.relatesTo
+                                                        if (relatesTo is RelatesTo.Replace) relatesTo.newContent
+                                                        else null
+                                                    } else null
                                                 newContent?.copyWith(event.content.relatesTo)
                                                     ?: throw TimelineEventContentError.NoContent
                                             } ?: timelineEvent.content
@@ -329,13 +365,18 @@ class RoomServiceImpl(
                             try {
                                 withTimeout(cfg.decryptionTimeout) {
                                     getTimelineEventDecryptionMutex.withLock(timelineEvent.eventId to roomId) {
-                                        val decryptionResult = roomEventEncryptionServices.decrypt(event)
+                                        val decryptionResult =
+                                            roomEventEncryptionServices.decrypt(event)
                                         if (decryptionResult != null) {
                                             try {
                                                 Result.success(decryptionResult.getOrThrow())
                                             } catch (exception: Exception) {
                                                 log.trace { "getTimelineEvent: failed decrypt ${timelineEvent.eventId} (${exception.message})" }
-                                                Result.failure(TimelineEventContentError.DecryptionError(exception))
+                                                Result.failure(
+                                                    TimelineEventContentError.DecryptionError(
+                                                        exception
+                                                    )
+                                                )
                                             }
                                         } else {
                                             log.trace { "getTimelineEvent: failed decrypt ${timelineEvent.eventId} (algorithm not supported)" }
@@ -449,8 +490,12 @@ class RoomServiceImpl(
                             if (direction == BACKWARDS && currentTimelineEvent.isFirst && currentTimelineEventContent is CreateEventContent) {
                                 val predecessor = currentTimelineEventContent.predecessor
                                 if (predecessor != null) {
-                                    val tombstone = getState<TombstoneEventContent>(predecessor.roomId).first()?.id
-                                    if (tombstone != null) RoomEventIdPair(tombstone, predecessor.roomId)
+                                    val tombstone =
+                                        getState<TombstoneEventContent>(predecessor.roomId).first()?.id
+                                    if (tombstone != null) RoomEventIdPair(
+                                        tombstone,
+                                        predecessor.roomId
+                                    )
                                     else {
                                         log.warn { "getTimelineEvents: found predecessor of room, but room or tombstone does not exist locally" }
                                         null
@@ -465,7 +510,10 @@ class RoomServiceImpl(
                                 if (tombstone != null) {
                                     val create =
                                         getState<CreateEventContent>(tombstone.replacementRoom).first()?.idOrNull
-                                    if (create != null) RoomEventIdPair(create, tombstone.replacementRoom)
+                                    if (create != null) RoomEventIdPair(
+                                        create,
+                                        tombstone.replacementRoom
+                                    )
                                     else {
                                         log.warn { "getTimelineEvents: found successor of room, but room does not exist locally" }
                                         null
@@ -546,7 +594,8 @@ class RoomServiceImpl(
 
                 when (followTimelineResult) {
                     is FollowTimelineResult.Continue -> {
-                        currentTimelineEventFlow = followTimelineResult.timelineEventFlow.filterNotNull()
+                        currentTimelineEventFlow =
+                            followTimelineResult.timelineEventFlow.filterNotNull()
                     }
 
                     is FollowTimelineResult.Stop -> break
@@ -593,7 +642,8 @@ class RoomServiceImpl(
         syncResponseBufferSize: Int,
     ): Flow<TimelineEvent> =
         api.sync.subscribeAsFlow(Priority.AFTER_DEFAULT).map { it.syncResponse }
-            .buffer(syncResponseBufferSize).flatMapConcat { getTimelineEvents(it, decryptionTimeout) }
+            .buffer(syncResponseBufferSize)
+            .flatMapConcat { getTimelineEvents(it, decryptionTimeout) }
 
     override fun getTimelineEvents(
         response: Sync.Response,
@@ -601,7 +651,8 @@ class RoomServiceImpl(
     ): Flow<TimelineEvent> {
         val timelineEvents =
             response.room?.join?.values?.flatMap { it.timeline?.events.orEmpty() }.orEmpty() +
-                    response.room?.leave?.values?.flatMap { it.timeline?.events.orEmpty() }.orEmpty()
+                    response.room?.leave?.values?.flatMap { it.timeline?.events.orEmpty() }
+                        .orEmpty()
 
         return flow {
             coroutineScope {
@@ -632,7 +683,8 @@ class RoomServiceImpl(
         roomId: RoomId,
         eventId: EventId,
         relationType: RelationType,
-    ): Flow<Map<EventId, Flow<TimelineEventRelation?>>?> = roomTimelineStore.getRelations(eventId, roomId, relationType)
+    ): Flow<Map<EventId, Flow<TimelineEventRelation?>>?> =
+        roomTimelineStore.getRelations(eventId, roomId, relationType)
 
     private suspend fun sendMessage(
         roomId: RoomId,
@@ -661,7 +713,7 @@ class RoomServiceImpl(
         roomId: RoomId,
         keepMediaInCache: Boolean,
         builder: suspend MessageBuilder.() -> Unit,
-    ): String{
+    ): String {
         return sendMessage(roomId, keepMediaInCache, builder, false, SecureRandom.nextString(22))
     }
 
@@ -676,43 +728,56 @@ class RoomServiceImpl(
 
     //If the roomId does not yet exists in map currentDrafts it does not emit a value
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun draftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?>{
+    override fun draftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?> {
         return currentDrafts.map {
             it[roomId]
         }.filterNotNull().flattenConcat()
     }
 
-    private suspend fun deleteDraftMessage(roomId: RoomId){
+    private suspend fun deleteDraftMessage(roomId: RoomId) {
         val draftMessage = draftMessage(roomId).first()
-        if(draftMessage != null){
-            roomOutboxMessageStore.update(roomId, draftMessage.transactionId){null}
+        if (draftMessage != null) {
+            roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
         }
     }
 
-    override suspend fun deleteAndCreateDraftMessage(roomId: RoomId, builder: suspend MessageBuilder.() -> Unit): String{
+    override suspend fun deleteAndCreateDraftMessage(
+        roomId: RoomId,
+        builder: suspend MessageBuilder.() -> Unit
+    ): String {
         deleteDraftMessage(roomId)
         return sendMessage(roomId, true, builder, true, SecureRandom.nextString(22))
     }
 
-    override suspend fun <T: MessageEventContent> updateDraftMessage(roomId: RoomId, contentTransformer: suspend (T) -> T) {
+    override suspend fun <T : MessageEventContent> updateDraftMessage(
+        roomId: RoomId,
+        contentTransformer: suspend (T) -> T
+    ) {
         val draftMessage = draftMessage(roomId).first()
-        requireNotNull(draftMessage){ "The Draft Message must exist while trying to update it. Use deleteAndCreateDraftMessage first to create one. " }
+        requireNotNull(draftMessage) { "The Draft Message must exist while trying to update it. Use deleteAndCreateDraftMessage first to create one. " }
 
         @Suppress("UNCHECKED_CAST")
         val oldContent = draftMessage.content as? T
 
-        if(oldContent != null){
-            roomOutboxMessageStore.update(roomId, draftMessage.transactionId){ outboxMessage ->
+        if (oldContent != null) {
+            roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { outboxMessage ->
                 @Suppress("UNCHECKED_CAST")
-                (outboxMessage as? RoomOutboxMessage<T>)?.copy(content = contentTransformer(oldContent))
+                (outboxMessage as? RoomOutboxMessage<T>)?.copy(
+                    content = contentTransformer(
+                        oldContent
+                    )
+                )
             }
         }
     }
 
-    override suspend fun sendDraftedMessage(roomId: RoomId){
+    override suspend fun sendDraftedMessage(roomId: RoomId) {
         val draftMessage = draftMessage(roomId).first()
-        requireNotNull(draftMessage) { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. "}
-        roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { it?.copy(isDraft = false) }
+        requireNotNull(draftMessage) { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
+        roomOutboxMessageStore.update(
+            roomId,
+            draftMessage.transactionId
+        ) { it?.copy(isDraft = false) }
     }
 
     override fun getAll(): Flow<Map<RoomId, Flow<Room?>>> = roomStore.getAll()
@@ -721,7 +786,8 @@ class RoomServiceImpl(
         return roomStore.get(roomId)
     }
 
-    override suspend fun forgetRoom(roomId: RoomId, force: Boolean) = forgetRoomService(roomId, force)
+    override suspend fun forgetRoom(roomId: RoomId, force: Boolean) =
+        forgetRoomService(roomId, force)
 
     override fun <C : RoomAccountDataEventContent> getAccountData(
         roomId: RoomId,
@@ -737,7 +803,8 @@ class RoomServiceImpl(
         roomOutboxMessageStore.getAll().flatMapLatest { outbox ->
             if (outbox.isEmpty()) flowOf(emptyList())
             else {
-                val innerFlowsWithCreatedAt = outbox.values.map { entry -> entry.map { entry to it?.createdAt } }
+                val innerFlowsWithCreatedAt =
+                    outbox.values.map { entry -> entry.map { entry to it?.createdAt } }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
                         .mapNotNull { entry -> entry.second?.let { entry.first to entry.second } }
@@ -753,7 +820,8 @@ class RoomServiceImpl(
             val roomOutbox = outbox.filterKeys { it.roomId == roomId }.values
             if (roomOutbox.isEmpty()) flowOf(emptyList())
             else {
-                val innerFlowsWithCreatedAt = roomOutbox.map { entry -> entry.map { entry to it?.createdAt } }
+                val innerFlowsWithCreatedAt =
+                    roomOutbox.map { entry -> entry.map { entry to it?.createdAt } }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
                         .mapNotNull { entry -> entry.second?.let { entry.first to entry.second } }
