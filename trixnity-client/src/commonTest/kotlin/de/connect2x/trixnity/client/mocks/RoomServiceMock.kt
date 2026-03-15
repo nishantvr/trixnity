@@ -162,16 +162,15 @@ class RoomServiceMock : RoomService {
         return returnDraftMessage
     }
 
-    override suspend fun deleteAndCreateDraftMessage(
+    override suspend fun deleteDraftMessage(
         roomId: RoomId,
-        builder: suspend MessageBuilder.() -> Unit
-    ): String {
+    ) {
         throw NotImplementedError()
     }
 
-    override suspend fun <T : MessageEventContent> updateDraftMessage(
+    override suspend fun setDraft(
         roomId: RoomId,
-        contentTransformer: suspend (T) -> T
+        builder: suspend MessageBuilder.() -> Unit,
     ) {
         throw NotImplementedError()
     }

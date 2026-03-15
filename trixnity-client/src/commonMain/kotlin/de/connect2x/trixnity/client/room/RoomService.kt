@@ -188,17 +188,14 @@ interface RoomService {
 
     fun getDraftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?>
 
+    suspend fun deleteDraftMessage(roomId: RoomId)
+
     /**
      * A draft message is stored in the Outbox but never send. There can only ever be one draft message per room.
      */
-    suspend fun deleteAndCreateDraftMessage(
+    suspend fun setDraft(
         roomId: RoomId,
-        builder: suspend MessageBuilder.() -> Unit
-    ): String
-
-    suspend fun <T : MessageEventContent> updateDraftMessage(
-        roomId: RoomId,
-        contentTransformer: suspend (T) -> T
+        builder: suspend MessageBuilder.() -> Unit,
     )
 
     suspend fun sendDraftedMessage(roomId: RoomId)
@@ -671,18 +668,19 @@ class RoomServiceImpl(
     ): Flow<Map<EventId, Flow<TimelineEventRelation?>>?> =
         roomTimelineStore.getRelations(eventId, roomId, relationType)
 
-    private suspend fun sendMessage(
+    private suspend fun updateMessage(
         roomId: RoomId,
         keepMediaInCache: Boolean,
         builder: suspend MessageBuilder.() -> Unit,
         isDraft: Boolean,
-        transactionId: String
+        transactionId: String? = null
     ): String {
         val content = MessageBuilder(roomId, this, mediaService, userInfo.userId).build(builder)
         requireNotNull(content) { "you must add some sort of content for sending a message" }
-        roomOutboxMessageStore.update(roomId, transactionId) {
+        val newTransactionId = transactionId ?: SecureRandom.nextString(22)
+        roomOutboxMessageStore.update(roomId, newTransactionId) {
             RoomOutboxMessage(
-                transactionId = transactionId,
+                transactionId = newTransactionId,
                 roomId = roomId,
                 content = content,
                 createdAt = clock.now(),
@@ -691,7 +689,7 @@ class RoomServiceImpl(
                 isDraft = isDraft
             )
         }
-        return transactionId
+        return newTransactionId
     }
 
     override suspend fun sendMessage(
@@ -699,7 +697,12 @@ class RoomServiceImpl(
         keepMediaInCache: Boolean,
         builder: suspend MessageBuilder.() -> Unit,
     ): String {
-        return sendMessage(roomId, keepMediaInCache, builder, false, SecureRandom.nextString(22))
+        return updateMessage(
+            roomId = roomId,
+            keepMediaInCache = keepMediaInCache,
+            builder = builder,
+            isDraft = false
+        )
     }
 
     override suspend fun cancelSendMessage(roomId: RoomId, transactionId: String) {
@@ -726,52 +729,37 @@ class RoomServiceImpl(
                     }
                 }
             }
-        
+
         return currentDrafts.flatMapLatest {
             it.getOrElse(roomId) { flowOf(null) }
         }
     }
 
-    private suspend fun deleteDraftMessage(roomId: RoomId) {
-        val draftMessage = getDraftMessage(roomId).first()
-        if (draftMessage != null) {
-            roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
-        }
+    override suspend fun deleteDraftMessage(roomId: RoomId) {
+        val draftMessage = getDraftMessage(roomId).first() ?: return
+        roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
     }
 
-    override suspend fun deleteAndCreateDraftMessage(
+    override suspend fun setDraft(
         roomId: RoomId,
-        builder: suspend MessageBuilder.() -> Unit
-    ): String {
-        deleteDraftMessage(roomId)
-        return sendMessage(roomId, true, builder, true, SecureRandom.nextString(22))
-    }
-
-    override suspend fun <T : MessageEventContent> updateDraftMessage(
-        roomId: RoomId,
-        contentTransformer: suspend (T) -> T
+        builder: suspend MessageBuilder.() -> Unit,
     ) {
         val draftMessage = getDraftMessage(roomId).first()
-        requireNotNull(draftMessage) { "The Draft Message must exist while trying to update it. Use deleteAndCreateDraftMessage first to create one. " }
-
-        @Suppress("UNCHECKED_CAST")
-        val oldContent = draftMessage.content as? T
-
-        if (oldContent != null) {
-            roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { outboxMessage ->
-                @Suppress("UNCHECKED_CAST")
-                (outboxMessage as? RoomOutboxMessage<T>)?.copy(
-                    content = contentTransformer(
-                        oldContent
-                    )
-                )
-            }
-        }
+        updateMessage(
+            roomId = roomId,
+            keepMediaInCache = true,
+            builder = builder,
+            isDraft = true,
+            transactionId = draftMessage?.transactionId
+        )
     }
 
     override suspend fun sendDraftedMessage(roomId: RoomId) {
         val draftMessage = getDraftMessage(roomId).first()
-        requireNotNull(draftMessage) { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
+        if (draftMessage == null) {
+            log.warn { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
+            return
+        }
         roomOutboxMessageStore.update(
             roomId,
             draftMessage.transactionId
