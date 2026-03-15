@@ -52,7 +52,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapConcat
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flattenConcat
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -187,7 +186,7 @@ interface RoomService {
 
     suspend fun retrySendMessage(roomId: RoomId, transactionId: String)
 
-    fun draftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?>
+    fun getDraftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?>
 
     /**
      * A draft message is stored in the Outbox but never send. There can only ever be one draft message per room.
@@ -260,20 +259,6 @@ class RoomServiceImpl(
 ) : RoomService {
     override val usersTyping: StateFlow<Map<RoomId, TypingEventContent>> =
         typingEventHandler.usersTyping
-
-    private val currentDrafts: Flow<Map<RoomId, Flow<RoomOutboxMessage<*>?>>> =
-        roomOutboxMessageStore.getAll().map { outbox ->
-            outbox.entries.groupBy(
-                keySelector = { it.key.roomId },
-                valueTransform = { it.value }
-            ).mapValues { (_, value) ->
-                combine(value) {
-                    it.firstOrNull { outboxMessage ->
-                        outboxMessage?.isDraft == true
-                    }
-                }
-            }
-        }
 
     override suspend fun fillTimelineGaps(
         roomId: RoomId,
@@ -726,16 +711,29 @@ class RoomServiceImpl(
         roomOutboxMessageStore.update(roomId, transactionId) { it?.copy(sendError = null) }
     }
 
-    //If the roomId does not yet exists in map currentDrafts it does not emit a value
     @OptIn(ExperimentalCoroutinesApi::class)
-    override fun draftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?> {
-        return currentDrafts.map {
-            it[roomId]
-        }.filterNotNull().flattenConcat()
+    override fun getDraftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?> {
+        val currentDrafts: Flow<Map<RoomId, Flow<RoomOutboxMessage<*>?>>> =
+            roomOutboxMessageStore.getAll().map { outbox ->
+                outbox.entries.groupBy(
+                    keySelector = { it.key.roomId },
+                    valueTransform = { it.value }
+                ).mapValues { (_, value) ->
+                    combine(value) {
+                        it.firstOrNull { outboxMessage ->
+                            outboxMessage?.isDraft == true
+                        }
+                    }
+                }
+            }
+        
+        return currentDrafts.flatMapLatest {
+            it.getOrElse(roomId) { flowOf(null) }
+        }
     }
 
     private suspend fun deleteDraftMessage(roomId: RoomId) {
-        val draftMessage = draftMessage(roomId).first()
+        val draftMessage = getDraftMessage(roomId).first()
         if (draftMessage != null) {
             roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
         }
@@ -753,7 +751,7 @@ class RoomServiceImpl(
         roomId: RoomId,
         contentTransformer: suspend (T) -> T
     ) {
-        val draftMessage = draftMessage(roomId).first()
+        val draftMessage = getDraftMessage(roomId).first()
         requireNotNull(draftMessage) { "The Draft Message must exist while trying to update it. Use deleteAndCreateDraftMessage first to create one. " }
 
         @Suppress("UNCHECKED_CAST")
@@ -772,7 +770,7 @@ class RoomServiceImpl(
     }
 
     override suspend fun sendDraftedMessage(roomId: RoomId) {
-        val draftMessage = draftMessage(roomId).first()
+        val draftMessage = getDraftMessage(roomId).first()
         requireNotNull(draftMessage) { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
         roomOutboxMessageStore.update(
             roomId,

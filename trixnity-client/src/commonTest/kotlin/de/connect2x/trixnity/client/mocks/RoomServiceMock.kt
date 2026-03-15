@@ -158,7 +158,7 @@ class RoomServiceMock : RoomService {
     }
 
     var returnDraftMessage = flowOf(null)
-    override fun draftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?> {
+    override fun getDraftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?> {
         return returnDraftMessage
     }
 
