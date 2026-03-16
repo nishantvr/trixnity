@@ -1,14 +1,14 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
-
 package de.connect2x.trixnity.client.store.repository.exposed
 
 import de.connect2x.lognity.api.logger.Logger
 import kotlinx.coroutines.Dispatchers
 import de.connect2x.trixnity.client.RepositoriesModule
 import de.connect2x.trixnity.client.store.repository.*
+import de.connect2x.trixnity.core.MSC4354
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
 import org.jetbrains.exposed.sql.transactions.experimental.newSuspendedTransaction
+import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -84,7 +84,7 @@ fun RepositoriesModule.Companion.exposed(database: Database): RepositoriesModule
         singleOf(::ExposedRoomStateRepository) { bind<RoomStateRepository>() }
         singleOf(::ExposedTimelineEventRepository) { bind<TimelineEventRepository>() }
         singleOf(::ExposedTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
-        singleOf(::ExposedStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
+        installStickyRoomEventRepository()
         singleOf(::ExposedRoomOutboxMessageRepository) { bind<RoomOutboxMessageRepository>() }
         singleOf(::ExposedMediaCacheMappingRepository) { bind<MediaCacheMappingRepository>() }
         singleOf(::ExposedGlobalAccountDataRepository) { bind<GlobalAccountDataRepository>() }
@@ -95,4 +95,9 @@ fun RepositoriesModule.Companion.exposed(database: Database): RepositoriesModule
         singleOf(::ExposedNotificationUpdateRepository) { bind<NotificationUpdateRepository>() }
         singleOf(::ExposedMigrationRepository) { bind<MigrationRepository>() }
     }
+}
+
+@OptIn(MSC4354::class)
+private fun Module.installStickyRoomEventRepository() {
+    singleOf(::ExposedStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
 }

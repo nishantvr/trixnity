@@ -1,10 +1,9 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
-
 package de.connect2x.trixnity.client.store.repository
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import de.connect2x.trixnity.client.store.*
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
@@ -135,6 +134,7 @@ class InMemoryTimelineEventRelationRepository : TimelineEventRelationRepository,
 
 }
 
+@MSC4354
 class InMemoryStickyRoomEventRepository : StickyRoomEventRepository,
     InMemoryMapRepository<RoomId, EventId, StickyRoomEvent>() {
     override suspend fun deleteByRoomId(roomId: RoomId) {

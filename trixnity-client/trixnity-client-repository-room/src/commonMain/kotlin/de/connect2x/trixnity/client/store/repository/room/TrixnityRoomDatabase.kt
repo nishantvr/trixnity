@@ -1,5 +1,3 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
-
 package de.connect2x.trixnity.client.store.repository.room
 
 import androidx.room.*

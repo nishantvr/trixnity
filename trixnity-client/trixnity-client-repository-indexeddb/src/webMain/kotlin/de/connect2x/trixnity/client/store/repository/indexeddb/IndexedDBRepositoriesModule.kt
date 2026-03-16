@@ -1,5 +1,3 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
-
 package de.connect2x.trixnity.client.store.repository.indexeddb
 
 import de.connect2x.lognity.api.logger.Logger
@@ -7,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
 import de.connect2x.trixnity.client.RepositoriesModule
 import de.connect2x.trixnity.client.store.repository.*
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.idb.utils.IDBUtils
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
@@ -54,13 +53,18 @@ fun RepositoriesModule.Companion.indexedDB(databaseName: String = "trixnity"): R
         singleOf(::IndexedDBSecretsRepository) { bind<SecretsRepository>() }
         singleOf(::IndexedDBTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
         singleOf(::IndexedDBTimelineEventRepository) { bind<TimelineEventRepository>() }
-        singleOf(::IndexedDBStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
+        installStickyRoomEventRepository()
         singleOf(::IndexedDBUserPresenceRepository) { bind<UserPresenceRepository>() }
         singleOf(::IndexedDBNotificationRepository) { bind<NotificationRepository>() }
         singleOf(::IndexedDBNotificationStateRepository) { bind<NotificationStateRepository>() }
         singleOf(::IndexedDBNotificationUpdateRepository) { bind<NotificationUpdateRepository>() }
         singleOf(::IndexedDBMigrationRepository) { bind<MigrationRepository>() }
     }
+}
+
+@OptIn(MSC4354::class)
+private fun org.koin.core.module.Module.installStickyRoomEventRepository() {
+    singleOf(::IndexedDBStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
 }
 
 internal val allStoreNames = arrayOf(

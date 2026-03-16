@@ -1,8 +1,9 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
-
 package de.connect2x.trixnity.client.store.repository
 
 import de.connect2x.trixnity.client.RepositoriesModule
+import de.connect2x.trixnity.core.MSC4354
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
@@ -33,7 +34,7 @@ fun RepositoriesModule.Companion.inMemory() = RepositoriesModule {
         singleOf<RoomStateRepository>(::InMemoryRoomStateRepository)
         singleOf<TimelineEventRepository>(::InMemoryTimelineEventRepository)
         singleOf<TimelineEventRelationRepository>(::InMemoryTimelineEventRelationRepository)
-        singleOf<StickyRoomEventRepository>(::InMemoryStickyRoomEventRepository)
+        installStickyRoomEventRepository()
         singleOf<RoomOutboxMessageRepository>(::InMemoryRoomOutboxMessageRepository)
         singleOf<MediaCacheMappingRepository>(::InMemoryMediaCacheMappingRepository)
         singleOf<GlobalAccountDataRepository>(::InMemoryGlobalAccountDataRepository)
@@ -44,4 +45,9 @@ fun RepositoriesModule.Companion.inMemory() = RepositoriesModule {
         singleOf<NotificationStateRepository>(::InMemoryNotificationStateRepository)
         singleOf<MigrationRepository>(::InMemoryMigrationRepository)
     }
+}
+
+@OptIn(MSC4354::class)
+private fun Module.installStickyRoomEventRepository() {
+    singleOf(::InMemoryStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
 }
