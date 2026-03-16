@@ -757,7 +757,7 @@ class RoomServiceImpl(
     override suspend fun sendDraftMessage(roomId: RoomId) {
         val draftMessage = getDraftMessage(roomId).first()
         if (draftMessage == null) {
-            log.warn { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
+            log.warn { "A draft message must exist when trying to send it. Use setDraftMessage first to create one " }
             return
         }
         roomOutboxMessageStore.update(
