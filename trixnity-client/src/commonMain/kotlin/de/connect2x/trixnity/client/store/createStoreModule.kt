@@ -2,6 +2,7 @@ package de.connect2x.trixnity.client.store
 
 import de.connect2x.trixnity.client.media.MediaStore
 import de.connect2x.trixnity.client.store.cache.ObservableCacheStatisticCollector
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.EventHandler
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
@@ -42,7 +43,7 @@ fun createStoreModule() = module {
     singleOf(::RoomStateStore)
     singleOf(::RoomStore)
     singleOf(::RoomTimelineStore)
-    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
+    @OptIn(MSC4354::class)
     singleOf(::RoomStickyEventStore)
     singleOf(::RoomUserStore)
     singleOf(::UserPresenceStore)
@@ -64,7 +65,7 @@ fun createStoreModule() = module {
                 getOrNull<RoomStateStore>(),
                 getOrNull<RoomStore>(),
                 getOrNull<RoomTimelineStore>(),
-                @OptIn(de.connect2x.trixnity.core.MSC4354::class)
+                @OptIn(MSC4354::class)
                 getOrNull<RoomStickyEventStore>(),
                 getOrNull<RoomUserStore>(),
                 getOrNull<UserPresenceStore>(),

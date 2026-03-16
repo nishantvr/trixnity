@@ -5,7 +5,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import de.connect2x.trixnity.client.store.StickyRoomEvent
 import de.connect2x.trixnity.client.store.repository.StickyRoomEventRepository
-import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
@@ -62,9 +61,7 @@ internal class IndexedDBStickyRoomEventRepository(
                     keyPath = KeyPath.Multiple("roomId", "eventId"),
                     firstKeyIndexName = "roomId",
                     firstKeyIndexKeyPath = KeyPath.Single("roomId"),
-                ) { store ->
-                    store.createIndex("roomId", KeyPath.Single("roomId"), unique = false)
-                }
+                )
         }
     }
 

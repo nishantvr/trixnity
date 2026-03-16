@@ -3,6 +3,7 @@ package de.connect2x.trixnity.client.room
 import de.connect2x.trixnity.client.key.KeyBackupService
 import de.connect2x.trixnity.client.key.OutgoingRoomKeyRequestEventHandler
 import de.connect2x.trixnity.core.EventHandler
+import de.connect2x.trixnity.core.MSC4354
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.named
 import org.koin.core.module.dsl.singleOf
@@ -56,7 +57,7 @@ fun createRoomModule() = module {
         bind<EventHandler>()
         named<TimelineEventHandlerImpl>()
     }
-    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
+    @OptIn(MSC4354::class)
     singleOf(::StickyRoomEventHandler) {
         bind<EventHandler>()
         named<StickyRoomEventHandler>()

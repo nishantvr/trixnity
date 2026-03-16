@@ -5,7 +5,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import de.connect2x.trixnity.client.store.StickyRoomEvent
 import de.connect2x.trixnity.client.store.repository.StickyRoomEventRepository
-import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 
