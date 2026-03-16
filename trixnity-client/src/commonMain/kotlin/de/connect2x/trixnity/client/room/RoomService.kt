@@ -735,9 +735,19 @@ class RoomServiceImpl(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun deleteDraftMessage(roomId: RoomId) {
-        val draftMessage = getDraftMessage(roomId).first() ?: return
-        roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
+        val draftMessages = roomOutboxMessageStore.getAll().flatMapLatest { outbox ->
+            combine(outbox.filterKeys { it.roomId == roomId }.values) {
+                it.filter { message -> message?.isDraft == true }
+            }
+        }.first()
+        draftMessages.filterNotNull().forEach {
+            roomOutboxMessageStore.update(
+                roomId,
+                it.transactionId
+            ) { null }
+        }
     }
 
     override suspend fun setDraftMessage(
