@@ -193,7 +193,7 @@ interface RoomService {
     /**
      * A draft message is stored in the Outbox but never send. There can only ever be one draft message per room.
      */
-    suspend fun setDraft(
+    suspend fun setDraftMessage(
         roomId: RoomId,
         builder: suspend MessageBuilder.() -> Unit,
     )
@@ -740,7 +740,7 @@ class RoomServiceImpl(
         roomOutboxMessageStore.update(roomId, draftMessage.transactionId) { null }
     }
 
-    override suspend fun setDraft(
+    override suspend fun setDraftMessage(
         roomId: RoomId,
         builder: suspend MessageBuilder.() -> Unit,
     ) {
