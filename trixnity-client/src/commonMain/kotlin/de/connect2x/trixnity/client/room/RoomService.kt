@@ -67,6 +67,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.INFINITE
 import kotlin.time.Duration.Companion.ZERO
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 private val log = Logger("de.connect2x.trixnity.client.room.RoomService")
 
@@ -673,7 +674,8 @@ class RoomServiceImpl(
         keepMediaInCache: Boolean,
         builder: suspend MessageBuilder.() -> Unit,
         isDraft: Boolean,
-        transactionId: String? = null
+        transactionId: String? = null,
+        createdAt: Instant? = null
     ): String {
         val content = MessageBuilder(roomId, this, mediaService, userInfo.userId).build(builder)
         requireNotNull(content) { "you must add some sort of content for sending a message" }
@@ -683,7 +685,7 @@ class RoomServiceImpl(
                 transactionId = newTransactionId,
                 roomId = roomId,
                 content = content,
-                createdAt = clock.now(),
+                createdAt = createdAt ?: clock.now(),
                 sentAt = null,
                 keepMediaInCache = keepMediaInCache,
                 isDraft = isDraft
@@ -760,7 +762,8 @@ class RoomServiceImpl(
             keepMediaInCache = true,
             builder = builder,
             isDraft = true,
-            transactionId = draftMessage?.transactionId
+            transactionId = draftMessage?.transactionId,
+            createdAt = draftMessage?.createdAt
         )
     }
 
@@ -773,7 +776,7 @@ class RoomServiceImpl(
         roomOutboxMessageStore.update(
             roomId,
             draftMessage.transactionId
-        ) { it?.copy(isDraft = false) }
+        ) { it?.copy(isDraft = false, createdAt = clock.now()) }
     }
 
     override fun getAll(): Flow<Map<RoomId, Flow<Room?>>> = roomStore.getAll()
