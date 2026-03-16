@@ -175,7 +175,7 @@ class RoomServiceMock : RoomService {
         throw NotImplementedError()
     }
 
-    override suspend fun sendDraftedMessage(roomId: RoomId) {
+    override suspend fun sendDraftMessage(roomId: RoomId) {
         throw NotImplementedError()
     }
 

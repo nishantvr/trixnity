@@ -198,7 +198,7 @@ interface RoomService {
         builder: suspend MessageBuilder.() -> Unit,
     )
 
-    suspend fun sendDraftedMessage(roomId: RoomId)
+    suspend fun sendDraftMessage(roomId: RoomId)
 
     /**
      * Upgraded rooms ([Room.hasBeenReplaced]) should not be rendered.
@@ -754,7 +754,7 @@ class RoomServiceImpl(
         )
     }
 
-    override suspend fun sendDraftedMessage(roomId: RoomId) {
+    override suspend fun sendDraftMessage(roomId: RoomId) {
         val draftMessage = getDraftMessage(roomId).first()
         if (draftMessage == null) {
             log.warn { "A draft message must exist when trying to send it. Use deleteAndCreateDraftMessage first to create one. " }
