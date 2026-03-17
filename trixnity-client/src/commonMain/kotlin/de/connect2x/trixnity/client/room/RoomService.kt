@@ -803,12 +803,13 @@ class RoomServiceImpl(
             if (outbox.isEmpty()) flowOf(emptyList())
             else {
                 val innerFlowsWithCreatedAt =
-                    outbox.values.map { entry -> entry.map { entry to it?.createdAt } }
+                    outbox.values.map { entry -> entry.map { (entry to it?.isDraft) to it?.createdAt } }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
-                        .mapNotNull { entry -> entry.second?.let { entry.first to entry.second } }
+                        .mapNotNull { entry -> entry.second?.let { entry } }
                         .sortedBy { it.second }
-                        .map { it.first }
+                        .filter { it.first.second == false }
+                        .map { it.first.first }
                 }
             }
         }.distinctUntilChanged()
@@ -820,12 +821,13 @@ class RoomServiceImpl(
             if (roomOutbox.isEmpty()) flowOf(emptyList())
             else {
                 val innerFlowsWithCreatedAt =
-                    roomOutbox.map { entry -> entry.map { entry to it?.createdAt } }
+                    outbox.values.map { entry -> entry.map { (entry to it?.isDraft) to it?.createdAt } }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
-                        .mapNotNull { entry -> entry.second?.let { entry.first to entry.second } }
+                        .mapNotNull { entry -> entry.second?.let { entry } }
                         .sortedBy { it.second }
-                        .map { it.first }
+                        .filter { it.first.second == false }
+                        .map { it.first.first }
                 }
             }
         }.distinctUntilChanged()
