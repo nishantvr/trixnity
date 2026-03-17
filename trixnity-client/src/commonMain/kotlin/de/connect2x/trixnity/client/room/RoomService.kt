@@ -797,19 +797,33 @@ class RoomServiceImpl(
             .map { it?.content }
     }
 
+    private data class OutboxMessageDataWrapper(
+        val entry: Flow<RoomOutboxMessage<*>?>,
+        val createdAt: Instant?,
+        val isDraft: Boolean?,
+    )
+
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getOutbox(): Flow<List<Flow<RoomOutboxMessage<*>?>>> =
         roomOutboxMessageStore.getAll().flatMapLatest { outbox ->
             if (outbox.isEmpty()) flowOf(emptyList())
             else {
                 val innerFlowsWithCreatedAt =
-                    outbox.values.map { entry -> entry.map { (entry to it?.isDraft) to it?.createdAt } }
+                    outbox.values.map { entry ->
+                        entry.map {
+                            OutboxMessageDataWrapper(
+                                entry,
+                                it?.createdAt,
+                                it?.isDraft
+                            )
+                        }
+                    }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
-                        .mapNotNull { entry -> entry.second?.let { entry } }
-                        .sortedBy { it.second }
-                        .filter { it.first.second == false }
-                        .map { it.first.first }
+                        .mapNotNull { entry -> entry.createdAt?.let { entry } }
+                        .sortedBy { it.createdAt }
+                        .filter { it.isDraft == false }
+                        .map { it.entry }
                 }
             }
         }.distinctUntilChanged()
@@ -821,13 +835,21 @@ class RoomServiceImpl(
             if (roomOutbox.isEmpty()) flowOf(emptyList())
             else {
                 val innerFlowsWithCreatedAt =
-                    outbox.values.map { entry -> entry.map { (entry to it?.isDraft) to it?.createdAt } }
+                    outbox.values.map { entry ->
+                        entry.map {
+                            OutboxMessageDataWrapper(
+                                entry,
+                                it?.createdAt,
+                                it?.isDraft
+                            )
+                        }
+                    }
                 combine(innerFlowsWithCreatedAt) { innerFlowsWithCreatedAtArray ->
                     innerFlowsWithCreatedAtArray
-                        .mapNotNull { entry -> entry.second?.let { entry } }
-                        .sortedBy { it.second }
-                        .filter { it.first.second == false }
-                        .map { it.first.first }
+                        .mapNotNull { entry -> entry.createdAt?.let { entry } }
+                        .sortedBy { it.createdAt }
+                        .filter { it.isDraft == false }
+                        .map { it.entry }
                 }
             }
         }.distinctUntilChanged()
