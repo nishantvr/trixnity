@@ -9,10 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-### Changed
+- Added MSC4354 sticky events support (sync model, store, handler, repositories)
 
-- Skip unnecessary notification updates for redaction if the original notification does not exist.
-- Allow overriding existing mappings in EventContentSerializerMappings by type String.
+### Changed
 
 ### Deprecated
 
@@ -22,13 +21,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+## 5.3.1
+
+### Fixed
+
+- Downgrade lognity due to performance regression and bugs
+
+## 5.3.0
+
+### Added
+
+- Added MSC4143 typed event content for `m.rtc.slot` and `m.rtc.member` with stable/unstable mappings
+
+### Changed
+
+- Skip unnecessary notification updates for redaction if the original notification does not exist.
+- Allow overriding existing mappings in EventContentSerializerMappings by type String.
+- Updated dependencies
+
 ## 5.2.0
 
 ### Added
 
 - Kotlin/WasmJs Support
-- Added MSC4143 typed event content for `m.rtc.slot` and `m.rtc.member` with stable/unstable mappings
-- Added MSC4354 sticky events support (sync model, store, handler, extensions)
 
 ### Changed
 
