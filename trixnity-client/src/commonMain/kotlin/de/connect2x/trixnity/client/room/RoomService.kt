@@ -59,6 +59,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.reflect.KClass
@@ -189,10 +191,14 @@ interface RoomService {
 
     fun getDraftMessage(roomId: RoomId): Flow<RoomOutboxMessage<*>?>
 
+    /**
+     * Deletes all outbox messages from roomId that are drafts
+     */
     suspend fun deleteDraftMessage(roomId: RoomId)
 
     /**
      * A draft message is stored in the Outbox but never send. There can only ever be one draft message per room.
+     * This function is locked to not run concurrently
      */
     suspend fun setDraftMessage(
         roomId: RoomId,
@@ -752,19 +758,22 @@ class RoomServiceImpl(
         }
     }
 
+    val mutex = Mutex()
     override suspend fun setDraftMessage(
         roomId: RoomId,
         builder: suspend MessageBuilder.() -> Unit,
     ) {
-        val draftMessage = getDraftMessage(roomId).first()
-        updateMessage(
-            roomId = roomId,
-            keepMediaInCache = true,
-            builder = builder,
-            isDraft = true,
-            transactionId = draftMessage?.transactionId,
-            createdAt = draftMessage?.createdAt
-        )
+        mutex.withLock {
+            val draftMessage = getDraftMessage(roomId).first()
+            updateMessage(
+                roomId = roomId,
+                keepMediaInCache = true,
+                builder = builder,
+                isDraft = true,
+                transactionId = draftMessage?.transactionId,
+                createdAt = draftMessage?.createdAt
+            )
+        }
     }
 
     override suspend fun sendDraftMessage(roomId: RoomId) {

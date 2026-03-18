@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -614,6 +615,27 @@ class RoomServiceTest : TrixnityBaseTest() {
         retry(100, 3_000.milliseconds, 30.milliseconds) {
             val outboundMessages = roomOutboxMessageStore.getAll().flattenValues().first()
             outboundMessages shouldHaveSize 0
+        }
+    }
+
+    @Test
+    fun `setDraftMessage twice concurrently will only create one draft message`() = runTest {
+        val content = RoomMessageEventContent.TextBased.Text("hi")
+        val content2 = RoomMessageEventContent.TextBased.Text("ELECTRICBOOGALOO")
+        testScope.launch {
+            cut.setDraftMessage(room) {
+                contentBuilder = { content }
+            }
+        }
+        testScope.launch {
+            cut.setDraftMessage(room) {
+                contentBuilder = { content2 }
+            }
+        }
+
+        retry(100, 3_000.milliseconds, 30.milliseconds) {
+            val outboundMessages = roomOutboxMessageStore.getAll().flattenValues().first()
+            outboundMessages shouldHaveSize 1
         }
     }
 
