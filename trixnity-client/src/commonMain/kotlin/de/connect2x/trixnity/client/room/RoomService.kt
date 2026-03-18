@@ -59,8 +59,6 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.reflect.KClass
@@ -758,12 +756,12 @@ class RoomServiceImpl(
         }
     }
 
-    val mutex = Mutex()
+    private val mutex = KeyedMutex<RoomId>()
     override suspend fun setDraftMessage(
         roomId: RoomId,
         builder: suspend MessageBuilder.() -> Unit,
     ) {
-        mutex.withLock {
+        mutex.withLock(roomId) {
             val draftMessage = getDraftMessage(roomId).first()
             updateMessage(
                 roomId = roomId,
