@@ -78,7 +78,12 @@ class OutboxMessageEventHandler(
         }
         if (removeOutboxMessages.isNotEmpty())
             tm.writeTransaction {
-                removeOutboxMessages.forEach { roomOutboxMessageStore.update(it.first, it.second) { null } }
+                removeOutboxMessages.forEach {
+                    roomOutboxMessageStore.update(
+                        it.first,
+                        it.second
+                    ) { null }
+                }
             }
     }
 
@@ -117,8 +122,10 @@ class OutboxMessageEventHandler(
                                 } != null
                                 if (doesRoomExist) {
                                     for (outboxMessage in outboxMessagesInRoom) {
-                                        val sendMessage = async { sendOutboxMessage(outboxMessage, roomId) }
-                                        val checkCancelled = async { checkWhetherCancelled(outboxMessage) }
+                                        val sendMessage =
+                                            async { sendOutboxMessage(outboxMessage, roomId) }
+                                        val checkCancelled =
+                                            async { checkWhetherCancelled(outboxMessage) }
                                         select {
                                             sendMessage.onAwait {}
                                             checkCancelled.onAwait {}
@@ -140,7 +147,8 @@ class OutboxMessageEventHandler(
 
 
     private suspend fun checkWhetherCancelled(outboxMessage: RoomOutboxMessage<*>) {
-        roomOutboxMessageStore.getAsFlow(outboxMessage.roomId, outboxMessage.transactionId).first { it == null }
+        roomOutboxMessageStore.getAsFlow(outboxMessage.roomId, outboxMessage.transactionId)
+            .first { it == null }
         log.debug { "cancel sending of ${outboxMessage.transactionId}" }
     }
 
@@ -242,7 +250,11 @@ class OutboxMessageEventHandler(
                         }
                 }
                 launch {
-                    api.room.setAccountData(MarkedUnreadEventContent(false), roomId, userInfo.userId)
+                    api.room.setAccountData(
+                        MarkedUnreadEventContent(false),
+                        roomId,
+                        userInfo.userId
+                    )
                         .onFailure { exception ->
                             log.warn(exception) { "could not reset unread for sent message $eventId in $roomId" }
                         }
