@@ -23,6 +23,7 @@ import de.connect2x.trixnity.client.store.eventId
 import de.connect2x.trixnity.clientserverapi.client.SyncState
 import de.connect2x.trixnity.clientserverapi.client.SyncState.RUNNING
 import de.connect2x.trixnity.core.model.EventId
+import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
@@ -569,6 +570,27 @@ class RoomServiceTest : TrixnityBaseTest() {
             outboxMessages shouldHaveSize 0
             val allOutboxMessages = cut.getOutbox().first()
             allOutboxMessages shouldHaveSize 0
+        }
+    }
+
+    @Test
+    fun `getOutbox of roomId filters out events from other rooms`() = runTest {
+        val content = RoomMessageEventContent.TextBased.Text("hi")
+        cut.sendMessage(room) {
+            contentBuilder = { content }
+        }
+
+        val room2 = RoomId("123")
+
+        val content2 = RoomMessageEventContent.TextBased.Text("hi2")
+        cut.sendMessage(room2) {
+            contentBuilder = { content2 }
+        }
+
+        retry(100, 3_000.milliseconds, 30.milliseconds) {
+            val outboxMessages = cut.getOutbox(room).first()
+            outboxMessages shouldHaveSize 1
+            outboxMessages[0].first()?.content shouldBe content
         }
     }
 

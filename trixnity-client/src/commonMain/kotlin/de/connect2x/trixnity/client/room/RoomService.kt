@@ -842,7 +842,7 @@ class RoomServiceImpl(
             if (roomOutbox.isEmpty()) flowOf(emptyList())
             else {
                 val innerFlowsWithCreatedAt =
-                    outbox.values.map { entry ->
+                    roomOutbox.map { entry ->
                         entry.map {
                             OutboxMessageDataWrapper(
                                 entry,
