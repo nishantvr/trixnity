@@ -23,6 +23,7 @@ suppress_key_server_warning: true
 enable_registration: true
 enable_registration_without_verification: true
 macaroon_secret_key: "Mt5JGQEpCPS~atJD,-2kX5QqG*NHW^lSCz+0w,o9Y:QGu7F2MY"
+require_auth_for_profile_requests: true
 
 rc_message:
   per_second: 100000
