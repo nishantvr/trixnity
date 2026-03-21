@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.clientserverapi.server
 
 import dev.mokkery.*
@@ -7,7 +9,6 @@ import io.kotest.assertions.assertSoftly
 import io.kotest.matchers.shouldBe
 import io.ktor.client.call.*
 import io.ktor.client.request.*
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import io.ktor.utils.io.charsets.*
@@ -91,7 +92,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-                        this.bodyAsText() shouldBe """
+                        this.body<String>() shouldBe """
                 {
                   "content":{
                     "name":"a"
@@ -136,7 +137,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-                        this.bodyAsText() shouldBe """
+                        this.body<String>() shouldBe """
                 {
                     "content":{
                       "name":"a"
@@ -170,7 +171,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-            this.bodyAsText() shouldBe """
+            this.body<String>() shouldBe """
                 {
                   "name":"name"
                 }
@@ -694,7 +695,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-                this.bodyAsText() shouldBe """
+            this.body<String>() shouldBe """
                {
                   "event_id":"event"
                }
@@ -725,7 +726,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-                this.bodyAsText() shouldBe """
+            this.body<String>() shouldBe """
                {
                   "event_id":"event"
                }
