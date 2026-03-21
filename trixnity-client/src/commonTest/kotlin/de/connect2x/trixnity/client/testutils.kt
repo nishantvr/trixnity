@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client
 
 import de.connect2x.trixnity.client.mocks.RepositoryTransactionManagerMock
@@ -227,6 +229,21 @@ fun TrixnityBaseTest.getInMemoryRoomTimelineStore(setup: suspend RoomTimelineSto
         setup()
     }
 }
+
+fun TrixnityBaseTest.getInMemoryRoomStickyEventStore(setup: suspend RoomStickyEventStore.() -> Unit = {}) =
+    RoomStickyEventStore(
+        InMemoryStickyRoomEventRepository(),
+        RepositoryTransactionManagerMock(),
+        MatrixClientConfiguration(),
+        ObservableCacheStatisticCollector(),
+        testScope.backgroundScope,
+        testScope.testClock,
+    ).apply {
+        scheduleSetup {
+            init(backgroundScope)
+            setup()
+        }
+    }
 
 fun TrixnityBaseTest.getInMemoryRoomStateStore(setup: suspend RoomStateStore.() -> Unit = {}) = RoomStateStore(
     InMemoryRoomStateRepository(),

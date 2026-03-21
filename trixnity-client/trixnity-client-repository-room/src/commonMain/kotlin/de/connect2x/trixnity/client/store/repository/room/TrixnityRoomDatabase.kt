@@ -33,18 +33,21 @@ import androidx.room.migration.AutoMigrationSpec
         RoomSecrets::class,
         RoomTimelineEventRelation::class,
         RoomTimelineEvent::class,
+        RoomStickyRoomEvent::class,
         RoomNotification::class,
         RoomNotificationState::class,
         RoomNotificationUpdate::class,
         RoomMigration::class,
     ],
-    version = 8, // tick this value when any entity classes change
+    version = 10, // tick this value when any entity classes change
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7, spec = TrixnityRoomDatabase.Delete6to7MigrationSpec::class),
         AutoMigration(from = 7, to = 8, spec = TrixnityRoomDatabase.Delete7to8MigrationSpec::class),
+        AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
     exportSchema = true,
 )
@@ -86,6 +89,7 @@ abstract class TrixnityRoomDatabase : RoomDatabase() {
     abstract fun secrets(): SecretsDao
     abstract fun timelineEventRelation(): TimelineEventRelationDao
     abstract fun timelineEvent(): TimelineEventDao
+    abstract fun stickyRoomEvent(): StickyRoomEventDao
     abstract fun userPresence(): UserPresenceDao
     abstract fun notification(): NotificationDao
     abstract fun notificationState(): NotificationStateDao

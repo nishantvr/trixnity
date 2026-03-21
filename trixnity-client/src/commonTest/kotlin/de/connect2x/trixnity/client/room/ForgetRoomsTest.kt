@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import io.kotest.matchers.shouldBe
@@ -30,6 +32,7 @@ class ForgetRoomsTest : TrixnityBaseTest() {
     private val roomStateStore = getInMemoryRoomStateStore()
     private val roomAccountDataStore = getInMemoryRoomAccountDataStore()
     private val roomTimelineStore = getInMemoryRoomTimelineStore()
+    private val roomStickyEventStore = getInMemoryRoomStickyEventStore()
     private val roomOutboxMessageStore = getInMemoryRoomOutboxMessageStore()
     private val notificationStore = getInMemoryNotificationStore()
 
@@ -39,6 +42,7 @@ class ForgetRoomsTest : TrixnityBaseTest() {
         roomStateStore = roomStateStore,
         roomAccountDataStore = roomAccountDataStore,
         roomTimelineStore = roomTimelineStore,
+        roomStickyEventStore = roomStickyEventStore,
         roomOutboxMessageStore = roomOutboxMessageStore,
         notificationStore = notificationStore
     )

@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.store.repository.room
 
 import androidx.room.RoomDatabase
@@ -48,6 +50,7 @@ fun RepositoriesModule.Companion.room(databaseBuilder: RoomDatabase.Builder<Trix
             singleOf(::RoomSecretsRepository) { bind<SecretsRepository>() }
             singleOf(::RoomTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
             singleOf(::RoomTimelineEventRepository) { bind<TimelineEventRepository>() }
+            singleOf(::RoomStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
             singleOf(::RoomUserPresenceRepository) { bind<UserPresenceRepository>() }
             singleOf(::RoomNotificationRepository) { bind<NotificationRepository>() }
             singleOf(::RoomNotificationStateRepository) { bind<NotificationStateRepository>() }

@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.clientserverapi.server
 
 import dev.mokkery.*
@@ -90,7 +92,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-            this.body<String>() shouldBe """
+                        this.body<String>() shouldBe """
                 {
                   "content":{
                     "name":"a"
@@ -135,7 +137,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         assertSoftly(response) {
             this.status shouldBe HttpStatusCode.OK
             this.contentType() shouldBe ContentType.Application.Json.withCharset(Charsets.UTF_8)
-            this.body<String>() shouldBe """
+                        this.body<String>() shouldBe """
                 {
                     "content":{
                       "name":"a"
@@ -685,7 +687,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         everySuspend { handlerMock.sendStateEvent(any()) }
             .returns(SendEventResponse(EventId("event")))
         val response =
-            client.put("/_matrix/client/v3/rooms/!room:server/state/m.room.name/") {
+            client.put("/_matrix/client/v3/rooms/!room:server/state/m.room.name/?org.matrix.msc4354.sticky_duration_ms=60000") {
                 bearerAuth("token")
                 contentType(ContentType.Application.Json)
                 setBody("""{"name":"name"}""")
@@ -704,6 +706,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
                 it.endpoint.roomId shouldBe RoomId("!room:server")
                 it.endpoint.stateKey shouldBe ""
                 it.endpoint.type shouldBe "m.room.name"
+                it.endpoint.msc4354StickyDurationMs shouldBe 60000
                 it.requestBody shouldBe NameEventContent("name")
             })
         }
@@ -749,7 +752,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
         everySuspend { handlerMock.sendMessageEvent(any()) }
             .returns(SendEventResponse(EventId("event")))
         val response =
-            client.put("/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId") {
+            client.put("/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?org.matrix.msc4354.sticky_duration_ms=60000") {
                 bearerAuth("token")
                 contentType(ContentType.Application.Json)
                 setBody("""{"body":"someBody","msgtype":"m.text"}""")
@@ -768,6 +771,7 @@ class RoomsRoutesTest : TrixnityBaseTest() {
                 it.endpoint.roomId shouldBe RoomId("!room:server")
                 it.endpoint.txnId shouldBe "someTxnId"
                 it.endpoint.type shouldBe "m.room.message"
+                it.endpoint.msc4354StickyDurationMs shouldBe 60000
                 it.requestBody shouldBe RoomMessageEventContent.TextBased.Text("someBody")
             })
         }

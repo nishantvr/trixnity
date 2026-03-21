@@ -3,6 +3,7 @@ package de.connect2x.trixnity.client.store.repository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import de.connect2x.trixnity.client.store.*
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
@@ -131,6 +132,23 @@ class InMemoryTimelineEventRelationRepository : TimelineEventRelationRepository,
         content.update { value -> value.filterKeys { it.roomId != roomId } }
     }
 
+}
+
+@MSC4354
+class InMemoryStickyRoomEventRepository : StickyRoomEventRepository,
+    InMemoryMapRepository<RoomId, String, StickyRoomEvent>() {
+    override suspend fun deleteByRoomId(roomId: RoomId) {
+        content.update { it - roomId }
+    }
+
+    override suspend fun getExpiredKeys(nowMs: Long): Set<StickyRoomEventRepositoryKey> =
+        buildSet {
+            content.value.forEach { (roomId, byStickyKey) ->
+                byStickyKey.forEach { (stickyKey, value) ->
+                    if (value.endTimeMs <= nowMs) add(StickyRoomEventRepositoryKey(roomId, stickyKey))
+                }
+            }
+        }
 }
 
 class InMemoryMediaCacheMappingRepository : MediaCacheMappingRepository,

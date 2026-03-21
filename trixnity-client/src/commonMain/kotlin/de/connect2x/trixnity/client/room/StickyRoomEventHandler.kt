@@ -1,0 +1,118 @@
+package de.connect2x.trixnity.client.room
+
+import de.connect2x.lognity.api.logger.Logger
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import de.connect2x.trixnity.client.store.RoomStickyEventStore
+import de.connect2x.trixnity.client.store.TransactionManager
+import de.connect2x.trixnity.client.store.isEncrypted
+import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient
+import de.connect2x.trixnity.clientserverapi.client.SyncEvents
+import de.connect2x.trixnity.core.ClientEventEmitter.Priority
+import de.connect2x.trixnity.core.EventHandler
+import de.connect2x.trixnity.core.MSC4354
+import de.connect2x.trixnity.core.unsubscribeOnCompletion
+import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
+import de.connect2x.trixnity.core.model.events.MessageEventContent
+import de.connect2x.trixnity.core.model.events.StickyEventContent
+import kotlin.time.Clock
+
+private val log = Logger("de.connect2x.trixnity.client.room.StickyRoomEventHandler")
+
+@MSC4354
+class StickyRoomEventHandler(
+    private val api: MatrixClientServerApiClient,
+    private val roomStickyEventStore: RoomStickyEventStore,
+    private val roomEventEncryptionServices: List<RoomEventEncryptionService>,
+    private val tm: TransactionManager,
+    private val clock: Clock,
+) : EventHandler {
+    private var handlerScope: CoroutineScope? = null
+
+    override fun startInCoroutineScope(scope: CoroutineScope) {
+        handlerScope = scope
+        api.sync.subscribe(Priority.STORE_TIMELINE_EVENTS, ::handleSyncResponse).unsubscribeOnCompletion(scope)
+
+        scope.launch {
+            while (isActive) {
+                delay(60_000)
+                val nowMs = clock.now().toEpochMilliseconds()
+                tm.writeTransaction {
+                    roomStickyEventStore.deleteExpired(nowMs)
+                }
+            }
+        }
+    }
+
+    internal suspend fun handleSyncResponse(syncEvents: SyncEvents) {
+        val syncResponse = syncEvents.syncResponse
+        val nowMs = clock.now().toEpochMilliseconds()
+        syncResponse.room?.join?.entries?.forEach { room ->
+            val roomId = room.key
+            val stickySection = room.value.sticky ?: room.value.msc4354Sticky
+            if (stickySection != null) {
+                val events = stickySection.events.orEmpty()
+                log.debug { "start save ${events.size} sticky events in $roomId" }
+                val encryptedEvents = mutableListOf<RoomEvent.MessageEvent<*>>()
+                tm.writeTransaction {
+                    events.forEach { event ->
+                        val stickyKey = (event.content as? StickyEventContent)?.stickyKey
+                        if (stickyKey != null) {
+                            roomStickyEventStore.upsert(
+                                roomId = roomId,
+                                stickyKey = stickyKey,
+                                event = event,
+                                fetchedAtMs = nowMs,
+                                nowMs = nowMs,
+                            )
+                        } else if (event is RoomEvent.MessageEvent<*> && event.isEncrypted) {
+                            encryptedEvents += event
+                        }
+                    }
+                }
+
+                encryptedEvents.forEach { encryptedEvent ->
+                    val scope = handlerScope ?: return@forEach
+                    scope.launch {
+                        val decryptedContent: MessageEventContent? =
+                            roomEventEncryptionServices.decrypt(encryptedEvent)
+                                ?.getOrNull()
+                        val stickyKey = (decryptedContent as? StickyEventContent)?.stickyKey
+                        if (decryptedContent != null && stickyKey != null) {
+                            val decryptedEvent = RoomEvent.MessageEvent(
+                                content = decryptedContent,
+                                id = encryptedEvent.id,
+                                sender = encryptedEvent.sender,
+                                roomId = encryptedEvent.roomId,
+                                originTimestamp = encryptedEvent.originTimestamp,
+                                unsigned = encryptedEvent.unsigned,
+                                stickyData = encryptedEvent.stickyData,
+                            )
+                            val insertNowMs = clock.now().toEpochMilliseconds()
+                            tm.writeTransaction {
+                                roomStickyEventStore.upsert(
+                                    roomId = roomId,
+                                    stickyKey = stickyKey,
+                                    event = decryptedEvent,
+                                    fetchedAtMs = nowMs,
+                                    nowMs = insertNowMs,
+                                )
+                            }
+                        } else if (decryptedContent == null) {
+                            log.debug { "could not decrypt sticky event ${encryptedEvent.id} in $roomId" }
+                        }
+                    }
+                }
+                log.debug { "finished save ${events.size} sticky events in $roomId" }
+            }
+        }
+        syncResponse.room?.leave?.keys?.forEach { roomId ->
+            log.debug { "delete sticky events for left room $roomId" }
+            tm.writeTransaction {
+                roomStickyEventStore.deleteByRoomId(roomId)
+            }
+        }
+    }
+}

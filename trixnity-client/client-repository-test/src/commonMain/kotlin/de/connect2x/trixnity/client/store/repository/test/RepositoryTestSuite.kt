@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.store.repository.test
 
 import de.connect2x.trixnity.client.MatrixClientConfiguration
@@ -1556,6 +1558,96 @@ abstract class RepositoryTestSuite(
             cut.get(key1) shouldBe null
             cut.get(key2) shouldBe event2
             cut.get(key3) shouldBe null
+        }
+    }
+
+    @Test
+    fun `StickyRoomEventRepository - save get and delete`() = runTestWithSetup {
+        val cut = di.get<StickyRoomEventRepository>()
+        val roomId = RoomId("!room1:server")
+        val stickyKey1 = "sticky1"
+        val stickyKey2 = "sticky2"
+        val eventId1 = EventId("\$event1")
+        val eventId2 = EventId("\$event2")
+
+        val value1 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId1,
+                UserId("sender", "server"),
+                roomId,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+        val value2 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message2"),
+                eventId2,
+                UserId("sender", "server"),
+                roomId,
+                1234,
+            ),
+            fetchedAtMs = 2000,
+            stickyDurationTtlMs = null,
+        )
+
+        rtm.writeTransaction {
+            cut.save(roomId, stickyKey1, value1)
+            cut.save(roomId, stickyKey2, value2)
+            cut.get(roomId, stickyKey1) shouldBe value1
+            cut.get(roomId, stickyKey2) shouldBe value2
+
+            val all = cut.get(roomId)
+            all.keys shouldBe setOf(stickyKey1, stickyKey2)
+
+            cut.delete(roomId, stickyKey1)
+            cut.get(roomId, stickyKey1) shouldBe null
+            cut.get(roomId, stickyKey2) shouldBe value2
+        }
+    }
+
+    @Test
+    fun `StickyRoomEventRepository - deleteByRoomId`() = runTestWithSetup {
+        val cut = di.get<StickyRoomEventRepository>()
+        val room1 = RoomId("!room1:server")
+        val room2 = RoomId("!room2:server")
+        val stickyKey1 = "sticky1"
+        val stickyKey2 = "sticky2"
+        val eventId1 = EventId("\$event1")
+        val eventId2 = EventId("\$event2")
+
+        val value1 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId1,
+                UserId("sender", "server"),
+                room1,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+        val value2 = StickyRoomEvent(
+            event = MessageEvent(
+                TextBased.Text("message"),
+                eventId2,
+                UserId("sender", "server"),
+                room2,
+                1234,
+            ),
+            fetchedAtMs = 1000,
+            stickyDurationTtlMs = 999,
+        )
+
+        rtm.writeTransaction {
+            cut.save(room1, stickyKey1, value1)
+            cut.save(room2, stickyKey2, value2)
+
+            cut.deleteByRoomId(room1)
+            cut.get(room1, stickyKey1) shouldBe null
+            cut.get(room2, stickyKey2) shouldBe value2
         }
     }
 

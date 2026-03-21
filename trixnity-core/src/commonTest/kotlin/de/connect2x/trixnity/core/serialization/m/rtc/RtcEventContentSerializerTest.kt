@@ -31,8 +31,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlinx.serialization.ExperimentalSerializationApi
 
-@OptIn(MSC4143::class)
+@OptIn(MSC4143::class, ExperimentalSerializationApi::class)
 class RtcEventContentSerializerTest : TrixnityBaseTest() {
 
     private val json = createMatrixEventJson()
@@ -203,7 +204,13 @@ class RtcEventContentSerializerTest : TrixnityBaseTest() {
         assertEquals(UserId("@alice:example.org"), result.content.member?.claimedUserId)
         assertIs<RelatesTo.Reference>(result.content.relatesTo)
         assertEquals("livekit_multi_sfu", result.content.rtcTransports?.get(0)?.type)
-        assertEquals("xyzABCDEF0123", result.content.stickyKey)
+
+        val reEncoded = json.encodeToString(
+            MessageEventSerializer(EventContentSerializerMappings.default.message),
+            result
+        )
+        val reEncodedContent = json.decodeFromString<JsonElement>(reEncoded).jsonObject["content"]?.jsonObject
+        assertEquals("xyzABCDEF0123", reEncodedContent?.get("sticky_key")?.jsonPrimitive?.content)
     }
 
     @Test
@@ -284,7 +291,15 @@ class RtcEventContentSerializerTest : TrixnityBaseTest() {
         )
 
         assertIs<RtcMemberEventContent>(result.content)
-        assertEquals("xyzABCDEF0123", result.content.stickyKey)
+
+        val reEncoded = json.encodeToString(
+            MessageEventSerializer(EventContentSerializerMappings.default.message),
+            result
+        )
+        val reEncodedJson = json.decodeFromString<JsonElement>(reEncoded).jsonObject
+        val reEncodedContent = reEncodedJson["content"]?.jsonObject
+        assertEquals("m.rtc.member", reEncodedJson["type"]?.jsonPrimitive?.content)
+        assertEquals("xyzABCDEF0123", reEncodedContent?.get("sticky_key")?.jsonPrimitive?.content)
     }
 
     @Test

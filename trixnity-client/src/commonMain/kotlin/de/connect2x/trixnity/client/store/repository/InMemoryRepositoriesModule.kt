@@ -1,6 +1,10 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.store.repository
 
 import de.connect2x.trixnity.client.RepositoriesModule
+import org.koin.core.module.Module
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
@@ -31,6 +35,7 @@ fun RepositoriesModule.Companion.inMemory() = RepositoriesModule {
         singleOf<RoomStateRepository>(::InMemoryRoomStateRepository)
         singleOf<TimelineEventRepository>(::InMemoryTimelineEventRepository)
         singleOf<TimelineEventRelationRepository>(::InMemoryTimelineEventRelationRepository)
+        singleOf(::InMemoryStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
         singleOf<RoomOutboxMessageRepository>(::InMemoryRoomOutboxMessageRepository)
         singleOf<MediaCacheMappingRepository>(::InMemoryMediaCacheMappingRepository)
         singleOf<GlobalAccountDataRepository>(::InMemoryGlobalAccountDataRepository)

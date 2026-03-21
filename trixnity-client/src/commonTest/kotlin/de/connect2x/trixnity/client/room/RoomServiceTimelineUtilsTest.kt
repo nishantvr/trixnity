@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import de.connect2x.trixnity.client.*
@@ -50,6 +52,7 @@ class RoomServiceTimelineUtilsTest : TrixnityBaseTest() {
     private val roomStore = getInMemoryRoomStore()
     private val roomStateStore = getInMemoryRoomStateStore()
     private val roomTimelineStore = getInMemoryRoomTimelineStore()
+    private val roomStickyEventStore = getInMemoryRoomStickyEventStore()
 
     private val mediaServiceMock = MediaServiceMock()
     private val roomEventDecryptionServiceMock = RoomEventEncryptionServiceMock(true)
@@ -70,6 +73,7 @@ class RoomServiceTimelineUtilsTest : TrixnityBaseTest() {
             roomStateStore = roomStateStore,
             roomAccountDataStore = getInMemoryRoomAccountDataStore(),
             roomTimelineStore = roomTimelineStore,
+            roomStickyEventStore = roomStickyEventStore,
             roomOutboxMessageStore = getInMemoryRoomOutboxMessageStore(),
             roomEventEncryptionServices = listOf(roomEventDecryptionServiceMock),
             mediaService = mediaServiceMock,

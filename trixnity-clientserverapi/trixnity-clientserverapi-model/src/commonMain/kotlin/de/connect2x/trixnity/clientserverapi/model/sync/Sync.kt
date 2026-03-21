@@ -16,6 +16,7 @@ import kotlinx.serialization.modules.overwriteWith
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap
 import de.connect2x.trixnity.core.HttpMethod
 import de.connect2x.trixnity.core.HttpMethodType.GET
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.MatrixEndpoint
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
@@ -58,7 +59,9 @@ data class Sync(
         @SerialName("to_device") val toDevice: ToDevice? = null,
         @SerialName("device_lists") val deviceLists: DeviceLists? = null,
         @SerialName("device_one_time_keys_count") val oneTimeKeysCount: OneTimeKeysCount? = null,
-        @SerialName("device_unused_fallback_key_types") val unusedFallbackKeyTypes: UnusedFallbackKeyTypes? = null,
+        @SerialName("device_unused_fallback_key_types")
+        @JsonNames("org.matrix.msc2732.device_unused_fallback_key_types")
+        val unusedFallbackKeyTypes: UnusedFallbackKeyTypes? = null,
     ) {
 
         @Serializable
@@ -86,11 +89,16 @@ data class Sync(
                 @SerialName("state") val state: State? = null,
                 @SerialName("timeline") val timeline: Timeline? = null,
                 @SerialName("state_after") val stateAfter: State? = null,
+                @MSC4354 @SerialName("sticky") @JsonNames("msc4354_sticky") val sticky: Sticky? = null,
                 @SerialName("ephemeral") val ephemeral: Ephemeral? = null,
                 @SerialName("account_data") val accountData: RoomAccountData? = null,
                 @SerialName("unread_notifications") val unreadNotifications: UnreadNotificationCounts? = null,
                 @SerialName("unread_thread_notifications") val unreadThreadNotifications: Map<EventId, UnreadThreadNotificationCounts>? = null
             ) {
+                @MSC4354
+                val msc4354Sticky: Sticky?
+                    get() = sticky
+
                 @Serializable
                 data class RoomSummary(
                     @SerialName("m.heroes") val heroes: List<UserId>? = null,
@@ -101,6 +109,11 @@ data class Sync(
                 @Serializable
                 data class Ephemeral(
                     @SerialName("events") val events: List<@Contextual EphemeralEvent<*>>? = null
+                )
+
+                @Serializable
+                data class Sticky(
+                    @SerialName("events") val events: List<@Contextual RoomEvent<*>>? = null,
                 )
 
                 @Serializable
@@ -178,6 +191,7 @@ data class Sync(
 typealias OneTimeKeysCount = Map<KeyAlgorithm, Int>
 typealias UnusedFallbackKeyTypes = Set<KeyAlgorithm>
 
+@OptIn(MSC4354::class)
 fun Sync.Response.allEvents(): List<ClientEvent<*>> = buildList {
     toDevice?.events?.forEach { add(it) }
     accountData?.events?.forEach { add(it) }
@@ -186,6 +200,7 @@ fun Sync.Response.allEvents(): List<ClientEvent<*>> = buildList {
         joinedRoom.state?.events?.forEach { add(it) }
         joinedRoom.timeline?.events?.forEach { add(it) }
         joinedRoom.stateAfter?.events?.forEach { add(it) }
+        joinedRoom.sticky?.events?.forEach { add(it) }
         joinedRoom.ephemeral?.events?.forEach { add(it) }
         joinedRoom.accountData?.events?.forEach { add(it) }
     }

@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import kotlinx.coroutines.flow.first
@@ -15,6 +17,7 @@ class ForgetRoomServiceImpl(
     private val roomStateStore: RoomStateStore,
     private val roomAccountDataStore: RoomAccountDataStore,
     private val roomTimelineStore: RoomTimelineStore,
+    private val roomStickyEventStore: RoomStickyEventStore,
     private val roomOutboxMessageStore: RoomOutboxMessageStore,
     private val notificationStore: NotificationStore,
 ) : ForgetRoomService {
@@ -25,6 +28,7 @@ class ForgetRoomServiceImpl(
             roomStateStore.deleteByRoomId(roomId)
             roomAccountDataStore.deleteByRoomId(roomId)
             roomUserStore.deleteByRoomId(roomId)
+            roomStickyEventStore.deleteByRoomId(roomId)
             roomOutboxMessageStore.deleteByRoomId(roomId)
             notificationStore.deleteByRoomId(roomId)
         }

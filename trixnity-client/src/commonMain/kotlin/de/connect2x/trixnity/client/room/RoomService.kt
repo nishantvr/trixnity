@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import de.connect2x.lognity.api.logger.Logger
@@ -108,6 +110,12 @@ interface RoomService {
         config: GetTimelineEventsConfig.() -> Unit = {},
     ): Flow<Flow<Flow<TimelineEvent>>?>
 
+    @de.connect2x.trixnity.core.MSC4354
+    fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> // stickyKey -> event
+
+    @de.connect2x.trixnity.core.MSC4354
+    fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?>
+
     /**
      * Returns all timeline events from the moment this method is called. This also triggers decryption for each timeline event.
      *
@@ -200,6 +208,7 @@ class RoomServiceImpl(
     private val roomStateStore: RoomStateStore,
     private val roomAccountDataStore: RoomAccountDataStore,
     private val roomTimelineStore: RoomTimelineStore,
+    private val roomStickyEventStore: RoomStickyEventStore,
     private val roomOutboxMessageStore: RoomOutboxMessageStore,
     private val roomEventEncryptionServices: List<RoomEventEncryptionService>,
     private val mediaService: MediaService,
@@ -337,6 +346,24 @@ class RoomServiceImpl(
                 }
             }.distinctUntilChanged()
     }
+
+    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
+    override fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> =
+        roomStickyEventStore.get(roomId).map { byKey ->
+            byKey.mapValues { (_, stickyEventFlow) ->
+                stickyEventFlow.map { stickyEvent ->
+                    val nowMs = clock.now().toEpochMilliseconds()
+                    stickyEvent?.takeIf { it.endTimeMs == 0L || it.endTimeMs > nowMs }
+                }
+            }
+        }
+
+    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
+    override fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?> =
+        roomStickyEventStore.getByStickyKey(roomId, stickyKey).map { stickyEvent ->
+            val nowMs = clock.now().toEpochMilliseconds()
+            stickyEvent?.takeIf { it.endTimeMs == 0L || it.endTimeMs > nowMs }
+        }
 
     override fun getPreviousTimelineEvent(
         event: TimelineEvent,

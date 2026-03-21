@@ -2,6 +2,7 @@ package de.connect2x.trixnity.clientserverapi.model.sync
 
 import kotlinx.serialization.Serializable
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap.Companion.roomMapOf
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
@@ -65,8 +66,30 @@ class SyncResponseSerializerTest {
                 )
             )
         )
-        val syncResponseString =
-            $$"""{"next_batch":"next","rooms":{"join":{"!room":{"state":{"events":[{"content":{"foo":"foo"},"event_id":"$event","origin_server_ts":1234,"room_id":"!room","sender":"@sender:sender.org","state_key":"bar","type":"de.connect2x.custom"}]}}}}}"""
+                val syncResponseString = """
+                        {
+                            "next_batch": "next",
+                            "rooms": {
+                                "join": {
+                                    "!room": {
+                                        "state": {
+                                            "events": [
+                                                {
+                                                    "content": { "foo": "foo" },
+                                                    "event_id": "${'$'}event",
+                                                    "origin_server_ts": 1234,
+                                                    "room_id": "!room",
+                                                    "sender": "@sender:sender.org",
+                                                    "state_key": "bar",
+                                                    "type": "de.connect2x.custom"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                """.trimIndent()
         assertEquals(
             actual = json.encodeToString(serializer, syncResponse),
             expected = syncResponseString,
@@ -76,4 +99,85 @@ class SyncResponseSerializerTest {
             expected = syncResponse,
         )
     }
+
+        @Test
+        @OptIn(MSC4354::class)
+        fun supportStickyEventsSectionWithUnstableAliases() {
+                val json = createMatrixEventJson()
+                val serializer = SyncResponseSerializer(json, EventContentSerializerMappings.default)
+
+                val stickyAliasPayload = """
+                        {
+                            "next_batch": "next",
+                            "rooms": {
+                                "join": {
+                                    "!room": {
+                                        "sticky": {
+                                            "events": [
+                                                {
+                                                    "type": "m.room.message",
+                                                    "sender": "@sender:sender.org",
+                                                    "origin_server_ts": 1234,
+                                                    "event_id": "${'$'}event",
+                                                    "room_id": "!room",
+                                                    "content": {
+                                                        "msgtype": "m.text",
+                                                        "body": "hi",
+                                                        "m.mentions": {}
+                                                    },
+                                                    "sticky": { "duration_ms": 60000 }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                """.trimIndent()
+
+                val mscAliasPayload = """
+                        {
+                            "next_batch": "next",
+                            "rooms": {
+                                "join": {
+                                    "!room": {
+                                        "msc4354_sticky": {
+                                            "events": [
+                                                {
+                                                    "type": "m.room.message",
+                                                    "sender": "@sender:sender.org",
+                                                    "origin_server_ts": 1234,
+                                                    "event_id": "${'$'}event",
+                                                    "room_id": "!room",
+                                                    "content": {
+                                                        "msgtype": "m.text",
+                                                        "body": "hi",
+                                                        "m.mentions": {}
+                                                    },
+                                                    "msc4354_sticky": { "duration_ms": 60000 }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                """.trimIndent()
+
+                val decodedStickyAlias = json.decodeFromString(serializer, stickyAliasPayload)
+                val joinedStickyAlias = decodedStickyAlias.room?.join?.get(RoomId("!room"))
+                requireNotNull(joinedStickyAlias)
+                val stickyEvents1 = joinedStickyAlias.sticky?.events
+                requireNotNull(stickyEvents1)
+                require(stickyEvents1.size == 1)
+                require(stickyEvents1.single().stickyData?.durationMs == 60000L)
+
+                val decodedMscAlias = json.decodeFromString(serializer, mscAliasPayload)
+                val joinedMscAlias = decodedMscAlias.room?.join?.get(RoomId("!room"))
+                requireNotNull(joinedMscAlias)
+                val stickyEvents2 = joinedMscAlias.msc4354Sticky?.events
+                requireNotNull(stickyEvents2)
+                require(stickyEvents2.size == 1)
+                require(stickyEvents2.single().stickyData?.durationMs == 60000L)
+        }
 }

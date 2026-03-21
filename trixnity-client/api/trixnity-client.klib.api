@@ -382,6 +382,10 @@ abstract interface de.connect2x.trixnity.client.store.repository/ServerDataRepos
     open fun serializeKey(kotlin/Long): kotlin/String // de.connect2x.trixnity.client.store.repository/ServerDataRepository.serializeKey|serializeKey(kotlin.Long){}[0]
 }
 
+abstract interface de.connect2x.trixnity.client.store.repository/StickyRoomEventRepository : de.connect2x.trixnity.client.store.repository/DeleteByRoomIdMapRepository<de.connect2x.trixnity.core.model/RoomId, de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.client.store/StickyRoomEvent> { // de.connect2x.trixnity.client.store.repository/StickyRoomEventRepository|null[0]
+    open fun serializeKey(de.connect2x.trixnity.core.model/RoomId, de.connect2x.trixnity.core.model/EventId): kotlin/String // de.connect2x.trixnity.client.store.repository/StickyRoomEventRepository.serializeKey|serializeKey(de.connect2x.trixnity.core.model.RoomId;de.connect2x.trixnity.core.model.EventId){}[0]
+}
+
 abstract interface de.connect2x.trixnity.client.store.repository/TimelineEventRelationRepository : de.connect2x.trixnity.client.store.repository/DeleteByRoomIdMapRepository<de.connect2x.trixnity.client.store.repository/TimelineEventRelationKey, de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.client.store/TimelineEventRelation> { // de.connect2x.trixnity.client.store.repository/TimelineEventRelationRepository|null[0]
     open fun serializeKey(de.connect2x.trixnity.client.store.repository/TimelineEventRelationKey, de.connect2x.trixnity.core.model/EventId): kotlin/String // de.connect2x.trixnity.client.store.repository/TimelineEventRelationRepository.serializeKey|serializeKey(de.connect2x.trixnity.client.store.repository.TimelineEventRelationKey;de.connect2x.trixnity.core.model.EventId){}[0]
 }
@@ -2609,6 +2613,12 @@ final class de.connect2x.trixnity.client.room/RoomUpgradeHandler : de.connect2x.
     final fun startInCoroutineScope(kotlinx.coroutines/CoroutineScope) // de.connect2x.trixnity.client.room/RoomUpgradeHandler.startInCoroutineScope|startInCoroutineScope(kotlinx.coroutines.CoroutineScope){}[0]
 }
 
+final class de.connect2x.trixnity.client.room/StickyRoomEventHandler : de.connect2x.trixnity.core/EventHandler { // de.connect2x.trixnity.client.room/StickyRoomEventHandler|null[0]
+    constructor <init>(de.connect2x.trixnity.clientserverapi.client/MatrixClientServerApiClient, de.connect2x.trixnity.client.store/RoomStickyEventStore, de.connect2x.trixnity.client.store/TransactionManager, kotlin.time/Clock) // de.connect2x.trixnity.client.room/StickyRoomEventHandler.<init>|<init>(de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient;de.connect2x.trixnity.client.store.RoomStickyEventStore;de.connect2x.trixnity.client.store.TransactionManager;kotlin.time.Clock){}[0]
+
+    final fun startInCoroutineScope(kotlinx.coroutines/CoroutineScope) // de.connect2x.trixnity.client.room/StickyRoomEventHandler.startInCoroutineScope|startInCoroutineScope(kotlinx.coroutines.CoroutineScope){}[0]
+}
+
 final class de.connect2x.trixnity.client.room/TimelineEventHandlerImpl : de.connect2x.trixnity.client.room/TimelineEventHandler, de.connect2x.trixnity.core/EventHandler { // de.connect2x.trixnity.client.room/TimelineEventHandlerImpl|null[0]
     constructor <init>(de.connect2x.trixnity.clientserverapi.client/MatrixClientServerApiClient, de.connect2x.trixnity.client.store/RoomStore, de.connect2x.trixnity.client.store/RoomTimelineStore, kotlinx.serialization.json/Json, de.connect2x.trixnity.core.serialization.events/EventContentSerializerMappings, de.connect2x.trixnity.client/MatrixClientConfiguration, de.connect2x.trixnity.client.store/TransactionManager) // de.connect2x.trixnity.client.room/TimelineEventHandlerImpl.<init>|<init>(de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient;de.connect2x.trixnity.client.store.RoomStore;de.connect2x.trixnity.client.store.RoomTimelineStore;kotlinx.serialization.json.Json;de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings;de.connect2x.trixnity.client.MatrixClientConfiguration;de.connect2x.trixnity.client.store.TransactionManager){}[0]
 
@@ -2824,6 +2834,12 @@ final class de.connect2x.trixnity.client.store.repository/InMemorySecretsReposit
 
 final class de.connect2x.trixnity.client.store.repository/InMemoryServerDataRepository : de.connect2x.trixnity.client.store.repository/InMemoryMinimalRepository<kotlin/Long, de.connect2x.trixnity.client.store/ServerData>, de.connect2x.trixnity.client.store.repository/ServerDataRepository { // de.connect2x.trixnity.client.store.repository/InMemoryServerDataRepository|null[0]
     constructor <init>() // de.connect2x.trixnity.client.store.repository/InMemoryServerDataRepository.<init>|<init>(){}[0]
+}
+
+final class de.connect2x.trixnity.client.store.repository/InMemoryStickyRoomEventRepository : de.connect2x.trixnity.client.store.repository/InMemoryMapRepository<de.connect2x.trixnity.core.model/RoomId, de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.client.store/StickyRoomEvent>, de.connect2x.trixnity.client.store.repository/StickyRoomEventRepository { // de.connect2x.trixnity.client.store.repository/InMemoryStickyRoomEventRepository|null[0]
+    constructor <init>() // de.connect2x.trixnity.client.store.repository/InMemoryStickyRoomEventRepository.<init>|<init>(){}[0]
+
+    final suspend fun deleteByRoomId(de.connect2x.trixnity.core.model/RoomId) // de.connect2x.trixnity.client.store.repository/InMemoryStickyRoomEventRepository.deleteByRoomId|deleteByRoomId(de.connect2x.trixnity.core.model.RoomId){}[0]
 }
 
 final class de.connect2x.trixnity.client.store.repository/InMemoryTimelineEventRelationRepository : de.connect2x.trixnity.client.store.repository/InMemoryMapRepository<de.connect2x.trixnity.client.store.repository/TimelineEventRelationKey, de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.client.store/TimelineEventRelation>, de.connect2x.trixnity.client.store.repository/TimelineEventRelationRepository { // de.connect2x.trixnity.client.store.repository/InMemoryTimelineEventRelationRepository|null[0]
@@ -3400,6 +3416,18 @@ final class de.connect2x.trixnity.client.store/RoomStateStore : de.connect2x.tri
     final suspend fun save(de.connect2x.trixnity.core.model.events/ClientEvent.StateBaseEvent<*>, kotlin/Boolean = ...) // de.connect2x.trixnity.client.store/RoomStateStore.save|save(de.connect2x.trixnity.core.model.events.ClientEvent.StateBaseEvent<*>;kotlin.Boolean){}[0]
 }
 
+final class de.connect2x.trixnity.client.store/RoomStickyEventStore : de.connect2x.trixnity.client.store/Store { // de.connect2x.trixnity.client.store/RoomStickyEventStore|null[0]
+    constructor <init>(de.connect2x.trixnity.client.store.repository/StickyRoomEventRepository, de.connect2x.trixnity.client.store.repository/RepositoryTransactionManager, de.connect2x.trixnity.client/MatrixClientConfiguration, de.connect2x.trixnity.client.store.cache/ObservableCacheStatisticCollector, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock) // de.connect2x.trixnity.client.store/RoomStickyEventStore.<init>|<init>(de.connect2x.trixnity.client.store.repository.StickyRoomEventRepository;de.connect2x.trixnity.client.store.repository.RepositoryTransactionManager;de.connect2x.trixnity.client.MatrixClientConfiguration;de.connect2x.trixnity.client.store.cache.ObservableCacheStatisticCollector;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock){}[0]
+
+    final fun get(de.connect2x.trixnity.core.model/RoomId): kotlinx.coroutines.flow/Flow<kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, kotlinx.coroutines.flow/Flow<de.connect2x.trixnity.client.store/StickyRoomEvent?>>> // de.connect2x.trixnity.client.store/RoomStickyEventStore.get|get(de.connect2x.trixnity.core.model.RoomId){}[0]
+    final fun getByEventId(de.connect2x.trixnity.core.model/RoomId, de.connect2x.trixnity.core.model/EventId): kotlinx.coroutines.flow/Flow<de.connect2x.trixnity.client.store/StickyRoomEvent?> // de.connect2x.trixnity.client.store/RoomStickyEventStore.getByEventId|getByEventId(de.connect2x.trixnity.core.model.RoomId;de.connect2x.trixnity.core.model.EventId){}[0]
+    final suspend fun clearCache() // de.connect2x.trixnity.client.store/RoomStickyEventStore.clearCache|clearCache(){}[0]
+    final suspend fun deleteAll() // de.connect2x.trixnity.client.store/RoomStickyEventStore.deleteAll|deleteAll(){}[0]
+    final suspend fun deleteByRoomId(de.connect2x.trixnity.core.model/RoomId) // de.connect2x.trixnity.client.store/RoomStickyEventStore.deleteByRoomId|deleteByRoomId(de.connect2x.trixnity.core.model.RoomId){}[0]
+    final suspend fun replaceAll(de.connect2x.trixnity.core.model/RoomId, kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>>, kotlin/Long) // de.connect2x.trixnity.client.store/RoomStickyEventStore.replaceAll|replaceAll(de.connect2x.trixnity.core.model.RoomId;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent<*>>;kotlin.Long){}[0]
+    final suspend fun snapshot(de.connect2x.trixnity.core.model/RoomId): kotlin.collections/List<de.connect2x.trixnity.client.store/StickyRoomEvent> // de.connect2x.trixnity.client.store/RoomStickyEventStore.snapshot|snapshot(de.connect2x.trixnity.core.model.RoomId){}[0]
+}
+
 final class de.connect2x.trixnity.client.store/RoomStore : de.connect2x.trixnity.client.store/Store { // de.connect2x.trixnity.client.store/RoomStore|null[0]
     constructor <init>(de.connect2x.trixnity.client.store.repository/RoomRepository, de.connect2x.trixnity.client.store.repository/RepositoryTransactionManager, de.connect2x.trixnity.client/MatrixClientConfiguration, de.connect2x.trixnity.client.store.cache/ObservableCacheStatisticCollector, kotlinx.coroutines/CoroutineScope, kotlin.time/Clock) // de.connect2x.trixnity.client.store/RoomStore.<init>|<init>(de.connect2x.trixnity.client.store.repository.RoomRepository;de.connect2x.trixnity.client.store.repository.RepositoryTransactionManager;de.connect2x.trixnity.client.MatrixClientConfiguration;de.connect2x.trixnity.client.store.cache.ObservableCacheStatisticCollector;kotlinx.coroutines.CoroutineScope;kotlin.time.Clock){}[0]
 
@@ -3592,6 +3620,38 @@ final class de.connect2x.trixnity.client.store/ServerDataStore : de.connect2x.tr
     final suspend fun deleteAll() // de.connect2x.trixnity.client.store/ServerDataStore.deleteAll|deleteAll(){}[0]
     final suspend fun getServerData(): de.connect2x.trixnity.client.store/ServerData // de.connect2x.trixnity.client.store/ServerDataStore.getServerData|getServerData(){}[0]
     final suspend fun setServerData(de.connect2x.trixnity.client.store/ServerData) // de.connect2x.trixnity.client.store/ServerDataStore.setServerData|setServerData(de.connect2x.trixnity.client.store.ServerData){}[0]
+}
+
+final class de.connect2x.trixnity.client.store/StickyRoomEvent { // de.connect2x.trixnity.client.store/StickyRoomEvent|null[0]
+    constructor <init>(de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>, kotlin/Long, kotlin/Long? = ...) // de.connect2x.trixnity.client.store/StickyRoomEvent.<init>|<init>(de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent<*>;kotlin.Long;kotlin.Long?){}[0]
+
+    final val event // de.connect2x.trixnity.client.store/StickyRoomEvent.event|{}event[0]
+        final fun <get-event>(): de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*> // de.connect2x.trixnity.client.store/StickyRoomEvent.event.<get-event>|<get-event>(){}[0]
+    final val fetchedAtMs // de.connect2x.trixnity.client.store/StickyRoomEvent.fetchedAtMs|{}fetchedAtMs[0]
+        final fun <get-fetchedAtMs>(): kotlin/Long // de.connect2x.trixnity.client.store/StickyRoomEvent.fetchedAtMs.<get-fetchedAtMs>|<get-fetchedAtMs>(){}[0]
+    final val stickyDurationTtlMs // de.connect2x.trixnity.client.store/StickyRoomEvent.stickyDurationTtlMs|{}stickyDurationTtlMs[0]
+        final fun <get-stickyDurationTtlMs>(): kotlin/Long? // de.connect2x.trixnity.client.store/StickyRoomEvent.stickyDurationTtlMs.<get-stickyDurationTtlMs>|<get-stickyDurationTtlMs>(){}[0]
+
+    final fun component1(): de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*> // de.connect2x.trixnity.client.store/StickyRoomEvent.component1|component1(){}[0]
+    final fun component2(): kotlin/Long // de.connect2x.trixnity.client.store/StickyRoomEvent.component2|component2(){}[0]
+    final fun component3(): kotlin/Long? // de.connect2x.trixnity.client.store/StickyRoomEvent.component3|component3(){}[0]
+    final fun copy(de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*> = ..., kotlin/Long = ..., kotlin/Long? = ...): de.connect2x.trixnity.client.store/StickyRoomEvent // de.connect2x.trixnity.client.store/StickyRoomEvent.copy|copy(de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent<*>;kotlin.Long;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.client.store/StickyRoomEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.client.store/StickyRoomEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.client.store/StickyRoomEvent.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.client.store/StickyRoomEvent> { // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.client.store/StickyRoomEvent // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.client.store/StickyRoomEvent) // de.connect2x.trixnity.client.store/StickyRoomEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.client.store.StickyRoomEvent){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.client.store/StickyRoomEvent.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.client.store/StickyRoomEvent> // de.connect2x.trixnity.client.store/StickyRoomEvent.Companion.serializer|serializer(){}[0]
+    }
 }
 
 final class de.connect2x.trixnity.client.store/StoredCrossSigningKeys { // de.connect2x.trixnity.client.store/StoredCrossSigningKeys|null[0]
