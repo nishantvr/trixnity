@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import io.kotest.assertions.assertSoftly
@@ -50,18 +52,20 @@ class TimelineEventHandlerTest : TrixnityBaseTest() {
 
     private val roomStore = getInMemoryRoomStore()
     private val roomTimelineStore = getInMemoryRoomTimelineStore()
+    private val roomStickyEventStore = getInMemoryRoomStickyEventStore()
 
     private val apiConfig = PortableMockEngineConfig()
     private val api = mockMatrixClientServerApiClient(config = apiConfig)
 
-    // matrixJsonEndpoint supports "*" as a wildcard query parameter value.
-    // The GetEvents `filter` is JSON containing sets, so exact string comparison is flaky.
-    private val filter = "*"
+    // Hardcode the exact JSON filter string. This is intentionally brittle so the test fails
+    // if the filter is changed (e.g. when EventContentSerializerMappings changes).
+    private val filter = """{"types":["m.room.message","m.reaction","m.room.redaction","m.room.encrypted","m.key.verification.start","m.key.verification.ready","m.key.verification.done","m.key.verification.cancel","m.key.verification.accept","m.key.verification.key","m.key.verification.mac","m.call.invite","m.call.candidates","m.call.answer","m.call.hangup","m.call.negotiate","m.call.reject","m.call.select_answer","m.call.sdp_stream_metadata_changed","m.rtc.member","org.matrix.msc4143.rtc.member","m.room.avatar","m.room.canonical_alias","m.room.create","m.room.join_rules","m.room.member","m.room.name","m.room.pinned_events","m.room.power_levels","m.room.topic","m.room.encryption","m.room.history_visibility","m.room.third_party_invite","m.room.guest_access","m.room.server_acl","m.room.tombstone","m.policy.rule.user","m.policy.rule.room","m.policy.rule.server","m.space.parent","m.space.child","m.rtc.slot","org.matrix.msc4143.rtc.slot"]}"""
 
     private val cut = TimelineEventHandlerImpl(
         api,
         roomStore,
         roomTimelineStore,
+        roomStickyEventStore,
         createMatrixEventJson(),
         EventContentSerializerMappings.default,
         MatrixClientConfiguration(),

@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -196,6 +198,7 @@ fun createTrixnityBotModuleFactories(): List<ModuleFactory> = listOf(
                     roomStateStore = get(),
                     roomAccountDataStore = get(),
                     roomTimelineStore = get(),
+                    roomStickyEventStore = get(),
                     roomOutboxMessageStore = get(),
                     roomEventEncryptionServices = getAll(),
                     forgetRoomService = get(),

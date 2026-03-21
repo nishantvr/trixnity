@@ -1565,6 +1565,8 @@ abstract class RepositoryTestSuite(
     fun `StickyRoomEventRepository - save get and delete`() = runTestWithSetup {
         val cut = di.get<StickyRoomEventRepository>()
         val roomId = RoomId("!room1:server")
+        val stickyKey1 = "sticky1"
+        val stickyKey2 = "sticky2"
         val eventId1 = EventId("\$event1")
         val eventId2 = EventId("\$event2")
 
@@ -1592,17 +1594,17 @@ abstract class RepositoryTestSuite(
         )
 
         rtm.writeTransaction {
-            cut.save(roomId, eventId1, value1)
-            cut.save(roomId, eventId2, value2)
-            cut.get(roomId, eventId1) shouldBe value1
-            cut.get(roomId, eventId2) shouldBe value2
+            cut.save(roomId, stickyKey1, value1)
+            cut.save(roomId, stickyKey2, value2)
+            cut.get(roomId, stickyKey1) shouldBe value1
+            cut.get(roomId, stickyKey2) shouldBe value2
 
             val all = cut.get(roomId)
-            all.keys shouldBe setOf(eventId1, eventId2)
+            all.keys shouldBe setOf(stickyKey1, stickyKey2)
 
-            cut.delete(roomId, eventId1)
-            cut.get(roomId, eventId1) shouldBe null
-            cut.get(roomId, eventId2) shouldBe value2
+            cut.delete(roomId, stickyKey1)
+            cut.get(roomId, stickyKey1) shouldBe null
+            cut.get(roomId, stickyKey2) shouldBe value2
         }
     }
 
@@ -1611,6 +1613,8 @@ abstract class RepositoryTestSuite(
         val cut = di.get<StickyRoomEventRepository>()
         val room1 = RoomId("!room1:server")
         val room2 = RoomId("!room2:server")
+        val stickyKey1 = "sticky1"
+        val stickyKey2 = "sticky2"
         val eventId1 = EventId("\$event1")
         val eventId2 = EventId("\$event2")
 
@@ -1638,12 +1642,12 @@ abstract class RepositoryTestSuite(
         )
 
         rtm.writeTransaction {
-            cut.save(room1, eventId1, value1)
-            cut.save(room2, eventId2, value2)
+            cut.save(room1, stickyKey1, value1)
+            cut.save(room2, stickyKey2, value2)
 
             cut.deleteByRoomId(room1)
-            cut.get(room1, eventId1) shouldBe null
-            cut.get(room2, eventId2) shouldBe value2
+            cut.get(room1, stickyKey1) shouldBe null
+            cut.get(room2, stickyKey2) shouldBe value2
         }
     }
 

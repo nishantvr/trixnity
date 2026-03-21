@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.store.repository.indexeddb
 
 import de.connect2x.lognity.api.logger.Logger
@@ -5,7 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
 import de.connect2x.trixnity.client.RepositoriesModule
 import de.connect2x.trixnity.client.store.repository.*
-import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.idb.utils.IDBUtils
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
@@ -53,18 +54,13 @@ fun RepositoriesModule.Companion.indexedDB(databaseName: String = "trixnity"): R
         singleOf(::IndexedDBSecretsRepository) { bind<SecretsRepository>() }
         singleOf(::IndexedDBTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
         singleOf(::IndexedDBTimelineEventRepository) { bind<TimelineEventRepository>() }
-        installStickyRoomEventRepository()
+        singleOf(::IndexedDBStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
         singleOf(::IndexedDBUserPresenceRepository) { bind<UserPresenceRepository>() }
         singleOf(::IndexedDBNotificationRepository) { bind<NotificationRepository>() }
         singleOf(::IndexedDBNotificationStateRepository) { bind<NotificationStateRepository>() }
         singleOf(::IndexedDBNotificationUpdateRepository) { bind<NotificationUpdateRepository>() }
         singleOf(::IndexedDBMigrationRepository) { bind<MigrationRepository>() }
     }
-}
-
-@OptIn(MSC4354::class)
-private fun org.koin.core.module.Module.installStickyRoomEventRepository() {
-    singleOf(::IndexedDBStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
 }
 
 internal val allStoreNames = arrayOf(
@@ -104,7 +100,7 @@ internal val allStoreNames = arrayOf(
 )
 
 internal suspend fun createDatabase(databaseName: String) =
-    IDBUtils.openDatabase(databaseName, 10) { database, oldVersion, _ ->
+    IDBUtils.openDatabase(databaseName, 11) { database, oldVersion, _ ->
         IndexedDBAccountRepository.apply { migrate(database, oldVersion) }
         IndexedDBAuthenticationRepository.apply { migrate(database, oldVersion) }
         IndexedServerDataRepository.apply { migrate(database, oldVersion) }

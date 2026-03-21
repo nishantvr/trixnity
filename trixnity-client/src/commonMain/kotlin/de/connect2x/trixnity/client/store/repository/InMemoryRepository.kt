@@ -136,10 +136,19 @@ class InMemoryTimelineEventRelationRepository : TimelineEventRelationRepository,
 
 @MSC4354
 class InMemoryStickyRoomEventRepository : StickyRoomEventRepository,
-    InMemoryMapRepository<RoomId, EventId, StickyRoomEvent>() {
+    InMemoryMapRepository<RoomId, String, StickyRoomEvent>() {
     override suspend fun deleteByRoomId(roomId: RoomId) {
         content.update { it - roomId }
     }
+
+    override suspend fun getExpiredKeys(nowMs: Long): Set<StickyRoomEventRepositoryKey> =
+        buildSet {
+            content.value.forEach { (roomId, byStickyKey) ->
+                byStickyKey.forEach { (stickyKey, value) ->
+                    if (value.endTimeMs <= nowMs) add(StickyRoomEventRepositoryKey(roomId, stickyKey))
+                }
+            }
+        }
 }
 
 class InMemoryMediaCacheMappingRepository : MediaCacheMappingRepository,

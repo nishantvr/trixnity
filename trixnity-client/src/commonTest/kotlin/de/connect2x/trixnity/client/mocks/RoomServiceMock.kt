@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.mocks
 
 import de.connect2x.trixnity.client.flatten
@@ -78,6 +80,10 @@ class RoomServiceMock : RoomService {
     ): Flow<Flow<Flow<TimelineEvent>>?> {
         throw NotImplementedError()
     }
+
+    override fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> = flowOf(emptyMap())
+
+    override fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?> = flowOf(null)
 
     var returnGetTimelineEventsFromNowOn: Flow<TimelineEvent> = flowOf()
     override fun getTimelineEventsFromNowOn(

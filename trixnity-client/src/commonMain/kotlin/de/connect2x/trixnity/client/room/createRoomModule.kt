@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import de.connect2x.trixnity.client.key.KeyBackupService
@@ -58,9 +60,14 @@ fun createRoomModule() = module {
         named<TimelineEventHandlerImpl>()
     }
     @OptIn(MSC4354::class)
-    singleOf(::StickyRoomEventHandler) {
-        bind<EventHandler>()
-        named<StickyRoomEventHandler>()
+    single<EventHandler>(named<StickyRoomEventHandler>()) {
+        StickyRoomEventHandler(
+            api = get(),
+            roomStickyEventStore = get(),
+            roomEventEncryptionServices = getAll(),
+            tm = get(),
+            clock = get(),
+        )
     }
     singleOf(::ForgetRoomServiceImpl) {
         bind<ForgetRoomService>()
@@ -87,6 +94,7 @@ fun createRoomModule() = module {
             roomStateStore = get(),
             roomAccountDataStore = get(),
             roomTimelineStore = get(),
+            roomStickyEventStore = get(),
             roomOutboxMessageStore = get(),
             roomEventEncryptionServices = getAll(),
             forgetRoomService = get(),

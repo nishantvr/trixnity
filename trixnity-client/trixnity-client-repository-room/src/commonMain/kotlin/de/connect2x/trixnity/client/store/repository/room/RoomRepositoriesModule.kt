@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.store.repository.room
 
 import androidx.room.RoomDatabase
@@ -5,8 +7,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.job
 import de.connect2x.trixnity.client.RepositoriesModule
 import de.connect2x.trixnity.client.store.repository.*
-import de.connect2x.trixnity.core.MSC4354
-import org.koin.core.module.Module
 import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
@@ -50,7 +50,7 @@ fun RepositoriesModule.Companion.room(databaseBuilder: RoomDatabase.Builder<Trix
             singleOf(::RoomSecretsRepository) { bind<SecretsRepository>() }
             singleOf(::RoomTimelineEventRelationRepository) { bind<TimelineEventRelationRepository>() }
             singleOf(::RoomTimelineEventRepository) { bind<TimelineEventRepository>() }
-            installStickyRoomEventRepository()
+            singleOf(::RoomStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
             singleOf(::RoomUserPresenceRepository) { bind<UserPresenceRepository>() }
             singleOf(::RoomNotificationRepository) { bind<NotificationRepository>() }
             singleOf(::RoomNotificationStateRepository) { bind<NotificationStateRepository>() }
@@ -58,8 +58,3 @@ fun RepositoriesModule.Companion.room(databaseBuilder: RoomDatabase.Builder<Trix
             singleOf(::RoomMigrationRepository) { bind<MigrationRepository>() }
         }
     }
-
-@OptIn(MSC4354::class)
-private fun Module.installStickyRoomEventRepository() {
-    singleOf(::RoomStickyRoomEventRepository) { bind<StickyRoomEventRepository>() }
-}

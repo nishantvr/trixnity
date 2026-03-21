@@ -15,4 +15,6 @@ data class StickyRoomEvent(
     val fetchedAtMs: Long,
     @SerialName("sticky_duration_ttl_ms")
     val stickyDurationTtlMs: Long? = null,
+    @SerialName("end_time_ms")
+    val endTimeMs: Long = 0,
 )

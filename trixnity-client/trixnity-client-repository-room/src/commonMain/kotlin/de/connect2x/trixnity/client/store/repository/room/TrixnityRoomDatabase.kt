@@ -39,7 +39,7 @@ import androidx.room.migration.AutoMigrationSpec
         RoomNotificationUpdate::class,
         RoomMigration::class,
     ],
-    version = 9, // tick this value when any entity classes change
+    version = 10, // tick this value when any entity classes change
     autoMigrations = [
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
@@ -47,6 +47,7 @@ import androidx.room.migration.AutoMigrationSpec
         AutoMigration(from = 6, to = 7, spec = TrixnityRoomDatabase.Delete6to7MigrationSpec::class),
         AutoMigration(from = 7, to = 8, spec = TrixnityRoomDatabase.Delete7to8MigrationSpec::class),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
     exportSchema = true,
 )

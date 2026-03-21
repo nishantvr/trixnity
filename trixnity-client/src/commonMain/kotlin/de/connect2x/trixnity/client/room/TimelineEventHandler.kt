@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import de.connect2x.lognity.api.logger.Logger
@@ -45,6 +47,7 @@ class TimelineEventHandlerImpl(
     private val api: MatrixClientServerApiClient,
     private val roomStore: RoomStore,
     private val roomTimelineStore: RoomTimelineStore,
+    private val roomStickyEventStore: RoomStickyEventStore,
     private val json: Json,
     private val mappings: EventContentSerializerMappings,
     private val config: MatrixClientConfiguration,
@@ -297,12 +300,14 @@ class TimelineEventHandlerImpl(
             if (redactedBecause != null && redactedBecause != event) {
                 log.debug { "redact new event with id ${redactedBecause.content.redacts} in room ${redactedBecause.roomId}" }
                 redactionEvents.remove(event.id)
+                roomStickyEventStore.deleteByEventId(redactedBecause.roomId, redactedBecause.content.redacts)
                 event.redact(redactedBecause)
             } else event
         }
         redactionEvents
             .forEach { (_, redactionEvent) ->
                 val roomId = redactionEvent.roomId
+                roomStickyEventStore.deleteByEventId(roomId, redactionEvent.content.redacts)
                 roomTimelineStore.update(redactionEvent.content.redacts, roomId) { oldTimelineEvent ->
                     if (oldTimelineEvent != null) {
                         log.debug { "redact existing event with id ${redactionEvent.content.redacts} in room $roomId" }

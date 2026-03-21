@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+
 package de.connect2x.trixnity.client.room
 
 import io.kotest.assertions.assertSoftly
@@ -52,6 +54,7 @@ class RoomServiceTest : TrixnityBaseTest() {
     private val roomStore = getInMemoryRoomStore()
     private val roomOutboxMessageStore = getInMemoryRoomOutboxMessageStore()
     private val roomTimelineStore = getInMemoryRoomTimelineStore()
+    private val roomStickyEventStore = getInMemoryRoomStickyEventStore()
 
     private val mediaServiceMock = MediaServiceMock()
     private val roomEventDecryptionServiceMock = RoomEventEncryptionServiceMock()
@@ -65,6 +68,7 @@ class RoomServiceTest : TrixnityBaseTest() {
         roomStateStore = getInMemoryRoomStateStore(),
         roomAccountDataStore = getInMemoryRoomAccountDataStore(),
         roomTimelineStore = roomTimelineStore,
+        roomStickyEventStore = roomStickyEventStore,
         roomOutboxMessageStore = roomOutboxMessageStore,
         roomEventEncryptionServices = listOf(roomEventDecryptionServiceMock),
         mediaService = mediaServiceMock,
