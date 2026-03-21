@@ -9,14 +9,8 @@ import de.connect2x.trixnity.core.model.events.UnsignedRoomEventData.UnsignedSta
 
 @MSC4354
 val RoomEvent<*>.sticky: StickyEventData?
-    get() = when (this) {
-        is MessageEvent<*> -> stickyData ?: msc4354StickyData
-        is StateEvent<*> -> stickyData ?: msc4354StickyData
-    }
+    get() = stickyData
 
 @MSC4354
 val UnsignedRoomEventData.stickyDurationTtlMs: Long?
-    get() = when (this) {
-        is UnsignedMessageEventData -> stickyDurationTtlMsData ?: msc4354StickyDurationTtlMsData
-        is UnsignedStateEventData -> stickyDurationTtlMsData ?: msc4354StickyDurationTtlMsData
-    }
+    get() = stickyDurationTtlMsData

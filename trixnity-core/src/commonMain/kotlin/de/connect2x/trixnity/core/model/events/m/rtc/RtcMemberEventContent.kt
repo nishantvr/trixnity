@@ -4,11 +4,14 @@ import de.connect2x.trixnity.core.MSC4143
 import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.model.events.MessageEventContent
+import de.connect2x.trixnity.core.model.events.StickyEventContent
 import de.connect2x.trixnity.core.model.events.m.Mentions
 import de.connect2x.trixnity.core.model.events.m.RelatesTo
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 /**
  * MatrixRTC membership content.
@@ -28,11 +31,10 @@ data class RtcMemberEventContent(
     @SerialName("rtc_transports")
     val rtcTransports: List<RtcTransport>? = null,
     @MSC4354
-    @SerialName("sticky_key")
-    val stickyKey: String? = null,
-    @MSC4354
+    @property:OptIn(ExperimentalSerializationApi::class)
+    @JsonNames("sticky_key")
     @SerialName("msc4354_sticky_key")
-    val msc4354StickyKey: String? = null,
+    override val stickyKey: String? = null,
     @SerialName("versions")
     val versions: List<String>? = null,
     @SerialName("disconnect_reason")
@@ -41,14 +43,10 @@ data class RtcMemberEventContent(
     val disconnected: Boolean? = null,
     @SerialName("m.relates_to")
     override val relatesTo: RelatesTo? = null,
-) : MessageEventContent {
+) : MessageEventContent, StickyEventContent {
 
     override val mentions: Mentions? = null
     override val externalUrl: String? = null
-
-    @MSC4354
-    val resolvedStickyKey: String?
-        get() = stickyKey ?: msc4354StickyKey
 
     @MSC4143
     @Serializable

@@ -6,6 +6,7 @@ import kotlinx.serialization.descriptors.buildClassSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.*
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.UserId
@@ -34,6 +35,7 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
         val roomId: RoomId
         val sender: UserId
         val unsigned: UnsignedData?
+        val stickyData: StickyEventData?
 
         @Serializable
         data class PersistentMessageDataUnitV1<C : MessageEventContent>(
@@ -46,7 +48,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("prev_events") override val prevEvents: @Serializable(with = EventHashPairListSerializer::class) List<@Contextual EventHashPair>,
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("sender") override val sender: UserId,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentMessageDataUnit<C>, PersistentDataUnitV1<C>
 
         @Serializable
@@ -61,7 +68,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("sender") override val sender: UserId,
             @SerialName("state_key") val stateKey: String,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentStateDataUnit<C>, PersistentDataUnitV1<C>
 
         data class EventHashPair(
@@ -107,6 +119,7 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
         val roomId: RoomId
         val sender: UserId
         val unsigned: UnsignedData?
+        val stickyData: StickyEventData?
 
         @Serializable
         data class PersistentMessageDataUnitV3<C : MessageEventContent>(
@@ -118,7 +131,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("prev_events") override val prevEvents: List<EventId>,
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("sender") override val sender: UserId,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentMessageDataUnit<C>, PersistentDataUnitV3<C>
 
         @Serializable
@@ -132,7 +150,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("sender") override val sender: UserId,
             @SerialName("state_key") val stateKey: String,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentStateDataUnit<C>, PersistentDataUnitV3<C>
     }
 
@@ -145,6 +168,7 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
         val roomId: RoomId?
         val sender: UserId
         val unsigned: UnsignedData?
+        val stickyData: StickyEventData?
 
         @Serializable
         data class PersistentMessageDataUnitV12<C : MessageEventContent>(
@@ -156,7 +180,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("prev_events") override val prevEvents: List<EventId>,
             @SerialName("room_id") override val roomId: RoomId,
             @SerialName("sender") override val sender: UserId,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentMessageDataUnit<C>, PersistentDataUnitV12<C>
 
         @Serializable
@@ -170,7 +199,12 @@ sealed interface PersistentDataUnit<C : EventContent> : Event<C> {
             @SerialName("room_id") override val roomId: RoomId? = null,
             @SerialName("sender") override val sender: UserId,
             @SerialName("state_key") val stateKey: String,
-            @SerialName("unsigned") override val unsigned: UnsignedData? = null
+            @SerialName("unsigned") override val unsigned: UnsignedData? = null,
+            @MSC4354
+            @OptIn(ExperimentalSerializationApi::class)
+            @JsonNames("sticky")
+            @SerialName("msc4354_sticky")
+            override val stickyData: StickyEventData? = null,
         ) : PersistentStateDataUnit<C>, PersistentDataUnitV12<C>
     }
 
