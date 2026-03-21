@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Added MSC4354 sticky events support (sync model, store, handler, repositories)
+- Added MSC4354 sticky events support
 
 ### Changed
 

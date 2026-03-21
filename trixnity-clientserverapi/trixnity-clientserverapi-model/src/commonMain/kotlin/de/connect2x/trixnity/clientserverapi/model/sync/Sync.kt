@@ -59,7 +59,9 @@ data class Sync(
         @SerialName("to_device") val toDevice: ToDevice? = null,
         @SerialName("device_lists") val deviceLists: DeviceLists? = null,
         @SerialName("device_one_time_keys_count") val oneTimeKeysCount: OneTimeKeysCount? = null,
-        @SerialName("device_unused_fallback_key_types") val unusedFallbackKeyTypes: UnusedFallbackKeyTypes? = null,
+        @SerialName("device_unused_fallback_key_types")
+        @JsonNames("org.matrix.msc2732.device_unused_fallback_key_types")
+        val unusedFallbackKeyTypes: UnusedFallbackKeyTypes? = null,
     ) {
 
         @Serializable
@@ -87,13 +89,16 @@ data class Sync(
                 @SerialName("state") val state: State? = null,
                 @SerialName("timeline") val timeline: Timeline? = null,
                 @SerialName("state_after") val stateAfter: State? = null,
-                @MSC4354 @SerialName("sticky") val sticky: Sticky? = null,
-                @MSC4354 @SerialName("msc4354_sticky") val msc4354Sticky: Sticky? = null,
+                @MSC4354 @SerialName("sticky") @JsonNames("msc4354_sticky") val sticky: Sticky? = null,
                 @SerialName("ephemeral") val ephemeral: Ephemeral? = null,
                 @SerialName("account_data") val accountData: RoomAccountData? = null,
                 @SerialName("unread_notifications") val unreadNotifications: UnreadNotificationCounts? = null,
                 @SerialName("unread_thread_notifications") val unreadThreadNotifications: Map<EventId, UnreadThreadNotificationCounts>? = null
             ) {
+                @MSC4354
+                val msc4354Sticky: Sticky?
+                    get() = sticky
+
                 @Serializable
                 data class RoomSummary(
                     @SerialName("m.heroes") val heroes: List<UserId>? = null,
@@ -195,7 +200,7 @@ fun Sync.Response.allEvents(): List<ClientEvent<*>> = buildList {
         joinedRoom.state?.events?.forEach { add(it) }
         joinedRoom.timeline?.events?.forEach { add(it) }
         joinedRoom.stateAfter?.events?.forEach { add(it) }
-        (joinedRoom.sticky ?: joinedRoom.msc4354Sticky)?.events?.forEach { add(it) }
+        joinedRoom.sticky?.events?.forEach { add(it) }
         joinedRoom.ephemeral?.events?.forEach { add(it) }
         joinedRoom.accountData?.events?.forEach { add(it) }
     }

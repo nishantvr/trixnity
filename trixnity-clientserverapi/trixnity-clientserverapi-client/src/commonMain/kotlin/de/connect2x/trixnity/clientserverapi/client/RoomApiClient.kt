@@ -140,6 +140,8 @@ interface RoomApiClient {
         roomId: RoomId,
         eventContent: StateEventContent,
         stateKey: String = "",
+        stickyDurationMs: Long? = null,
+        msc4354StickyDurationMs: Long? = null,
     ): Result<EventId>
 
     /**
@@ -149,6 +151,8 @@ interface RoomApiClient {
         roomId: RoomId,
         eventContent: MessageEventContent,
         txnId: String = Random.nextString(22),
+        stickyDurationMs: Long? = null,
+        msc4354StickyDurationMs: Long? = null,
     ): Result<EventId>
 
     /**
@@ -621,9 +625,20 @@ class RoomApiClientImpl(
         roomId: RoomId,
         eventContent: StateEventContent,
         stateKey: String,
+        stickyDurationMs: Long?,
+        msc4354StickyDurationMs: Long?,
     ): Result<EventId> {
         val eventType = contentMappings.state.contentType(eventContent)
-        return baseClient.request(SendStateEvent(roomId, eventType, stateKey), eventContent)
+        return baseClient.request(
+            SendStateEvent(
+                roomId = roomId,
+                type = eventType,
+                stateKey = stateKey,
+                stickyDurationMs = stickyDurationMs,
+                msc4354StickyDurationMs = msc4354StickyDurationMs,
+            ),
+            eventContent,
+        )
             .mapCatching { it.eventId }
     }
 
@@ -631,9 +646,20 @@ class RoomApiClientImpl(
         roomId: RoomId,
         eventContent: MessageEventContent,
         txnId: String,
+        stickyDurationMs: Long?,
+        msc4354StickyDurationMs: Long?,
     ): Result<EventId> {
         val eventType = contentMappings.message.contentType(eventContent)
-        return baseClient.request(SendMessageEvent(roomId, eventType, txnId), eventContent)
+        return baseClient.request(
+            SendMessageEvent(
+                roomId = roomId,
+                type = eventType,
+                txnId = txnId,
+                stickyDurationMs = stickyDurationMs,
+                msc4354StickyDurationMs = msc4354StickyDurationMs,
+            ),
+            eventContent,
+        )
             .mapCatching { it.eventId }
     }
 
