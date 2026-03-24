@@ -65,7 +65,6 @@ fun createRoomModule() = module {
             api = get(),
             roomStickyEventStore = get(),
             roomEventEncryptionServices = getAll(),
-            tm = get(),
             clock = get(),
         )
     }

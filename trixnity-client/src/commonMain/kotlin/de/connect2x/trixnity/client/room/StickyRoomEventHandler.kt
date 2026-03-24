@@ -3,10 +3,11 @@ package de.connect2x.trixnity.client.room
 import de.connect2x.lognity.api.logger.Logger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import de.connect2x.trixnity.client.store.RoomStickyEventStore
-import de.connect2x.trixnity.client.store.TransactionManager
+import de.connect2x.trixnity.client.store.StickyRoomEvent
 import de.connect2x.trixnity.client.store.isEncrypted
 import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import de.connect2x.trixnity.clientserverapi.client.SyncEvents
@@ -17,7 +18,9 @@ import de.connect2x.trixnity.core.unsubscribeOnCompletion
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
 import de.connect2x.trixnity.core.model.events.MessageEventContent
 import de.connect2x.trixnity.core.model.events.StickyEventContent
+import kotlin.math.min
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 private val log = Logger("de.connect2x.trixnity.client.room.StickyRoomEventHandler")
 
@@ -26,7 +29,6 @@ class StickyRoomEventHandler(
     private val api: MatrixClientServerApiClient,
     private val roomStickyEventStore: RoomStickyEventStore,
     private val roomEventEncryptionServices: List<RoomEventEncryptionService>,
-    private val tm: TransactionManager,
     private val clock: Clock,
 ) : EventHandler {
     private var handlerScope: CoroutineScope? = null
@@ -135,9 +137,7 @@ class StickyRoomEventHandler(
         }
         syncResponse.room?.leave?.keys?.forEach { roomId ->
             log.debug { "delete sticky events for left room $roomId" }
-            tm.writeTransaction {
-                roomStickyEventStore.deleteByRoomId(roomId)
-            }
+            roomStickyEventStore.deleteByRoomId(roomId)
         }
     }
 }

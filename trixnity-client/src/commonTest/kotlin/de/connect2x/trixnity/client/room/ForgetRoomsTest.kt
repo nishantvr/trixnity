@@ -23,6 +23,7 @@ import de.connect2x.trixnity.core.model.events.m.rtc.RtcMemberEventContent
 import de.connect2x.trixnity.test.utils.TrixnityBaseTest
 import de.connect2x.trixnity.test.utils.runTest
 import de.connect2x.trixnity.test.utils.testClock
+import kotlin.time.Instant
 import kotlin.test.Test
 
 class ForgetRoomsTest : TrixnityBaseTest() {
@@ -119,7 +120,7 @@ class ForgetRoomsTest : TrixnityBaseTest() {
         val stickyEvent = StickyRoomEvent(
             event = MessageEvent(
                 content = RtcMemberEventContent(slotId = "slot", stickyKey = stickyKey),
-                id = EventId("$sticky"),
+                id = EventId("${'$'}sticky"),
                 sender = UserId("sender", "server"),
                 roomId = room,
                 originTimestamp = 1234L,

@@ -111,10 +111,10 @@ interface RoomService {
         config: GetTimelineEventsConfig.() -> Unit = {},
     ): Flow<Flow<Flow<TimelineEvent>>?>
 
-    @de.connect2x.trixnity.core.MSC4354
+    @MSC4354
     fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> // stickyKey -> event
 
-    @de.connect2x.trixnity.core.MSC4354
+    @MSC4354
     fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?>
 
     /**

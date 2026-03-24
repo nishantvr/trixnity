@@ -10,7 +10,6 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.shouldBe
 import de.connect2x.trixnity.client.getInMemoryRoomStickyEventStore
 import de.connect2x.trixnity.client.mockMatrixClientServerApiClient
-import de.connect2x.trixnity.client.mocks.TransactionManagerMock
 import de.connect2x.trixnity.clientserverapi.client.SyncEvents
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap.Companion.roomMapOf
@@ -38,7 +37,6 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
         api = api,
         roomStickyEventStore = store,
         roomEventEncryptionServices = emptyList(),
-        tm = TransactionManagerMock(),
         clock = testScope.testClock,
     )
 
