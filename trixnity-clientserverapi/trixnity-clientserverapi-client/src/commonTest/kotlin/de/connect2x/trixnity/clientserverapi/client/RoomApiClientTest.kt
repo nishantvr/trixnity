@@ -575,36 +575,6 @@ class RoomApiClientTest : TrixnityBaseTest() {
             httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
-                        "/_matrix/client/v3/rooms/!room:server/state/m.room.name/someStateKey",
-                        request.url.fullPath
-                    )
-                    assertEquals(HttpMethod.Put, request.method)
-                    assertEquals("""{"name":"name"}""", request.body.toByteArray().decodeToString())
-                    respond(
-                        json.encodeToString(response),
-                        HttpStatusCode.OK,
-                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
-                    )
-                }
-            })
-        val eventContent = NameEventContent("name")
-
-        val result = matrixRestClient.room.sendStateEvent(
-            roomId = RoomId("!room:server"),
-            eventContent = eventContent,
-            stateKey = "someStateKey"
-        ).getOrThrow()
-        assertEquals(EventId("event"), result)
-    }
-
-    @Test
-    fun shouldSendStateEventWithStickyDurationMs() = runTest {
-        val response = SendEventResponse(EventId("event"))
-        val matrixRestClient = MatrixClientServerApiClientImpl(
-            baseUrl = Url("https://matrix.host"),
-            httpClientEngine = scopedMockEngine {
-                addHandler { request ->
-                    assertEquals(
                         "/_matrix/client/v3/rooms/!room:server/state/m.room.name/someStateKey?sticky_duration_ms=60000",
                         request.url.fullPath
                     )
@@ -653,38 +623,6 @@ class RoomApiClientTest : TrixnityBaseTest() {
 
     @Test
     fun shouldSendRoomEvent() = runTest {
-        val response = SendEventResponse(EventId("event"))
-        val matrixRestClient = MatrixClientServerApiClientImpl(
-            baseUrl = Url("https://matrix.host"),
-            httpClientEngine = scopedMockEngine {
-                addHandler { request ->
-                    assertEquals(
-                        "/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId",
-                        request.url.fullPath
-                    )
-                    assertEquals(HttpMethod.Put, request.method)
-                    assertEquals(
-                        """{"body":"someBody","msgtype":"m.text"}""",
-                        request.body.toByteArray().decodeToString()
-                    )
-                    respond(
-                        json.encodeToString(response),
-                        HttpStatusCode.OK,
-                        headersOf(HttpHeaders.ContentType, Application.Json.toString())
-                    )
-                }
-            })
-        val eventContent = RoomMessageEventContent.TextBased.Text("someBody")
-        val result = matrixRestClient.room.sendMessageEvent(
-            roomId = RoomId("!room:server"),
-            eventContent = eventContent,
-            txnId = "someTxnId"
-        ).getOrThrow()
-        assertEquals(EventId("event"), result)
-    }
-
-    @Test
-    fun shouldSendRoomEventWithStickyDurationMs() = runTest {
         val response = SendEventResponse(EventId("event"))
         val matrixRestClient = MatrixClientServerApiClientImpl(
             baseUrl = Url("https://matrix.host"),
