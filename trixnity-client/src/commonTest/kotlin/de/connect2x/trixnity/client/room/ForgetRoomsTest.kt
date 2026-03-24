@@ -1,4 +1,4 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+@file:OptIn(de.connect2x.trixnity.core.MSC4354::class, de.connect2x.trixnity.core.MSC4143::class)
 
 package de.connect2x.trixnity.client.room
 
@@ -13,11 +13,13 @@ import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomAccountDataEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
+import de.connect2x.trixnity.core.model.events.StickyEventData
 import de.connect2x.trixnity.core.model.events.m.FullyReadEventContent
 import de.connect2x.trixnity.core.model.events.m.RelationType
 import de.connect2x.trixnity.core.model.events.m.room.MemberEventContent
 import de.connect2x.trixnity.core.model.events.m.room.Membership
 import de.connect2x.trixnity.core.model.events.m.room.RoomMessageEventContent
+import de.connect2x.trixnity.core.model.events.m.rtc.RtcMemberEventContent
 import de.connect2x.trixnity.test.utils.TrixnityBaseTest
 import de.connect2x.trixnity.test.utils.runTest
 import de.connect2x.trixnity.test.utils.testClock
@@ -109,6 +111,26 @@ class ForgetRoomsTest : TrixnityBaseTest() {
                 testClock.now(),
             )
         }
+
+        val stickyKey = "sticky"
+        val startTime = testClock.now()
+        val durationMs = 60_000L
+        val endTime = Instant.fromEpochMilliseconds(startTime.toEpochMilliseconds() + durationMs)
+        val stickyEvent = StickyRoomEvent(
+            event = MessageEvent(
+                content = RtcMemberEventContent(slotId = "slot", stickyKey = stickyKey),
+                id = EventId("$sticky"),
+                sender = UserId("sender", "server"),
+                roomId = room,
+                originTimestamp = 1234L,
+                sticky = StickyEventData(durationMs = durationMs),
+            ),
+            startTime = startTime,
+            endTime = endTime,
+        )
+        roomStickyEventStore.save(room, stickyKey, stickyEvent)
+        roomStickyEventStore.getByStickyKey(room, stickyKey).first() shouldNotBe null
+
         notificationStore.update("notif") {
             StoredNotification.Message("s", room, EventId("notif"), setOf())
         }
@@ -138,6 +160,8 @@ class ForgetRoomsTest : TrixnityBaseTest() {
 
         roomOutboxMessageStore.get(room, "t1").first() shouldBe null
         notificationStore.getById("notif").first() shouldBe null
+
+        roomStickyEventStore.getByStickyKey(room, stickyKey).first() shouldBe null
     }
 
     @Test

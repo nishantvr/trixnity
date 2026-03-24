@@ -2,11 +2,17 @@ package de.connect2x.trixnity.client.store.repository.room
 
 import androidx.room.*
 import kotlinx.serialization.encodeToString
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Contextual
 import kotlinx.serialization.json.Json
 import de.connect2x.trixnity.client.store.StickyRoomEvent
 import de.connect2x.trixnity.client.store.repository.StickyRoomEventRepositoryKey
 import de.connect2x.trixnity.client.store.repository.StickyRoomEventRepository
 import de.connect2x.trixnity.core.model.RoomId
+import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
+import kotlin.math.min
+import kotlin.time.Instant
 
 @Entity(
     tableName = "StickyRoomEvent",
@@ -35,7 +41,7 @@ interface StickyRoomEventDao {
     @Query("SELECT * FROM StickyRoomEvent WHERE roomId = :roomId AND eventId = :stickyKey LIMIT 1")
     suspend fun get(roomId: RoomId, stickyKey: String): RoomStickyRoomEvent?
 
-    @Query("SELECT roomId, eventId FROM StickyRoomEvent WHERE endTimeMs <= :nowMs")
+    @Query("SELECT roomId, eventId FROM StickyRoomEvent WHERE endTimeMs != 0 AND endTimeMs <= :nowMs")
     suspend fun getExpiredKeys(nowMs: Long): List<RoomStickyRoomEventKey>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -58,14 +64,43 @@ internal class RoomStickyRoomEventRepository(
 
     private val dao = db.stickyRoomEvent()
 
+    @Serializable
+    private data class LegacyStickyRoomEvent(
+        @Contextual
+        val event: RoomEvent<*>,
+        @SerialName("fetched_at_ms")
+        val fetchedAtMs: Long,
+        @SerialName("sticky_duration_ttl_ms")
+        val stickyDurationTtlMs: Long? = null,
+        @SerialName("end_time_ms")
+        val endTimeMs: Long = 0,
+    )
+
+    private fun decodeStickyRoomEvent(value: String): StickyRoomEvent =
+        try {
+            json.decodeFromString(value)
+        } catch (_: Exception) {
+            val legacy: LegacyStickyRoomEvent = json.decodeFromString(value)
+            val startTimeMs = min(legacy.fetchedAtMs, legacy.event.originTimestamp)
+            val endTime = legacy.endTimeMs
+                .takeIf { it != 0L }
+                ?.let(Instant::fromEpochMilliseconds)
+                ?: legacy.stickyDurationTtlMs?.let { ttl -> Instant.fromEpochMilliseconds(startTimeMs + ttl) }
+            StickyRoomEvent(
+                event = legacy.event,
+                startTime = Instant.fromEpochMilliseconds(startTimeMs),
+                endTime = endTime,
+            )
+        }
+
     override suspend fun get(firstKey: RoomId): Map<String, StickyRoomEvent> = withRoomRead {
         dao.getByRoomId(firstKey).associate { entity ->
-            entity.stickyKey to json.decodeFromString(entity.value)
+            entity.stickyKey to decodeStickyRoomEvent(entity.value)
         }
     }
 
     override suspend fun get(firstKey: RoomId, secondKey: String): StickyRoomEvent? = withRoomRead {
-        dao.get(firstKey, secondKey)?.let { entity -> json.decodeFromString(entity.value) }
+        dao.get(firstKey, secondKey)?.let { entity -> decodeStickyRoomEvent(entity.value) }
     }
 
     override suspend fun save(firstKey: RoomId, secondKey: String, value: StickyRoomEvent) = withRoomWrite {
@@ -73,7 +108,7 @@ internal class RoomStickyRoomEventRepository(
             RoomStickyRoomEvent(
                 roomId = firstKey,
                 stickyKey = secondKey,
-                endTimeMs = value.endTimeMs,
+                endTimeMs = value.endTime?.toEpochMilliseconds() ?: 0,
                 value = json.encodeToString(value),
             )
         )

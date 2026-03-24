@@ -1,4 +1,4 @@
-@file:OptIn(de.connect2x.trixnity.core.MSC4354::class)
+@file:OptIn(MSC4354::class)
 
 package de.connect2x.trixnity.client.room
 
@@ -17,6 +17,7 @@ import de.connect2x.trixnity.clientserverapi.model.room.GetEvents.Direction.BACK
 import de.connect2x.trixnity.clientserverapi.model.room.GetEvents.Direction.FORWARDS
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync
 import de.connect2x.trixnity.core.ClientEventEmitter.Priority
+import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.UserInfo
 import de.connect2x.trixnity.core.model.EventId
 import de.connect2x.trixnity.core.model.RoomId
@@ -347,22 +348,20 @@ class RoomServiceImpl(
             }.distinctUntilChanged()
     }
 
-    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
     override fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> =
         roomStickyEventStore.get(roomId).map { byKey ->
             byKey.mapValues { (_, stickyEventFlow) ->
                 stickyEventFlow.map { stickyEvent ->
-                    val nowMs = clock.now().toEpochMilliseconds()
-                    stickyEvent?.takeIf { it.endTimeMs == 0L || it.endTimeMs > nowMs }
+                    val now = clock.now()
+                    stickyEvent?.takeIf { it.endTime == null || it.endTime > now }
                 }
             }
         }
 
-    @OptIn(de.connect2x.trixnity.core.MSC4354::class)
     override fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?> =
         roomStickyEventStore.getByStickyKey(roomId, stickyKey).map { stickyEvent ->
-            val nowMs = clock.now().toEpochMilliseconds()
-            stickyEvent?.takeIf { it.endTimeMs == 0L || it.endTimeMs > nowMs }
+            val now = clock.now()
+            stickyEvent?.takeIf { it.endTime == null || it.endTime > now }
         }
 
     override fun getPreviousTimelineEvent(

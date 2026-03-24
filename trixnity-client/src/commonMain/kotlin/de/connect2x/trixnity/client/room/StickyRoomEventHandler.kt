@@ -39,16 +39,14 @@ class StickyRoomEventHandler(
             while (isActive) {
                 delay(60_000)
                 val nowMs = clock.now().toEpochMilliseconds()
-                tm.writeTransaction {
-                    roomStickyEventStore.deleteExpired(nowMs)
-                }
+                roomStickyEventStore.deleteExpired(nowMs)
             }
         }
     }
 
     internal suspend fun handleSyncResponse(syncEvents: SyncEvents) {
         val syncResponse = syncEvents.syncResponse
-        val nowMs = clock.now().toEpochMilliseconds()
+        val fetchedAt = clock.now()
         syncResponse.room?.join?.entries?.forEach { room ->
             val roomId = room.key
             val stickySection = room.value.sticky
@@ -56,20 +54,35 @@ class StickyRoomEventHandler(
                 val events = stickySection.events.orEmpty()
                 log.debug { "start save ${events.size} sticky events in $roomId" }
                 val encryptedEvents = mutableListOf<RoomEvent.MessageEvent<*>>()
-                tm.writeTransaction {
-                    events.forEach { event ->
-                        val stickyKey = (event.content as? StickyEventContent)?.stickyKey
-                        if (stickyKey != null) {
-                            roomStickyEventStore.upsert(
-                                roomId = roomId,
-                                stickyKey = stickyKey,
-                                event = event,
-                                fetchedAtMs = nowMs,
-                                nowMs = nowMs,
-                            )
-                        } else if (event is RoomEvent.MessageEvent<*> && event.isEncrypted) {
-                            encryptedEvents += event
+                events.forEach { event ->
+                    val stickyKey = (event.content as? StickyEventContent)?.stickyKey
+                    if (stickyKey != null) {
+                        // compute start/end and save into store
+                        val startTimeMs = min(fetchedAt.toEpochMilliseconds(), event.originTimestamp)
+                        val durationMs = event.sticky?.durationMs
+                        val clampedDurationMs = durationMs?.coerceAtMost(RoomStickyEventStore.MAX_STICKY_DURATION_MS)
+                        val endTime = clampedDurationMs?.let { Instant.fromEpochMilliseconds(startTimeMs + it) }
+                        val now = fetchedAt
+
+                        if (endTime != null && endTime <= now) {
+                            roomStickyEventStore.deleteByStickyKey(roomId, stickyKey)
+                        } else {
+                            val existing = roomStickyEventStore.getByStickyKey(roomId, stickyKey).first()
+                            if (existing == null || when {
+                                    existing.endTime == null -> false
+                                    endTime == null -> true
+                                    else -> endTime > existing.endTime
+                                }) {
+                                val stickyEvent = StickyRoomEvent(
+                                    event = event,
+                                    startTime = Instant.fromEpochMilliseconds(startTimeMs),
+                                    endTime = endTime,
+                                )
+                                roomStickyEventStore.save(roomId, stickyKey, stickyEvent)
+                            }
                         }
+                    } else if (event is RoomEvent.MessageEvent<*> && event.isEncrypted) {
+                        encryptedEvents += event
                     }
                 }
 
@@ -90,15 +103,27 @@ class StickyRoomEventHandler(
                                 unsigned = encryptedEvent.unsigned,
                                 sticky = encryptedEvent.sticky,
                             )
-                            val insertNowMs = clock.now().toEpochMilliseconds()
-                            tm.writeTransaction {
-                                roomStickyEventStore.upsert(
-                                    roomId = roomId,
-                                    stickyKey = stickyKey,
-                                    event = decryptedEvent,
-                                    fetchedAtMs = nowMs,
-                                    nowMs = insertNowMs,
-                                )
+                            val insertNow = clock.now()
+                            val startTimeMs = min(fetchedAt.toEpochMilliseconds(), decryptedEvent.originTimestamp)
+                            val durationMs = decryptedEvent.sticky?.durationMs
+                            val clampedDurationMs = durationMs?.coerceAtMost(RoomStickyEventStore.MAX_STICKY_DURATION_MS)
+                            val endTime = clampedDurationMs?.let { Instant.fromEpochMilliseconds(startTimeMs + it) }
+                            if (endTime != null && endTime <= insertNow) {
+                                roomStickyEventStore.deleteByStickyKey(roomId, stickyKey)
+                            } else {
+                                val existing = roomStickyEventStore.getByStickyKey(roomId, stickyKey).first()
+                                if (existing == null || when {
+                                        existing.endTime == null -> false
+                                        endTime == null -> true
+                                        else -> endTime > existing.endTime
+                                    }) {
+                                    val stickyEvent = StickyRoomEvent(
+                                        event = decryptedEvent,
+                                        startTime = Instant.fromEpochMilliseconds(startTimeMs),
+                                        endTime = endTime,
+                                    )
+                                    roomStickyEventStore.save(roomId, stickyKey, stickyEvent)
+                                }
                             }
                         } else if (decryptedContent == null) {
                             log.debug { "could not decrypt sticky event ${encryptedEvent.id} in $roomId" }

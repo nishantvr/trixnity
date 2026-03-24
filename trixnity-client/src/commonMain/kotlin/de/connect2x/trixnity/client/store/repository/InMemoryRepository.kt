@@ -145,7 +145,8 @@ class InMemoryStickyRoomEventRepository : StickyRoomEventRepository,
         buildSet {
             content.value.forEach { (roomId, byStickyKey) ->
                 byStickyKey.forEach { (stickyKey, value) ->
-                    if (value.endTimeMs <= nowMs) add(StickyRoomEventRepositoryKey(roomId, stickyKey))
+                    val endTimeMs = value.endTime?.toEpochMilliseconds() ?: 0
+                    if (endTimeMs != 0L && endTimeMs <= nowMs) add(StickyRoomEventRepositoryKey(roomId, stickyKey))
                 }
             }
         }

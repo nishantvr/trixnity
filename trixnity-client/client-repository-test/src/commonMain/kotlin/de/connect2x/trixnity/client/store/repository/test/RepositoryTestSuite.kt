@@ -1578,8 +1578,8 @@ abstract class RepositoryTestSuite(
                 roomId,
                 1234,
             ),
-            fetchedAtMs = 1000,
-            stickyDurationTtlMs = 999,
+            startTime = kotlin.time.Instant.fromEpochMilliseconds(1000),
+            endTime = kotlin.time.Instant.fromEpochMilliseconds(1999),
         )
         val value2 = StickyRoomEvent(
             event = MessageEvent(
@@ -1589,8 +1589,8 @@ abstract class RepositoryTestSuite(
                 roomId,
                 1234,
             ),
-            fetchedAtMs = 2000,
-            stickyDurationTtlMs = null,
+            startTime = kotlin.time.Instant.fromEpochMilliseconds(1234),
+            endTime = null,
         )
 
         rtm.writeTransaction {
@@ -1626,8 +1626,8 @@ abstract class RepositoryTestSuite(
                 room1,
                 1234,
             ),
-            fetchedAtMs = 1000,
-            stickyDurationTtlMs = 999,
+            startTime = kotlin.time.Instant.fromEpochMilliseconds(1000),
+            endTime = kotlin.time.Instant.fromEpochMilliseconds(1999),
         )
         val value2 = StickyRoomEvent(
             event = MessageEvent(
@@ -1637,8 +1637,8 @@ abstract class RepositoryTestSuite(
                 room2,
                 1234,
             ),
-            fetchedAtMs = 1000,
-            stickyDurationTtlMs = 999,
+            startTime = kotlin.time.Instant.fromEpochMilliseconds(1000),
+            endTime = kotlin.time.Instant.fromEpochMilliseconds(1999),
         )
 
         rtm.writeTransaction {

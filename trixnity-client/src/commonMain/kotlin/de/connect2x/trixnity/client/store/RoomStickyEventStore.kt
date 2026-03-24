@@ -17,6 +17,7 @@ import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
 import de.connect2x.trixnity.core.model.EventId
 import kotlin.time.Clock
 import kotlin.math.min
+import kotlin.time.Instant
 
 @MSC4354
 class RoomStickyEventStore(
@@ -40,18 +41,24 @@ class RoomStickyEventStore(
 
     override suspend fun clearCache() = deleteAll()
     override suspend fun deleteAll() {
-        stickyRoomEventCache.deleteAll()
+        repositoryTm.writeTransaction {
+            stickyRoomEventCache.deleteAll()
+        }
     }
 
     suspend fun deleteByRoomId(roomId: RoomId) {
-        stickyRoomEventCache.deleteByRoomId(roomId)
+        repositoryTm.writeTransaction {
+            stickyRoomEventCache.deleteByRoomId(roomId)
+        }
     }
 
     suspend fun deleteByStickyKey(roomId: RoomId, stickyKey: String) {
-        stickyRoomEventCache.set(
-            MapRepositoryCoroutinesCacheKey(roomId, stickyKey),
-            null,
-        )
+        repositoryTm.writeTransaction {
+            stickyRoomEventCache.set(
+                MapRepositoryCoroutinesCacheKey(roomId, stickyKey),
+                null,
+            )
+        }
     }
 
     suspend fun deleteByEventId(roomId: RoomId, eventId: EventId) {
@@ -71,7 +78,7 @@ class RoomStickyEventStore(
     fun getByStickyKey(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?> =
         stickyRoomEventCache.get(MapRepositoryCoroutinesCacheKey(roomId, stickyKey))
 
-    private companion object {
+    companion object {
         const val MAX_STICKY_DURATION_MS: Long = 3_600_000
     }
 
@@ -79,34 +86,18 @@ class RoomStickyEventStore(
      * Upserts a sticky event for a given [stickyKey].
      *
      * Semantics:
-     * - computes start time as `min(fetchedAtMs, origin_server_ts)`
+     * - computes start time as `min(fetchedAt, origin_server_ts)`
      * - clamps duration to 1h
      * - ignores/removes already-expired events
-     * - for the same key: keeps the entry with the later [StickyRoomEvent.endTimeMs]
+     * - for the same key: keeps the entry with the later end time (null = never expires)
      */
-    suspend fun upsert(roomId: RoomId, stickyKey: String, event: RoomEvent<*>, fetchedAtMs: Long, nowMs: Long) {
-        val startTimeMs = min(fetchedAtMs, event.originTimestamp)
-        val durationMs = event.sticky?.durationMs
-        val clampedDurationMs = durationMs?.coerceAtMost(MAX_STICKY_DURATION_MS)
-        val endTimeMs = clampedDurationMs?.let { startTimeMs + it } ?: 0
-
-        if (endTimeMs != 0L && endTimeMs <= nowMs) {
-            deleteByStickyKey(roomId, stickyKey)
-            return
-        }
-
-        val existing = getByStickyKey(roomId, stickyKey).first()
-        if (existing != null && endTimeMs <= existing.endTimeMs) return
-
-        stickyRoomEventCache.set(
-            MapRepositoryCoroutinesCacheKey(roomId, stickyKey),
-            StickyRoomEvent(
-                event = event,
-                fetchedAtMs = fetchedAtMs,
-                stickyDurationTtlMs = clampedDurationMs,
-                endTimeMs = endTimeMs,
+    suspend fun save(roomId: RoomId, stickyKey: String, stickyEvent: StickyRoomEvent) {
+        repositoryTm.writeTransaction {
+            stickyRoomEventCache.set(
+                MapRepositoryCoroutinesCacheKey(roomId, stickyKey),
+                stickyEvent,
             )
-        )
+        }
     }
 
     suspend fun deleteExpired(nowMs: Long) {
@@ -129,6 +120,6 @@ class RoomStickyEventStore(
     fun getByStickyKeyFiltered(roomId: RoomId, stickyKey: String, nowMs: () -> Long): Flow<StickyRoomEvent?> =
         getByStickyKey(roomId, stickyKey)
             .map { stickyEvent ->
-                stickyEvent?.takeIf { it.endTimeMs == 0L || it.endTimeMs > nowMs() }
+                stickyEvent?.takeIf { it.endTime == null || it.endTime.toEpochMilliseconds() > nowMs() }
             }
 }
