@@ -112,7 +112,7 @@ interface RoomService {
     ): Flow<Flow<Flow<TimelineEvent>>?>
 
     @MSC4354
-    fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>> // stickyKey -> event
+    fun getStickyEvents(roomId: RoomId): Flow<Map<String, Flow<StickyRoomEvent?>>>
 
     @MSC4354
     fun getStickyEvent(roomId: RoomId, stickyKey: String): Flow<StickyRoomEvent?>
