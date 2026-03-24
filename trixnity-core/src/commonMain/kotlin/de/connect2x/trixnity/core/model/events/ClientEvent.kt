@@ -27,7 +27,13 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
         val roomId: RoomId
         val originTimestamp: Long
         val unsigned: UnsignedRoomEventData?
+        @MSC4354
+        val sticky: StickyEventData?
+
+        @Deprecated("use sticky", ReplaceWith("sticky"))
+        @MSC4354
         val stickyData: StickyEventData?
+            get() = sticky
 
         /**
          * Matrix message event
@@ -47,7 +53,7 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @OptIn(ExperimentalSerializationApi::class)
             @JsonNames("sticky")
             @SerialName("msc4354_sticky")
-            override val stickyData: StickyEventData? = null,
+            override val sticky: StickyEventData? = null,
         ) : RoomEvent<C>
 
         /**
@@ -69,7 +75,7 @@ sealed interface ClientEvent<C : EventContent> : Event<C> {
             @OptIn(ExperimentalSerializationApi::class)
             @JsonNames("sticky")
             @SerialName("msc4354_sticky")
-            override val stickyData: StickyEventData? = null,
+            override val sticky: StickyEventData? = null,
         ) : RoomEvent<C>, StateBaseEvent<C>
     }
 

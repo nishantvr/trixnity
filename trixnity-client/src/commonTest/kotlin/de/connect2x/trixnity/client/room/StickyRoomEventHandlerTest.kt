@@ -50,7 +50,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 1,
-            stickyData = StickyEventData(durationMs = 10_000),
+            sticky = StickyEventData(durationMs = 10_000),
         )
 
         cut.handleSyncResponse(
@@ -82,7 +82,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 1,
-            stickyData = StickyEventData(durationMs = 10_000),
+            sticky = StickyEventData(durationMs = 10_000),
         )
         val event2 = MessageEvent(
             content = RtcMemberEventContent(slotId = "s", stickyKey = "k2"),
@@ -90,7 +90,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 2,
-            stickyData = StickyEventData(durationMs = 10_000),
+            sticky = StickyEventData(durationMs = 10_000),
         )
 
         cut.handleSyncResponse(
@@ -137,7 +137,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 1,
-            stickyData = StickyEventData(durationMs = 1_000),
+            sticky = StickyEventData(durationMs = 1_000),
         )
         val longer = MessageEvent(
             content = RtcMemberEventContent(slotId = "s", stickyKey = "k1"),
@@ -145,7 +145,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 1,
-            stickyData = StickyEventData(durationMs = 2_000),
+            sticky = StickyEventData(durationMs = 2_000),
         )
 
         cut.handleSyncResponse(
@@ -192,7 +192,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 0,
-            stickyData = StickyEventData(durationMs = 1),
+            sticky = StickyEventData(durationMs = 1),
         )
 
         cut.handleSyncResponse(
@@ -222,7 +222,7 @@ class StickyRoomEventHandlerTest : TrixnityBaseTest() {
             sender = alice,
             roomId = roomId,
             originTimestamp = 1,
-            stickyData = StickyEventData(durationMs = 10_000),
+            sticky = StickyEventData(durationMs = 10_000),
         )
         cut.handleSyncResponse(
             SyncEvents(

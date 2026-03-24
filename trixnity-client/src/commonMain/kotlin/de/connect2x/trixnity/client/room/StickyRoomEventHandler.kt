@@ -88,7 +88,7 @@ class StickyRoomEventHandler(
                                 roomId = encryptedEvent.roomId,
                                 originTimestamp = encryptedEvent.originTimestamp,
                                 unsigned = encryptedEvent.unsigned,
-                                stickyData = encryptedEvent.stickyData,
+                                sticky = encryptedEvent.sticky,
                             )
                             val insertNowMs = clock.now().toEpochMilliseconds()
                             tm.writeTransaction {
