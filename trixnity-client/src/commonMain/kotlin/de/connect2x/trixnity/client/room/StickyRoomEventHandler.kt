@@ -51,7 +51,7 @@ class StickyRoomEventHandler(
         val nowMs = clock.now().toEpochMilliseconds()
         syncResponse.room?.join?.entries?.forEach { room ->
             val roomId = room.key
-            val stickySection = room.value.sticky ?: room.value.msc4354Sticky
+            val stickySection = room.value.sticky
             if (stickySection != null) {
                 val events = stickySection.events.orEmpty()
                 log.debug { "start save ${events.size} sticky events in $roomId" }

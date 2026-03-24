@@ -32,8 +32,8 @@ data class RtcMemberEventContent(
     val rtcTransports: List<RtcTransport>? = null,
     @MSC4354
     @property:OptIn(ExperimentalSerializationApi::class)
-    @JsonNames("sticky_key")
-    @SerialName("msc4354_sticky_key")
+    @JsonNames("msc4354_sticky_key")
+    @SerialName("sticky_key")
     override val stickyKey: String? = null,
     @SerialName("versions")
     val versions: List<String>? = null,

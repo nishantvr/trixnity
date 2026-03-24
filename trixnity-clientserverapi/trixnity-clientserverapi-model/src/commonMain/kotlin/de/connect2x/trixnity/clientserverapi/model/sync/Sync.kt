@@ -60,7 +60,6 @@ data class Sync(
         @SerialName("device_lists") val deviceLists: DeviceLists? = null,
         @SerialName("device_one_time_keys_count") val oneTimeKeysCount: OneTimeKeysCount? = null,
         @SerialName("device_unused_fallback_key_types")
-        @JsonNames("org.matrix.msc2732.device_unused_fallback_key_types")
         val unusedFallbackKeyTypes: UnusedFallbackKeyTypes? = null,
     ) {
 
@@ -89,16 +88,16 @@ data class Sync(
                 @SerialName("state") val state: State? = null,
                 @SerialName("timeline") val timeline: Timeline? = null,
                 @SerialName("state_after") val stateAfter: State? = null,
-                @MSC4354 @SerialName("sticky") @JsonNames("msc4354_sticky") val sticky: Sticky? = null,
+                @MSC4354
+                @OptIn(ExperimentalSerializationApi::class)
+                @SerialName("sticky")
+                @JsonNames("msc4354_sticky")
+                val sticky: Sticky? = null,
                 @SerialName("ephemeral") val ephemeral: Ephemeral? = null,
                 @SerialName("account_data") val accountData: RoomAccountData? = null,
                 @SerialName("unread_notifications") val unreadNotifications: UnreadNotificationCounts? = null,
                 @SerialName("unread_thread_notifications") val unreadThreadNotifications: Map<EventId, UnreadThreadNotificationCounts>? = null
             ) {
-                @MSC4354
-                val msc4354Sticky: Sticky?
-                    get() = sticky
-
                 @Serializable
                 data class RoomSummary(
                     @SerialName("m.heroes") val heroes: List<UserId>? = null,
