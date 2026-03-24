@@ -629,13 +629,13 @@ class RoomApiClientImpl(
         msc4354StickyDurationMs: Long?,
     ): Result<EventId> {
         val eventType = contentMappings.state.contentType(eventContent)
+        val effectiveStickyDurationMs = stickyDurationMs ?: msc4354StickyDurationMs
         return baseClient.request(
             SendStateEvent(
                 roomId = roomId,
                 type = eventType,
                 stateKey = stateKey,
-                stickyDurationMs = stickyDurationMs,
-                msc4354StickyDurationMs = msc4354StickyDurationMs,
+                stickyDurationMs = effectiveStickyDurationMs,
             ),
             eventContent,
         )
@@ -650,13 +650,13 @@ class RoomApiClientImpl(
         msc4354StickyDurationMs: Long?,
     ): Result<EventId> {
         val eventType = contentMappings.message.contentType(eventContent)
+        val effectiveStickyDurationMs = stickyDurationMs ?: msc4354StickyDurationMs
         return baseClient.request(
             SendMessageEvent(
                 roomId = roomId,
                 type = eventType,
                 txnId = txnId,
-                stickyDurationMs = stickyDurationMs,
-                msc4354StickyDurationMs = msc4354StickyDurationMs,
+                stickyDurationMs = effectiveStickyDurationMs,
             ),
             eventContent,
         )

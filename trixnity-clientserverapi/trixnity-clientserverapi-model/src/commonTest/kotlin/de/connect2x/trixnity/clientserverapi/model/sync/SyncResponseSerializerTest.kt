@@ -1,6 +1,7 @@
 package de.connect2x.trixnity.clientserverapi.model.sync
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomMap.Companion.roomMapOf
 import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.EventId
@@ -91,8 +92,8 @@ class SyncResponseSerializerTest {
                         }
                 """.trimIndent()
         assertEquals(
-            actual = json.encodeToString(serializer, syncResponse),
-            expected = syncResponseString,
+            actual = Json.parseToJsonElement(json.encodeToString(serializer, syncResponse)),
+            expected = Json.parseToJsonElement(syncResponseString),
         )
         assertEquals(
             actual = json.decodeFromString(serializer, syncResponseString),

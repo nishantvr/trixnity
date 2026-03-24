@@ -605,7 +605,7 @@ class RoomApiClientTest : TrixnityBaseTest() {
             httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
-                        "/_matrix/client/v3/rooms/!room:server/state/m.room.name/someStateKey?org.matrix.msc4354.sticky_duration_ms=60000",
+                        "/_matrix/client/v3/rooms/!room:server/state/m.room.name/someStateKey?sticky_duration_ms=60000",
                         request.url.fullPath
                     )
                     assertEquals(HttpMethod.Put, request.method)
@@ -691,7 +691,7 @@ class RoomApiClientTest : TrixnityBaseTest() {
             httpClientEngine = scopedMockEngine {
                 addHandler { request ->
                     assertEquals(
-                        "/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?org.matrix.msc4354.sticky_duration_ms=60000",
+                        "/_matrix/client/v3/rooms/!room:server/send/m.room.message/someTxnId?sticky_duration_ms=60000",
                         request.url.fullPath
                     )
                     assertEquals(HttpMethod.Put, request.method)

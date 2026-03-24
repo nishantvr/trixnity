@@ -1,9 +1,18 @@
 package de.connect2x.trixnity.clientserverapi.server
 
+import io.ktor.http.Parameters
 import io.ktor.server.routing.*
+import de.connect2x.trixnity.core.MSC4354
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import de.connect2x.trixnity.api.server.matrixEndpoint
+import de.connect2x.trixnity.api.server.MatrixEndpointContext
+import de.connect2x.trixnity.clientserverapi.model.room.SendEventResponse
+import de.connect2x.trixnity.clientserverapi.model.room.SendMessageEvent
+import de.connect2x.trixnity.clientserverapi.model.room.SendStateEvent
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
+import de.connect2x.trixnity.core.model.events.MessageEventContent
+import de.connect2x.trixnity.core.model.events.StateEventContent
 
 internal fun Route.roomApiRoutes(
     handler: RoomApiHandler,
@@ -20,8 +29,26 @@ internal fun Route.roomApiRoutes(
     matrixEndpoint(json, contentMappings, handler::getRelationsByRelationType)
     matrixEndpoint(json, contentMappings, handler::getRelationsByRelationTypeAndEventType)
     matrixEndpoint(json, contentMappings, handler::getThreads)
-    matrixEndpoint(json, contentMappings, handler::sendStateEvent)
-    matrixEndpoint(json, contentMappings, handler::sendMessageEvent)
+
+    matrixEndpoint<SendStateEvent, StateEventContent, SendEventResponse>(json, contentMappings) {
+        handler.sendStateEvent(
+            MatrixEndpointContext(
+                endpoint = endpoint.normalizeStickyDurationAlias(call.request.queryParameters),
+                requestBody = requestBody,
+                call = call,
+            )
+        )
+    }
+    matrixEndpoint<SendMessageEvent, MessageEventContent, SendEventResponse>(json, contentMappings) {
+        handler.sendMessageEvent(
+            MatrixEndpointContext(
+                endpoint = endpoint.normalizeStickyDurationAlias(call.request.queryParameters),
+                requestBody = requestBody,
+                call = call,
+            )
+        )
+    }
+
     matrixEndpoint(json, contentMappings, handler::redactEvent)
     matrixEndpoint(json, contentMappings, handler::createRoom)
     matrixEndpoint(json, contentMappings, handler::setRoomAlias)
@@ -56,4 +83,24 @@ internal fun Route.roomApiRoutes(
     matrixEndpoint(json, contentMappings, handler::getHierarchy)
     matrixEndpoint(json, contentMappings, handler::timestampToEvent)
     matrixEndpoint(json, contentMappings, handler::getSummary)
+}
+
+private const val MSC4354_STICKY_DURATION_MS_UNSTABLE = "org.matrix.msc4354.sticky_duration_ms"
+
+@OptIn(MSC4354::class)
+private fun SendStateEvent.normalizeStickyDurationAlias(queryParameters: Parameters): SendStateEvent {
+    if (stickyDurationMs != null) return this
+    val raw = queryParameters[MSC4354_STICKY_DURATION_MS_UNSTABLE] ?: return this
+    val parsed = raw.toLongOrNull()
+        ?: throw SerializationException("invalid $MSC4354_STICKY_DURATION_MS_UNSTABLE: '$raw'")
+    return copy(stickyDurationMs = parsed)
+}
+
+@OptIn(MSC4354::class)
+private fun SendMessageEvent.normalizeStickyDurationAlias(queryParameters: Parameters): SendMessageEvent {
+    if (stickyDurationMs != null) return this
+    val raw = queryParameters[MSC4354_STICKY_DURATION_MS_UNSTABLE] ?: return this
+    val parsed = raw.toLongOrNull()
+        ?: throw SerializationException("invalid $MSC4354_STICKY_DURATION_MS_UNSTABLE: '$raw'")
+    return copy(stickyDurationMs = parsed)
 }
