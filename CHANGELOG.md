@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-### Changed
+- Added MSC4354 sticky event models
+- Allow for setting the `login_hint` query-parameter for OAuth2 login requests
 
-- Update vodozemac bindings to 0.1.3
+### Changed
 
 ### Deprecated
 
@@ -19,7 +20,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Room not being marked as unread properly, when notifications for a room are turned off
+- Remove notifications of upgraded rooms
+
 ### Security
+
+## 5.4.0
+
+### Added
+
+- Added draftMessages to RoomService
+- Automatically join upgraded rooms when using timeline APIs
+
+### Fixed
+
+- Join without via parameter (e.g. for invites)
+- Fixed sync is blocked by room upgrade joins (possible rate limited)
+- Outbox retries not working
+- Exceptions, that are not MatrixServerExceptions being treated as such
+
+## 5.3.1
+
+### Fixed
+
+- Downgrade lognity due to performance regression and bugs
+
+## 5.3.0
+
+### Added
+
+- Added MSC4143 typed event content for `m.rtc.slot` and `m.rtc.member` with stable/unstable mappings
+
+### Changed
+
+- Skip unnecessary notification updates for redaction if the original notification does not exist.
+- Allow overriding existing mappings in EventContentSerializerMappings by type String.
+- Updated dependencies
+
+## 5.2.0
+
+### Added
+
+- Kotlin/WasmJs Support
+
+### Changed
+
+- Implement IndexedDB Repositories without juullabs indexeddb
+
+### Removed
+
+- Completely remove juullabs dependency
+
+### Fixed
+
+- Fixed `DirectRoomEventHandler` processing multiple membership events for the same room and user in a single batch
+
+## 5.1.2
+
+### Changed
+
+- Update vodozemac bindings to 0.1.3
 
 ## 5.1.1
 

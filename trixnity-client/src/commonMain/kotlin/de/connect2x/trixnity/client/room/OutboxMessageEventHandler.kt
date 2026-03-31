@@ -3,11 +3,6 @@ package de.connect2x.trixnity.client.room
 import de.connect2x.lognity.api.logger.Logger
 import de.connect2x.lognity.api.logger.error
 import de.connect2x.lognity.api.logger.warn
-import io.ktor.http.*
-import kotlinx.coroutines.*
-import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
-import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.selects.select
 import de.connect2x.trixnity.client.CurrentSyncState
 import de.connect2x.trixnity.client.MatrixClientConfiguration
 import de.connect2x.trixnity.client.flattenNotNull
@@ -25,9 +20,27 @@ import de.connect2x.trixnity.client.user.UserService
 import de.connect2x.trixnity.client.utils.retryLoop
 import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClient
 import de.connect2x.trixnity.clientserverapi.model.media.FileTransferProgress
-import de.connect2x.trixnity.core.*
+import de.connect2x.trixnity.core.EventHandler
+import de.connect2x.trixnity.core.MatrixServerException
+import de.connect2x.trixnity.core.UserInfo
 import de.connect2x.trixnity.core.model.RoomId
 import de.connect2x.trixnity.core.model.events.m.MarkedUnreadEventContent
+import de.connect2x.trixnity.core.subscribe
+import de.connect2x.trixnity.core.unsubscribeOnCompletion
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart.UNDISPATCHED
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -65,7 +78,12 @@ class OutboxMessageEventHandler(
         }
         if (removeOutboxMessages.isNotEmpty())
             tm.writeTransaction {
-                removeOutboxMessages.forEach { roomOutboxMessageStore.update(it.first, it.second) { null } }
+                removeOutboxMessages.forEach {
+                    roomOutboxMessageStore.update(
+                        it.first,
+                        it.second
+                    ) { null }
+                }
             }
     }
 
@@ -77,15 +95,17 @@ class OutboxMessageEventHandler(
             val alreadyProcessedOutboxMessages = mutableSetOf<RoomOutboxMessageRepositoryKey>()
             outboxMessages
                 .map { outbox ->
+                    alreadyProcessedOutboxMessages.removeAll(alreadyProcessedOutboxMessages - outbox.keys)
                     // we need to filterKeys twice, because input and output of flattenNotNull are not in sync, and we do not want to flatten unnecessary
+                    //(during the time of executing flattenNotNull an event might have been added to alreadyProcessedOutboxMessages)
                     outbox.filterKeys { !alreadyProcessedOutboxMessages.contains(it) }
                 }
                 .flattenNotNull()
                 .map { outbox ->
-                    alreadyProcessedOutboxMessages.removeAll(alreadyProcessedOutboxMessages - outbox.keys)
                     outbox.filterKeys { !alreadyProcessedOutboxMessages.contains(it) }
-                        .filterValues { it.sentAt == null && it.sendError == null }.values
-                        .also { alreadyProcessedOutboxMessages.addAll(outbox.keys) }
+                        .filterValues { it.sentAt == null && it.sendError == null && !it.isDraft }
+                        .also { alreadyProcessedOutboxMessages.addAll(it.keys) }
+                        .values
                 }
                 .collect { outboxMessages ->
                     val outboxMessagesGroupedByRoom = outboxMessages
@@ -103,10 +123,22 @@ class OutboxMessageEventHandler(
                                 } != null
                                 if (doesRoomExist) {
                                     for (outboxMessage in outboxMessagesInRoom) {
-                                        val sendMessage = async { sendOutboxMessage(outboxMessage, roomId) }
-                                        val checkCancelled = async { checkWhetherCancelled(outboxMessage) }
+                                        val sendMessage =
+                                            async { sendOutboxMessage(outboxMessage, roomId) }
+                                        val checkCancelled =
+                                            async { checkWhetherCancelled(outboxMessage) }
                                         select {
-                                            sendMessage.onAwait {}
+                                            sendMessage.onAwait {
+                                                if (it == null) {
+                                                    return@onAwait
+                                                }
+                                                alreadyProcessedOutboxMessages.remove(
+                                                    RoomOutboxMessageRepositoryKey(
+                                                        roomId,
+                                                        outboxMessage.transactionId
+                                                    )
+                                                )
+                                            }
                                             checkCancelled.onAwait {}
                                         }
                                         sendMessage.cancel()
@@ -126,11 +158,15 @@ class OutboxMessageEventHandler(
 
 
     private suspend fun checkWhetherCancelled(outboxMessage: RoomOutboxMessage<*>) {
-        roomOutboxMessageStore.getAsFlow(outboxMessage.roomId, outboxMessage.transactionId).first { it == null }
+        roomOutboxMessageStore.getAsFlow(outboxMessage.roomId, outboxMessage.transactionId)
+            .first { it == null }
         log.debug { "cancel sending of ${outboxMessage.transactionId}" }
     }
 
-    private suspend fun sendOutboxMessage(outboxMessage: RoomOutboxMessage<*>, roomId: RoomId) {
+    private suspend fun sendOutboxMessage(
+        outboxMessage: RoomOutboxMessage<*>,
+        roomId: RoomId
+    ): SendError? {
         val transactionId = outboxMessage.transactionId
         log.trace { "send outbox message (transactionId=${transactionId}, roomId=${outboxMessage.roomId})" }
         val canSendMessage = userService.canSendEvent(roomId, outboxMessage.content).first()
@@ -139,7 +175,7 @@ class OutboxMessageEventHandler(
             roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
                 it?.copy(sendError = SendError.NoEventPermission)
             }
-            return
+            return SendError.NoEventPermission
         }
         val originalContent = outboxMessage.content
         val uploader =
@@ -177,7 +213,7 @@ class OutboxMessageEventHandler(
             roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
                 it?.copy(sendError = sendError)
             }
-            return
+            return sendError
         }
         val contentResult = roomEventEncryptionServices.encrypt(uploadedContent, roomId)
 
@@ -187,15 +223,16 @@ class OutboxMessageEventHandler(
                 roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
                     it?.copy(sendError = SendError.EncryptionAlgorithmNotSupported)
                 }
-                return
+                return SendError.EncryptionAlgorithmNotSupported
             }
 
             contentResult.isFailure -> {
+                val sendError = SendError.EncryptionError(contentResult.exceptionOrNull()?.message)
                 log.warn(contentResult.exceptionOrNull()) { "cannot send message" }
                 roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
-                    it?.copy(sendError = SendError.EncryptionError(contentResult.exceptionOrNull()?.message))
+                    it?.copy(sendError = sendError)
                 }
-                return
+                return sendError
             }
 
             else -> contentResult.getOrThrow()
@@ -214,7 +251,7 @@ class OutboxMessageEventHandler(
             roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
                 it?.copy(sendError = sendError)
             }
-            return
+            return sendError
         }
         roomOutboxMessageStore.update(outboxMessage.roomId, transactionId) {
             it?.copy(sentAt = clock.now(), eventId = eventId)
@@ -228,7 +265,11 @@ class OutboxMessageEventHandler(
                         }
                 }
                 launch {
-                    api.room.setAccountData(MarkedUnreadEventContent(false), roomId, userInfo.userId)
+                    api.room.setAccountData(
+                        MarkedUnreadEventContent(false),
+                        roomId,
+                        userInfo.userId
+                    )
                         .onFailure { exception ->
                             log.warn(exception) { "could not reset unread for sent message $eventId in $roomId" }
                         }
@@ -238,6 +279,7 @@ class OutboxMessageEventHandler(
         log.trace {
             "finished send outbox message (transactionId=${transactionId}, roomId=${outboxMessage.roomId})"
         }
+        return null
     }
 }
 

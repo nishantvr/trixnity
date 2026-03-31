@@ -1,5 +1,5 @@
 // Klib ABI Dump
-// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, linuxX64, macosArm64, macosX64, mingwX64]
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, linuxX64, macosArm64, macosX64, mingwX64, wasmJs]
 // Rendering settings:
 // - Signature version: 2
 // - Show manifest properties: true
@@ -5626,66 +5626,31 @@ final class de.connect2x.trixnity.clientserverapi.model.room/InviteUser : de.con
 }
 
 final class de.connect2x.trixnity.clientserverapi.model.room/JoinRoom : de.connect2x.trixnity.core/MatrixEndpoint<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request, de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Response> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom|null[0]
-    constructor <init>(kotlin/String, kotlin.collections/Set<kotlin/String>? = ...) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.<init>|<init>(kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
+    constructor <init>(de.connect2x.trixnity.core.model/RoomId) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.<init>|<init>(de.connect2x.trixnity.core.model.RoomId){}[0]
 
-    final val roomIdOrRoomAliasId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.roomIdOrRoomAliasId|{}roomIdOrRoomAliasId[0]
-        final fun <get-roomIdOrRoomAliasId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.roomIdOrRoomAliasId.<get-roomIdOrRoomAliasId>|<get-roomIdOrRoomAliasId>(){}[0]
-    final val via // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.via|{}via[0]
-        final fun <get-via>(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.via.<get-via>|<get-via>(){}[0]
+    final val roomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.roomId|{}roomId[0]
+        final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.roomId.<get-roomId>|<get-roomId>(){}[0]
 
-    final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.component1|component1(){}[0]
-    final fun component2(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.component2|component2(){}[0]
-    final fun copy(kotlin/String = ..., kotlin.collections/Set<kotlin/String>? = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.copy|copy(kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
+    final fun component1(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.component1|component1(){}[0]
+    final fun copy(de.connect2x.trixnity.core.model/RoomId = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.copy|copy(de.connect2x.trixnity.core.model.RoomId){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.toString|toString(){}[0]
 
     final class Request { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request|null[0]
-        constructor <init>(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty, kotlin/String>? = ...) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.<init>|<init>(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.JoinRoom.Request.ThirdParty,kotlin.String>?){}[0]
+        constructor <init>(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? = ...) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.<init>|<init>(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.ThirdParty,kotlin.String>?){}[0]
 
         final val reason // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.reason|{}reason[0]
             final fun <get-reason>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.reason.<get-reason>|<get-reason>(){}[0]
         final val thirdPartySigned // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.thirdPartySigned|{}thirdPartySigned[0]
-            final fun <get-thirdPartySigned>(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.thirdPartySigned.<get-thirdPartySigned>|<get-thirdPartySigned>(){}[0]
+            final fun <get-thirdPartySigned>(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.thirdPartySigned.<get-thirdPartySigned>|<get-thirdPartySigned>(){}[0]
 
         final fun component1(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.component1|component1(){}[0]
-        final fun component2(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.component2|component2(){}[0]
-        final fun copy(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty, kotlin/String>? = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.copy|copy(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.JoinRoom.Request.ThirdParty,kotlin.String>?){}[0]
+        final fun component2(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.component2|component2(){}[0]
+        final fun copy(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.copy|copy(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.ThirdParty,kotlin.String>?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.toString|toString(){}[0]
-
-        final class ThirdParty { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty|null[0]
-            constructor <init>(de.connect2x.trixnity.core.model/UserId, de.connect2x.trixnity.core.model/UserId, kotlin/String) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.<init>|<init>(de.connect2x.trixnity.core.model.UserId;de.connect2x.trixnity.core.model.UserId;kotlin.String){}[0]
-
-            final val mxid // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.mxid|{}mxid[0]
-                final fun <get-mxid>(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.mxid.<get-mxid>|<get-mxid>(){}[0]
-            final val sender // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.sender|{}sender[0]
-                final fun <get-sender>(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.sender.<get-sender>|<get-sender>(){}[0]
-            final val token // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.token|{}token[0]
-                final fun <get-token>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.token.<get-token>|<get-token>(){}[0]
-
-            final fun component1(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.component1|component1(){}[0]
-            final fun component2(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.component2|component2(){}[0]
-            final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.component3|component3(){}[0]
-            final fun copy(de.connect2x.trixnity.core.model/UserId = ..., de.connect2x.trixnity.core.model/UserId = ..., kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.copy|copy(de.connect2x.trixnity.core.model.UserId;de.connect2x.trixnity.core.model.UserId;kotlin.String){}[0]
-            final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.equals|equals(kotlin.Any?){}[0]
-            final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.hashCode|hashCode(){}[0]
-            final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.toString|toString(){}[0]
-
-            final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer|null[0]
-                final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer.descriptor|{}descriptor[0]
-                    final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
-
-                final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer.childSerializers|childSerializers(){}[0]
-                final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
-                final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.room.JoinRoom.Request.ThirdParty){}[0]
-            }
-
-            final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.Companion|null[0]
-                final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.ThirdParty.Companion.serializer|serializer(){}[0]
-            }
-        }
 
         final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.$serializer|null[0]
             final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Request.$serializer.descriptor|{}descriptor[0]
@@ -5739,9 +5704,95 @@ final class de.connect2x.trixnity.clientserverapi.model.room/JoinRoom : de.conne
     }
 
     final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Companion|null[0]
-        final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Companion.$childSerializers|{}$childSerializers[0]
-
         final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoom> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoom.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia : de.connect2x.trixnity.core/MatrixEndpoint<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request, de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Set<kotlin/String>? = ...) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.<init>|<init>(kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
+
+    final val roomIdOrRoomAliasId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.roomIdOrRoomAliasId|{}roomIdOrRoomAliasId[0]
+        final fun <get-roomIdOrRoomAliasId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.roomIdOrRoomAliasId.<get-roomIdOrRoomAliasId>|<get-roomIdOrRoomAliasId>(){}[0]
+    final val via // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.via|{}via[0]
+        final fun <get-via>(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.via.<get-via>|<get-via>(){}[0]
+
+    final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.component2|component2(){}[0]
+    final fun copy(kotlin/String = ..., kotlin.collections/Set<kotlin/String>? = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.copy|copy(kotlin.String;kotlin.collections.Set<kotlin.String>?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.toString|toString(){}[0]
+
+    final class Request { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request|null[0]
+        constructor <init>(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? = ...) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.<init>|<init>(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.ThirdParty,kotlin.String>?){}[0]
+
+        final val reason // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.reason|{}reason[0]
+            final fun <get-reason>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.reason.<get-reason>|<get-reason>(){}[0]
+        final val thirdPartySigned // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.thirdPartySigned|{}thirdPartySigned[0]
+            final fun <get-thirdPartySigned>(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.thirdPartySigned.<get-thirdPartySigned>|<get-thirdPartySigned>(){}[0]
+
+        final fun component1(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.component1|component1(){}[0]
+        final fun component2(): de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.component2|component2(){}[0]
+        final fun copy(kotlin/String? = ..., de.connect2x.trixnity.core.model.keys/Signed<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty, kotlin/String>? = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.copy|copy(kotlin.String?;de.connect2x.trixnity.core.model.keys.Signed<de.connect2x.trixnity.clientserverapi.model.room.ThirdParty,kotlin.String>?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.room.JoinRoomVia.Request){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.Companion|null[0]
+            final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Request.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Response { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response|null[0]
+        constructor <init>(de.connect2x.trixnity.core.model/RoomId) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.<init>|<init>(de.connect2x.trixnity.core.model.RoomId){}[0]
+
+        final val roomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.roomId|{}roomId[0]
+            final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.roomId.<get-roomId>|<get-roomId>(){}[0]
+
+        final fun component1(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.component1|component1(){}[0]
+        final fun copy(de.connect2x.trixnity.core.model/RoomId = ...): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.copy|copy(de.connect2x.trixnity.core.model.RoomId){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.room.JoinRoomVia.Response){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Response.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia> { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia) // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.room.JoinRoomVia){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Companion|null[0]
+        final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia> // de.connect2x.trixnity.clientserverapi.model.room/JoinRoomVia.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -6130,10 +6181,12 @@ final class de.connect2x.trixnity.clientserverapi.model.room/SendEventResponse {
 }
 
 final class de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent : de.connect2x.trixnity.core/MatrixEndpoint<de.connect2x.trixnity.core.model.events/MessageEventContent, de.connect2x.trixnity.clientserverapi.model.room/SendEventResponse> { // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent|null[0]
-    constructor <init>(de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String, kotlin/Long? = ...) // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.<init>|<init>(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?){}[0]
+    constructor <init>(de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String, kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.<init>|<init>(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?;kotlin.Long?;kotlin.Long?){}[0]
 
     final val roomId // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.roomId|{}roomId[0]
         final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.roomId.<get-roomId>|<get-roomId>(){}[0]
+    final val stickyDurationMs // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.stickyDurationMs|{}stickyDurationMs[0]
+        final fun <get-stickyDurationMs>(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.stickyDurationMs.<get-stickyDurationMs>|<get-stickyDurationMs>(){}[0]
     final val ts // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.ts|{}ts[0]
         final fun <get-ts>(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.ts.<get-ts>|<get-ts>(){}[0]
     final val txnId // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.txnId|{}txnId[0]
@@ -6145,7 +6198,7 @@ final class de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent : 
     final fun component2(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.component2|component2(){}[0]
     final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.component3|component3(){}[0]
     final fun component4(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.component4|component4(){}[0]
-    final fun copy(de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long? = ...): de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.copy|copy(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?){}[0]
+    final fun copy(de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ...): de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.copy|copy(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?;kotlin.Long?;kotlin.Long?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.hashCode|hashCode(){}[0]
     final fun requestSerializerBuilder(de.connect2x.trixnity.core.serialization.events/EventContentSerializerMappings, kotlinx.serialization.json/Json, de.connect2x.trixnity.core.model.events/MessageEventContent?): kotlinx.serialization/KSerializer<de.connect2x.trixnity.core.model.events/MessageEventContent> // de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent.requestSerializerBuilder|requestSerializerBuilder(de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings;kotlinx.serialization.json.Json;de.connect2x.trixnity.core.model.events.MessageEventContent?){}[0]
@@ -6166,12 +6219,14 @@ final class de.connect2x.trixnity.clientserverapi.model.room/SendMessageEvent : 
 }
 
 final class de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent : de.connect2x.trixnity.core/MatrixEndpoint<de.connect2x.trixnity.core.model.events/StateEventContent, de.connect2x.trixnity.clientserverapi.model.room/SendEventResponse> { // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent|null[0]
-    constructor <init>(de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String = ..., kotlin/Long? = ...) // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.<init>|<init>(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?){}[0]
+    constructor <init>(de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String = ..., kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.<init>|<init>(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?;kotlin.Long?;kotlin.Long?){}[0]
 
     final val roomId // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.roomId|{}roomId[0]
         final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.roomId.<get-roomId>|<get-roomId>(){}[0]
     final val stateKey // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.stateKey|{}stateKey[0]
         final fun <get-stateKey>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.stateKey.<get-stateKey>|<get-stateKey>(){}[0]
+    final val stickyDurationMs // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.stickyDurationMs|{}stickyDurationMs[0]
+        final fun <get-stickyDurationMs>(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.stickyDurationMs.<get-stickyDurationMs>|<get-stickyDurationMs>(){}[0]
     final val ts // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.ts|{}ts[0]
         final fun <get-ts>(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.ts.<get-ts>|<get-ts>(){}[0]
     final val type // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.type|{}type[0]
@@ -6181,7 +6236,7 @@ final class de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent : de
     final fun component2(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.component2|component2(){}[0]
     final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.component3|component3(){}[0]
     final fun component4(): kotlin/Long? // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.component4|component4(){}[0]
-    final fun copy(de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long? = ...): de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.copy|copy(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?){}[0]
+    final fun copy(de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String = ..., kotlin/Long? = ..., kotlin/Long? = ..., kotlin/Long? = ...): de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.copy|copy(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String;kotlin.Long?;kotlin.Long?;kotlin.Long?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.hashCode|hashCode(){}[0]
     final fun requestSerializerBuilder(de.connect2x.trixnity.core.serialization.events/EventContentSerializerMappings, kotlinx.serialization.json/Json, de.connect2x.trixnity.core.model.events/StateEventContent?): kotlinx.serialization/KSerializer<de.connect2x.trixnity.core.model.events/StateEventContent> // de.connect2x.trixnity.clientserverapi.model.room/SendStateEvent.requestSerializerBuilder|requestSerializerBuilder(de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings;kotlinx.serialization.json.Json;de.connect2x.trixnity.core.model.events.StateEventContent?){}[0]
@@ -6543,6 +6598,38 @@ final class de.connect2x.trixnity.clientserverapi.model.room/SetTyping : de.conn
 
     final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/SetTyping.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/SetTyping> // de.connect2x.trixnity.clientserverapi.model.room/SetTyping.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.room/ThirdParty { // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty|null[0]
+    constructor <init>(de.connect2x.trixnity.core.model/UserId, de.connect2x.trixnity.core.model/UserId, kotlin/String) // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.<init>|<init>(de.connect2x.trixnity.core.model.UserId;de.connect2x.trixnity.core.model.UserId;kotlin.String){}[0]
+
+    final val mxid // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.mxid|{}mxid[0]
+        final fun <get-mxid>(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.mxid.<get-mxid>|<get-mxid>(){}[0]
+    final val sender // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.sender|{}sender[0]
+        final fun <get-sender>(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.sender.<get-sender>|<get-sender>(){}[0]
+    final val token // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.token|{}token[0]
+        final fun <get-token>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.token.<get-token>|<get-token>(){}[0]
+
+    final fun component1(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.component1|component1(){}[0]
+    final fun component2(): de.connect2x.trixnity.core.model/UserId // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.component2|component2(){}[0]
+    final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.component3|component3(){}[0]
+    final fun copy(de.connect2x.trixnity.core.model/UserId = ..., de.connect2x.trixnity.core.model/UserId = ..., kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.room/ThirdParty // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.copy|copy(de.connect2x.trixnity.core.model.UserId;de.connect2x.trixnity.core.model.UserId;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty> { // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.room/ThirdParty // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.room/ThirdParty) // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.room.ThirdParty){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.room/ThirdParty> // de.connect2x.trixnity.clientserverapi.model.room/ThirdParty.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -7561,6 +7648,7 @@ final class de.connect2x.trixnity.clientserverapi.model.sync/Sync : de.connect2x
 
             final class JoinedRoom { // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom|null[0]
                 constructor <init>(de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.Timeline? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? = ..., kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? = ...) // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.<init>|<init>(de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.RoomSummary?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.Timeline?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Ephemeral?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomAccountData?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts?;kotlin.collections.Map<de.connect2x.trixnity.core.model.EventId,de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>?){}[0]
+                constructor <init>(de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.Timeline? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? = ..., kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? = ...) // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.<init>|<init>(de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.RoomSummary?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.Timeline?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Sticky?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Ephemeral?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomAccountData?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts?;kotlin.collections.Map<de.connect2x.trixnity.core.model.EventId,de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>?){}[0]
 
                 final val accountData // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.accountData|{}accountData[0]
                     final fun <get-accountData>(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.accountData.<get-accountData>|<get-accountData>(){}[0]
@@ -7570,6 +7658,8 @@ final class de.connect2x.trixnity.clientserverapi.model.sync/Sync : de.connect2x
                     final fun <get-state>(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.state.<get-state>|<get-state>(){}[0]
                 final val stateAfter // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.stateAfter|{}stateAfter[0]
                     final fun <get-stateAfter>(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.stateAfter.<get-stateAfter>|<get-stateAfter>(){}[0]
+                final val sticky // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.sticky|{}sticky[0]
+                    final fun <get-sticky>(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.sticky.<get-sticky>|<get-sticky>(){}[0]
                 final val summary // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.summary|{}summary[0]
                     final fun <get-summary>(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.summary.<get-summary>|<get-summary>(){}[0]
                 final val timeline // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.timeline|{}timeline[0]
@@ -7583,11 +7673,12 @@ final class de.connect2x.trixnity.clientserverapi.model.sync/Sync : de.connect2x
                 final fun component2(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component2|component2(){}[0]
                 final fun component3(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.Timeline? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component3|component3(){}[0]
                 final fun component4(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component4|component4(){}[0]
-                final fun component5(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component5|component5(){}[0]
-                final fun component6(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component6|component6(){}[0]
-                final fun component7(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component7|component7(){}[0]
-                final fun component8(): kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component8|component8(){}[0]
-                final fun copy(de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.Timeline? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? = ..., kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? = ...): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.copy|copy(de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.RoomSummary?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.Timeline?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Ephemeral?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomAccountData?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts?;kotlin.collections.Map<de.connect2x.trixnity.core.model.EventId,de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>?){}[0]
+                final fun component5(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component5|component5(){}[0]
+                final fun component6(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component6|component6(){}[0]
+                final fun component7(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component7|component7(){}[0]
+                final fun component8(): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component8|component8(){}[0]
+                final fun component9(): kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.component9|component9(){}[0]
+                final fun copy(de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.Timeline? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.State? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Ephemeral? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.RoomAccountData? = ..., de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts? = ..., kotlin.collections/Map<de.connect2x.trixnity.core.model/EventId, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>? = ...): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.copy|copy(de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.RoomSummary?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.Timeline?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.State?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Sticky?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Ephemeral?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.RoomAccountData?;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadNotificationCounts?;kotlin.collections.Map<de.connect2x.trixnity.core.model.EventId,de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.UnreadThreadNotificationCounts>?){}[0]
                 final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.equals|equals(kotlin.Any?){}[0]
                 final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.hashCode|hashCode(){}[0]
                 final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.toString|toString(){}[0]
@@ -7651,6 +7742,34 @@ final class de.connect2x.trixnity.clientserverapi.model.sync/Sync : de.connect2x
                         final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary.Companion.$childSerializers|{}$childSerializers[0]
 
                         final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary> // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.RoomSummary.Companion.serializer|serializer(){}[0]
+                    }
+                }
+
+                final class Sticky { // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky|null[0]
+                    constructor <init>(kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>>? = ...) // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.<init>|<init>(kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent<*>>?){}[0]
+
+                    final val events // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.events|{}events[0]
+                        final fun <get-events>(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>>? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.events.<get-events>|<get-events>(){}[0]
+
+                    final fun component1(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>>? // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.component1|component1(){}[0]
+                    final fun copy(kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent<*>>? = ...): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.copy|copy(kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent<*>>?){}[0]
+                    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.equals|equals(kotlin.Any?){}[0]
+                    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.hashCode|hashCode(){}[0]
+                    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.toString|toString(){}[0]
+
+                    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky> { // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer|null[0]
+                        final val descriptor // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer.descriptor|{}descriptor[0]
+                            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+                        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer.childSerializers|childSerializers(){}[0]
+                        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+                        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky) // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response.Rooms.JoinedRoom.Sticky){}[0]
+                    }
+
+                    final object Companion { // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.Companion|null[0]
+                        final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.Companion.$childSerializers|{}$childSerializers[0]
+
+                        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky> // de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response.Rooms.JoinedRoom.Sticky.Companion.serializer|serializer(){}[0]
                     }
                 }
 
