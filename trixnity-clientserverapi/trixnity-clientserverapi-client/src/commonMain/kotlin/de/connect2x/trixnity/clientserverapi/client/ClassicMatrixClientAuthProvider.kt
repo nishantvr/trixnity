@@ -1,6 +1,7 @@
 package de.connect2x.trixnity.clientserverapi.client
 
 import de.connect2x.lognity.api.logger.Logger
+import de.connect2x.trixnity.core.MSC4140
 import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.engine.*
@@ -109,6 +110,7 @@ fun MatrixClientAuthProviderData.Companion.classic(
     refreshToken = refreshToken
 )
 
+@OptIn(MSC4140::class)
 suspend fun MatrixClientAuthProviderData.Companion.classicLogin(
     baseUrl: Url,
     identifier: IdentifierType? = null,
@@ -144,6 +146,7 @@ suspend fun MatrixClientAuthProviderData.Companion.classicLogin(
         }
     }
 
+@OptIn(MSC4140::class)
 suspend fun MatrixClientAuthProviderData.Companion.classicLoginWithPassword(
     baseUrl: Url,
     identifier: IdentifierType? = null,
@@ -167,6 +170,7 @@ suspend fun MatrixClientAuthProviderData.Companion.classicLoginWithPassword(
         httpClientConfig = httpClientConfig,
     )
 
+@OptIn(MSC4140::class)
 suspend fun MatrixClientAuthProviderData.Companion.classicLoginWithToken(
     baseUrl: Url,
     identifier: IdentifierType? = null,
@@ -190,6 +194,7 @@ suspend fun MatrixClientAuthProviderData.Companion.classicLoginWithToken(
         httpClientConfig = httpClientConfig,
     )
 
+@OptIn(MSC4140::class)
 suspend fun MatrixClientAuthProviderData.Companion.classicLoginWith(
     baseUrl: Url,
     httpClientEngine: HttpClientEngine? = null,

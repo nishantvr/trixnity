@@ -3,6 +3,7 @@ package de.connect2x.trixnity.clientserverapi.client
 import de.connect2x.trixnity.core.serialization.createMatrixEventJson
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.default
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.utils.RetryFlowDelayConfig
 import io.ktor.client.*
 import io.ktor.client.engine.*
@@ -60,6 +61,7 @@ interface MatrixClientAuthProviderData {
     companion object
 }
 
+@OptIn(MSC4140::class)
 suspend fun <T> MatrixClientAuthProviderData.useApi(
     eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
     json: Json = createMatrixEventJson(eventContentSerializerMappings),

@@ -6,6 +6,7 @@ import io.ktor.http.*
 import kotlinx.serialization.Serializable
 import de.connect2x.trixnity.clientserverapi.client.MatrixClientServerApiClientImpl
 import de.connect2x.trixnity.clientserverapi.model.authentication.oauth2.*
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.crypto.core.SecureRandom
 import de.connect2x.trixnity.crypto.core.Sha256
 import de.connect2x.trixnity.utils.nextString
@@ -52,6 +53,7 @@ interface OAuth2LoginFlow {
     suspend fun onCallback(callbackUri: Url): Result<OAuth2MatrixClientAuthProviderData>
 }
 
+@OptIn(MSC4140::class)
 class OAuth2LoginFlowImpl(
     private val baseUrl: Url,
     private val applicationType: ApplicationType,

@@ -1,10 +1,12 @@
 package de.connect2x.trixnity.clientserverapi.server
 
 import de.connect2x.trixnity.api.server.matrixEndpoint
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import io.ktor.server.routing.*
 import kotlinx.serialization.json.Json
 
+@OptIn(MSC4140::class)
 internal fun Route.roomApiRoutes(
     handler: RoomApiHandler,
     json: Json,
@@ -22,6 +24,7 @@ internal fun Route.roomApiRoutes(
     matrixEndpoint(json, contentMappings, handler::getThreads)
     matrixEndpoint(json, contentMappings, handler::sendStateEvent)
     matrixEndpoint(json, contentMappings, handler::sendMessageEvent)
+    matrixEndpoint(json, contentMappings, handler::scheduleDelayedEvent)
     matrixEndpoint(json, contentMappings, handler::redactEvent)
     matrixEndpoint(json, contentMappings, handler::createRoom)
     matrixEndpoint(json, contentMappings, handler::setRoomAlias)

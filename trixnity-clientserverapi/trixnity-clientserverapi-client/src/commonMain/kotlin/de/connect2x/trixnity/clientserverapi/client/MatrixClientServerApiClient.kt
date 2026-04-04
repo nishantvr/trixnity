@@ -1,6 +1,7 @@
 package de.connect2x.trixnity.clientserverapi.client
 
 import de.connect2x.trixnity.core.model.UserId
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.serialization.createMatrixEventJson
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.default
@@ -27,6 +28,8 @@ interface MatrixClientServerApiClient : AutoCloseable {
     val server: ServerApiClient
     val user: UserApiClient
     val room: RoomApiClient
+    @MSC4140
+    val delayedEvents: DelayedEventsApiClient
     val sync: SyncApiClient
     val key: KeyApiClient
     val media: MediaApiClient
@@ -40,6 +43,7 @@ interface MatrixClientServerApiClient : AutoCloseable {
 }
 
 interface MatrixClientServerApiClientFactory {
+    @OptIn(MSC4140::class)
     fun create(
         authProvider: MatrixClientAuthProvider,
         eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
@@ -65,6 +69,7 @@ interface MatrixClientServerApiClientFactory {
             httpClientConfig = httpClientConfig,
         )
 
+    @OptIn(MSC4140::class)
     fun create(
         baseUrl: Url,
         eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
@@ -93,6 +98,7 @@ interface MatrixClientServerApiClientFactory {
     companion object Default : MatrixClientServerApiClientFactory
 }
 
+@MSC4140
 class MatrixClientServerApiClientImpl(
     private val authProvider: MatrixClientAuthProvider,
     override val eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
@@ -155,6 +161,8 @@ class MatrixClientServerApiClientImpl(
     override val server = ServerApiClientImpl(baseClient)
     override val user = UserApiClientImpl(baseClient, eventContentSerializerMappings)
     override val room = RoomApiClientImpl(baseClient, eventContentSerializerMappings)
+    @MSC4140
+    override val delayedEvents = DelayedEventsApiClientImpl(baseClient)
     override val sync = SyncApiClientImpl(
         baseClient = baseClient,
         coroutineScope = coroutineScope,

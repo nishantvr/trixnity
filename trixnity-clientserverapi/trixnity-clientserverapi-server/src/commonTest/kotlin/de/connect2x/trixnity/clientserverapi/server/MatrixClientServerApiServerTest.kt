@@ -13,11 +13,13 @@ import io.ktor.http.HttpHeaders.AccessControlRequestMethod
 import io.ktor.http.HttpHeaders.Origin
 import io.ktor.http.HttpStatusCode.Companion.OK
 import io.ktor.server.testing.*
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.test.utils.TrixnityBaseTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 
+@OptIn(MSC4140::class)
 class MatrixClientServerApiServerTest : TrixnityBaseTest() {
     val appserviceApiHandlerMock = mock<AppserviceApiHandler>()
     val authenticationApiHandlerMock = mock<AuthenticationApiHandler>()
