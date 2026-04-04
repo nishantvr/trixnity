@@ -23,3 +23,8 @@ object GetVersions : MatrixEndpoint<Unit, GetVersions.Response> {
         @SerialName("unstable_features") val unstableFeatures: Map<String, Boolean> = mapOf()
     )
 }
+
+fun GetVersions.Response.hasUnstableFeature(feature: String): Boolean = unstableFeatures[feature] == true
+
+val GetVersions.Response.supportsMsc4140: Boolean
+    get() = hasUnstableFeature("org.matrix.msc4140") || hasUnstableFeature("org.matrix.msc4140.stable")

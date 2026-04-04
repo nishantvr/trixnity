@@ -39,6 +39,7 @@ import de.connect2x.trixnity.core.model.keys.SessionKeyValue
 import de.connect2x.trixnity.core.serialization.createMatrixEventJson
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.default
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.subscribeContent
 import de.connect2x.trixnity.core.subscribeEachEvent
 import de.connect2x.trixnity.test.utils.TrixnityBaseTest
@@ -50,7 +51,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, MSC4140::class)
 class SyncApiClientTest : TrixnityBaseTest() {
     private val json = createMatrixEventJson()
     private val syncResponseSerializer = SyncResponseSerializer(json, EventContentSerializerMappings.default)

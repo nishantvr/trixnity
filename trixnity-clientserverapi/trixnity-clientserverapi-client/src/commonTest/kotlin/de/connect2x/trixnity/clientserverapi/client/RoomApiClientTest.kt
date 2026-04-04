@@ -1,3 +1,5 @@
+@file:OptIn(de.connect2x.trixnity.core.MSC4140::class)
+
 package de.connect2x.trixnity.clientserverapi.client
 
 import de.connect2x.trixnity.clientserverapi.model.room.CreateRoom
