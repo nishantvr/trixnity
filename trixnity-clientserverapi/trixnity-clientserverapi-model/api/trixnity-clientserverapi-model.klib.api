@@ -2350,6 +2350,378 @@ final class de.connect2x.trixnity.clientserverapi.model.authentication/ThirdPart
     }
 }
 
+final class de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent : de.connect2x.trixnity.core/MatrixEndpoint<kotlin/Unit, kotlin/Unit> { // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent|null[0]
+    constructor <init>(kotlin/String) // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.<init>|<init>(kotlin.String){}[0]
+
+    final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.delayId|{}delayId[0]
+        final fun <get-delayId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.delayId.<get-delayId>|<get-delayId>(){}[0]
+
+    final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.CancelDelayedEvent){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/CancelDelayedEvent.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents : de.connect2x.trixnity.core/MatrixEndpoint<kotlin/Unit, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents|null[0]
+    constructor <init>(de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status? = ..., kotlin.collections/Set<kotlin/String>? = ..., kotlin/String? = ...) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.<init>|<init>(de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Status?;kotlin.collections.Set<kotlin.String>?;kotlin.String?){}[0]
+
+    final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.delayId|{}delayId[0]
+        final fun <get-delayId>(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.delayId.<get-delayId>|<get-delayId>(){}[0]
+    final val from // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.from|{}from[0]
+        final fun <get-from>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.from.<get-from>|<get-from>(){}[0]
+    final val status // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.status|{}status[0]
+        final fun <get-status>(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.status.<get-status>|<get-status>(){}[0]
+
+    final fun component1(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/Set<kotlin/String>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.component2|component2(){}[0]
+    final fun component3(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.component3|component3(){}[0]
+    final fun copy(de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status? = ..., kotlin.collections/Set<kotlin/String>? = ..., kotlin/String? = ...): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.copy|copy(de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Status?;kotlin.collections.Set<kotlin.String>?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.toString|toString(){}[0]
+
+    final enum class Outcome : kotlin/Enum<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome|null[0]
+        enum entry CANCEL // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.CANCEL|null[0]
+        enum entry SEND // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.SEND|null[0]
+
+        final val entries // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.values|values#static(){}[0]
+
+        final object Companion : kotlinx.serialization.internal/SerializerFactory { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.Companion.serializer|serializer(){}[0]
+            final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        }
+    }
+
+    final enum class Reason : kotlin/Enum<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason|null[0]
+        enum entry ACTION // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.ACTION|null[0]
+        enum entry DELAY // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.DELAY|null[0]
+        enum entry ERROR // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.ERROR|null[0]
+
+        final val entries // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.values|values#static(){}[0]
+
+        final object Companion : kotlinx.serialization.internal/SerializerFactory { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.Companion.serializer|serializer(){}[0]
+            final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        }
+    }
+
+    final enum class Status : kotlin/Enum<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status|null[0]
+        enum entry FINALISED // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.FINALISED|null[0]
+        enum entry SCHEDULED // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.SCHEDULED|null[0]
+
+        final val entries // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.entries|#static{}entries[0]
+            final fun <get-entries>(): kotlin.enums/EnumEntries<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.entries.<get-entries>|<get-entries>#static(){}[0]
+
+        final fun valueOf(kotlin/String): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.valueOf|valueOf#static(kotlin.String){}[0]
+        final fun values(): kotlin/Array<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.values|values#static(){}[0]
+
+        final object Companion : kotlinx.serialization.internal/SerializerFactory { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.Companion.serializer|serializer(){}[0]
+            final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Status.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+        }
+    }
+
+    final class FinalisedDelayedEvent { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent|null[0]
+        constructor <init>(de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason, de.connect2x.trixnity.core/ErrorResponse? = ..., de.connect2x.trixnity.core.model/EventId? = ..., kotlin/Long) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.<init>|<init>(de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.ScheduledDelayedEvent;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Outcome;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Reason;de.connect2x.trixnity.core.ErrorResponse?;de.connect2x.trixnity.core.model.EventId?;kotlin.Long){}[0]
+
+        final val delayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.delayedEvent|{}delayedEvent[0]
+            final fun <get-delayedEvent>(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.delayedEvent.<get-delayedEvent>|<get-delayedEvent>(){}[0]
+        final val error // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.error|{}error[0]
+            final fun <get-error>(): de.connect2x.trixnity.core/ErrorResponse? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.error.<get-error>|<get-error>(){}[0]
+        final val eventId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.eventId|{}eventId[0]
+            final fun <get-eventId>(): de.connect2x.trixnity.core.model/EventId? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.eventId.<get-eventId>|<get-eventId>(){}[0]
+        final val originServerTs // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.originServerTs|{}originServerTs[0]
+            final fun <get-originServerTs>(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.originServerTs.<get-originServerTs>|<get-originServerTs>(){}[0]
+        final val outcome // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.outcome|{}outcome[0]
+            final fun <get-outcome>(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.outcome.<get-outcome>|<get-outcome>(){}[0]
+        final val reason // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.reason|{}reason[0]
+            final fun <get-reason>(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.reason.<get-reason>|<get-reason>(){}[0]
+
+        final fun component1(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component1|component1(){}[0]
+        final fun component2(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component2|component2(){}[0]
+        final fun component3(): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component3|component3(){}[0]
+        final fun component4(): de.connect2x.trixnity.core/ErrorResponse? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component4|component4(){}[0]
+        final fun component5(): de.connect2x.trixnity.core.model/EventId? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component5|component5(){}[0]
+        final fun component6(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.component6|component6(){}[0]
+        final fun copy(de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent = ..., de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Outcome = ..., de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Reason = ..., de.connect2x.trixnity.core/ErrorResponse? = ..., de.connect2x.trixnity.core.model/EventId? = ..., kotlin/Long = ...): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.copy|copy(de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.ScheduledDelayedEvent;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Outcome;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Reason;de.connect2x.trixnity.core.ErrorResponse?;de.connect2x.trixnity.core.model.EventId?;kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.FinalisedDelayedEvent){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.Companion|null[0]
+            final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Response { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response|null[0]
+        constructor <init>(kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent>? = ..., kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent>? = ..., kotlin/String? = ...) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.<init>|<init>(kotlin.collections.List<de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.ScheduledDelayedEvent>?;kotlin.collections.List<de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.FinalisedDelayedEvent>?;kotlin.String?){}[0]
+
+        final val finalised // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.finalised|{}finalised[0]
+            final fun <get-finalised>(): kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.finalised.<get-finalised>|<get-finalised>(){}[0]
+        final val nextBatch // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.nextBatch|{}nextBatch[0]
+            final fun <get-nextBatch>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.nextBatch.<get-nextBatch>|<get-nextBatch>(){}[0]
+        final val scheduled // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.scheduled|{}scheduled[0]
+            final fun <get-scheduled>(): kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.scheduled.<get-scheduled>|<get-scheduled>(){}[0]
+
+        final fun component1(): kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.component1|component1(){}[0]
+        final fun component2(): kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent>? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.component3|component3(){}[0]
+        final fun copy(kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent>? = ..., kotlin.collections/List<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.FinalisedDelayedEvent>? = ..., kotlin/String? = ...): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.copy|copy(kotlin.collections.List<de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.ScheduledDelayedEvent>?;kotlin.collections.List<de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.FinalisedDelayedEvent>?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.Response){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.Companion|null[0]
+            final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.Companion.$childSerializers|{}$childSerializers[0]
+
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Response.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class ScheduledDelayedEvent { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent|null[0]
+        constructor <init>(kotlin/String, de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String? = ..., kotlin/Long, kotlin/Long, kotlinx.serialization.json/JsonObject) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.<init>|<init>(kotlin.String;de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String?;kotlin.Long;kotlin.Long;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val content // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.content|{}content[0]
+            final fun <get-content>(): kotlinx.serialization.json/JsonObject // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.content.<get-content>|<get-content>(){}[0]
+        final val delay // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.delay|{}delay[0]
+            final fun <get-delay>(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.delay.<get-delay>|<get-delay>(){}[0]
+        final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.delayId|{}delayId[0]
+            final fun <get-delayId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.delayId.<get-delayId>|<get-delayId>(){}[0]
+        final val roomId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.roomId|{}roomId[0]
+            final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.roomId.<get-roomId>|<get-roomId>(){}[0]
+        final val runningSince // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.runningSince|{}runningSince[0]
+            final fun <get-runningSince>(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.runningSince.<get-runningSince>|<get-runningSince>(){}[0]
+        final val stateKey // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.stateKey|{}stateKey[0]
+            final fun <get-stateKey>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.stateKey.<get-stateKey>|<get-stateKey>(){}[0]
+        final val type // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.type|{}type[0]
+            final fun <get-type>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.type.<get-type>|<get-type>(){}[0]
+
+        final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component1|component1(){}[0]
+        final fun component2(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component2|component2(){}[0]
+        final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component3|component3(){}[0]
+        final fun component4(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component4|component4(){}[0]
+        final fun component5(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component5|component5(){}[0]
+        final fun component6(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component6|component6(){}[0]
+        final fun component7(): kotlinx.serialization.json/JsonObject // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.component7|component7(){}[0]
+        final fun copy(kotlin/String = ..., de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/Long = ..., kotlin/Long = ..., kotlinx.serialization.json/JsonObject = ...): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.copy|copy(kotlin.String;de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String?;kotlin.Long;kotlin.Long;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents.ScheduledDelayedEvent){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.ScheduledDelayedEvent.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents> { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents) // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Companion|null[0]
+        final val $childSerializers // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Companion.$childSerializers|{}$childSerializers[0]
+
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents> // de.connect2x.trixnity.clientserverapi.model.delayed/GetDelayedEvents.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent : de.connect2x.trixnity.core/MatrixEndpoint<kotlin/Unit, kotlin/Unit> { // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent|null[0]
+    constructor <init>(kotlin/String) // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.<init>|<init>(kotlin.String){}[0]
+
+    final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.delayId|{}delayId[0]
+        final fun <get-delayId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.delayId.<get-delayId>|<get-delayId>(){}[0]
+
+    final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.RestartDelayedEvent){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/RestartDelayedEvent.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent : de.connect2x.trixnity.core/MatrixEndpoint<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request, de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response> { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent|null[0]
+    constructor <init>(de.connect2x.trixnity.core.model/RoomId, kotlin/String, kotlin/String) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.<init>|<init>(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String){}[0]
+
+    final val eventType // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.eventType|{}eventType[0]
+        final fun <get-eventType>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.eventType.<get-eventType>|<get-eventType>(){}[0]
+    final val roomId // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.roomId|{}roomId[0]
+        final fun <get-roomId>(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.roomId.<get-roomId>|<get-roomId>(){}[0]
+    final val txnId // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.txnId|{}txnId[0]
+        final fun <get-txnId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.txnId.<get-txnId>|<get-txnId>(){}[0]
+
+    final fun component1(): de.connect2x.trixnity.core.model/RoomId // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.component1|component1(){}[0]
+    final fun component2(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.component2|component2(){}[0]
+    final fun component3(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.component3|component3(){}[0]
+    final fun copy(de.connect2x.trixnity.core.model/RoomId = ..., kotlin/String = ..., kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.copy|copy(de.connect2x.trixnity.core.model.RoomId;kotlin.String;kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.toString|toString(){}[0]
+
+    final class Request { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request|null[0]
+        constructor <init>(kotlin/Long, kotlin/String? = ..., kotlinx.serialization.json/JsonObject) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.<init>|<init>(kotlin.Long;kotlin.String?;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val content // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.content|{}content[0]
+            final fun <get-content>(): kotlinx.serialization.json/JsonObject // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.content.<get-content>|<get-content>(){}[0]
+        final val delay // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.delay|{}delay[0]
+            final fun <get-delay>(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.delay.<get-delay>|<get-delay>(){}[0]
+        final val stateKey // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.stateKey|{}stateKey[0]
+            final fun <get-stateKey>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.stateKey.<get-stateKey>|<get-stateKey>(){}[0]
+
+        final fun component1(): kotlin/Long // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.component1|component1(){}[0]
+        final fun component2(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.component2|component2(){}[0]
+        final fun component3(): kotlinx.serialization.json/JsonObject // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.component3|component3(){}[0]
+        final fun copy(kotlin/Long = ..., kotlin/String? = ..., kotlinx.serialization.json/JsonObject = ...): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.copy|copy(kotlin.Long;kotlin.String?;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request> { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.ScheduleDelayedEvent.Request){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Request.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Response { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response|null[0]
+        constructor <init>(kotlin/String) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.<init>|<init>(kotlin.String){}[0]
+
+        final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.delayId|{}delayId[0]
+            final fun <get-delayId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.delayId.<get-delayId>|<get-delayId>(){}[0]
+
+        final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response> { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.ScheduleDelayedEvent.Response){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Response.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.ScheduleDelayedEvent){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/ScheduleDelayedEvent.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent : de.connect2x.trixnity.core/MatrixEndpoint<kotlin/Unit, kotlin/Unit> { // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent|null[0]
+    constructor <init>(kotlin/String) // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.<init>|<init>(kotlin.String){}[0]
+
+    final val delayId // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.delayId|{}delayId[0]
+        final fun <get-delayId>(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.delayId.<get-delayId>|<get-delayId>(){}[0]
+
+    final fun component1(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.component1|component1(){}[0]
+    final fun copy(kotlin/String = ...): de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.copy|copy(kotlin.String){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent> { // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer|null[0]
+        final val descriptor // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent) // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.clientserverapi.model.delayed.SendDelayedEvent){}[0]
+    }
+
+    final object Companion { // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent> // de.connect2x.trixnity.clientserverapi.model.delayed/SendDelayedEvent.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class de.connect2x.trixnity.clientserverapi.model.device/DeleteDevice : de.connect2x.trixnity.clientserverapi.model.uia/MatrixUIAEndpoint<kotlin/Unit, kotlin/Unit> { // de.connect2x.trixnity.clientserverapi.model.device/DeleteDevice|null[0]
     constructor <init>(kotlin/String) // de.connect2x.trixnity.clientserverapi.model.device/DeleteDevice.<init>|<init>(kotlin.String){}[0]
 
@@ -11494,4 +11866,5 @@ final val de.connect2x.trixnity.clientserverapi.model.user/displayName // de.con
 final val de.connect2x.trixnity.clientserverapi.model.user/timeZone // de.connect2x.trixnity.clientserverapi.model.user/timeZone|@de.connect2x.trixnity.clientserverapi.model.user.Profile{}timeZone[0]
     final fun (de.connect2x.trixnity.clientserverapi.model.user/Profile).<get-timeZone>(): kotlin/String? // de.connect2x.trixnity.clientserverapi.model.user/timeZone.<get-timeZone>|<get-timeZone>@de.connect2x.trixnity.clientserverapi.model.user.Profile(){}[0]
 
+final fun (de.connect2x.trixnity.clientserverapi.model.server/GetVersions.Response).de.connect2x.trixnity.clientserverapi.model.server/hasUnstableFeature(kotlin/String): kotlin/Boolean // de.connect2x.trixnity.clientserverapi.model.server/hasUnstableFeature|hasUnstableFeature@de.connect2x.trixnity.clientserverapi.model.server.GetVersions.Response(kotlin.String){}[0]
 final fun (de.connect2x.trixnity.clientserverapi.model.sync/Sync.Response).de.connect2x.trixnity.clientserverapi.model.sync/allEvents(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent<*>> // de.connect2x.trixnity.clientserverapi.model.sync/allEvents|allEvents@de.connect2x.trixnity.clientserverapi.model.sync.Sync.Response(){}[0]

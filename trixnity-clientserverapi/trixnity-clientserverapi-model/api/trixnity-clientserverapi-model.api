@@ -2204,6 +2204,391 @@ public final class de/connect2x/trixnity/clientserverapi/model/authentication/oa
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent : de/connect2x/trixnity/core/MatrixEndpoint {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayId ()Ljava/lang/String;
+	public fun getRequestContentType ()Lio/ktor/http/ContentType;
+	public fun getResponseContentType ()Lio/ktor/http/ContentType;
+	public fun hashCode ()I
+	public synthetic fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/CancelDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents : de/connect2x/trixnity/core/MatrixEndpoint {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Companion;
+	public fun <init> ()V
+	public fun <init> (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;Ljava/util/Set;Ljava/lang/String;)V
+	public synthetic fun <init> (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;Ljava/util/Set;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+	public final fun component2 ()Ljava/util/Set;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;Ljava/util/Set;Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;Ljava/util/Set;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayId ()Ljava/util/Set;
+	public final fun getFrom ()Ljava/lang/String;
+	public fun getRequestContentType ()Lio/ktor/http/ContentType;
+	public fun getResponseContentType ()Lio/ktor/http/ContentType;
+	public final fun getStatus ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+	public fun hashCode ()I
+	public synthetic fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent$Companion;
+	public synthetic fun <init> (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;Lde/connect2x/trixnity/core/ErrorResponse;Ljava/lang/String;JILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;Lde/connect2x/trixnity/core/ErrorResponse;Ljava/lang/String;JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;
+	public final fun component2 ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+	public final fun component3 ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public final fun component4 ()Lde/connect2x/trixnity/core/ErrorResponse;
+	public final fun component5-srQVttY ()Ljava/lang/String;
+	public final fun component6 ()J
+	public final fun copy-y6oGooQ (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;Lde/connect2x/trixnity/core/ErrorResponse;Ljava/lang/String;J)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent;
+	public static synthetic fun copy-y6oGooQ$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;Lde/connect2x/trixnity/core/ErrorResponse;Ljava/lang/String;JILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayedEvent ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;
+	public final fun getError ()Lde/connect2x/trixnity/core/ErrorResponse;
+	public final fun getEventId-srQVttY ()Ljava/lang/String;
+	public final fun getOriginServerTs ()J
+	public final fun getOutcome ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+	public final fun getReason ()Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$FinalisedDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome : java/lang/Enum {
+	public static final field CANCEL Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome$Companion;
+	public static final field SEND Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+	public static fun values ()[Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Outcome$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason : java/lang/Enum {
+	public static final field ACTION Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason$Companion;
+	public static final field DELAY Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public static final field ERROR Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+	public static fun values ()[Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Reason$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response$Companion;
+	public fun <init> ()V
+	public fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun component2 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy (Ljava/util/List;Ljava/util/List;Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;Ljava/util/List;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFinalised ()Ljava/util/List;
+	public final fun getNextBatch ()Ljava/lang/String;
+	public final fun getScheduled ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Response$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlinx/serialization/json/JsonObject;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2-7hZGZBE ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()J
+	public final fun component6 ()J
+	public final fun component7 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy-74qmn8Q (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlinx/serialization/json/JsonObject;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;
+	public static synthetic fun copy-74qmn8Q$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;JJLkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getDelay ()J
+	public final fun getDelayId ()Ljava/lang/String;
+	public final fun getRoomId-7hZGZBE ()Ljava/lang/String;
+	public final fun getRunningSince ()J
+	public final fun getStateKey ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$ScheduledDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status : java/lang/Enum {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status$Companion;
+	public static final field FINALISED Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+	public static final field SCHEDULED Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+	public static fun values ()[Lde/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/GetDelayedEvents$Status$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent : de/connect2x/trixnity/core/MatrixEndpoint {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayId ()Ljava/lang/String;
+	public fun getRequestContentType ()Lio/ktor/http/ContentType;
+	public fun getResponseContentType ()Lio/ktor/http/ContentType;
+	public fun hashCode ()I
+	public synthetic fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/RestartDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent : de/connect2x/trixnity/core/MatrixEndpoint {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Companion;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1-7hZGZBE ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun copy-RNkTX0s (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent;
+	public static synthetic fun copy-RNkTX0s$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getEventType ()Ljava/lang/String;
+	public fun getRequestContentType ()Lio/ktor/http/ContentType;
+	public fun getResponseContentType ()Lio/ktor/http/ContentType;
+	public final fun getRoomId-7hZGZBE ()Ljava/lang/String;
+	public final fun getTxnId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request$Companion;
+	public fun <init> (JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
+	public synthetic fun <init> (JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()J
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;JLjava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getContent ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getDelay ()J
+	public final fun getStateKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Request$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/ScheduleDelayedEvent$Response$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent : de/connect2x/trixnity/core/MatrixEndpoint {
+	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent;
+	public static synthetic fun copy$default (Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent;Ljava/lang/String;ILjava/lang/Object;)Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDelayId ()Ljava/lang/String;
+	public fun getRequestContentType ()Lio/ktor/http/ContentType;
+	public fun getResponseContentType ()Lio/ktor/http/ContentType;
+	public fun hashCode ()I
+	public synthetic fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun requestSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public synthetic fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Ljava/lang/Object;)Lkotlinx/serialization/KSerializer;
+	public fun responseSerializerBuilder (Lde/connect2x/trixnity/core/serialization/events/EventContentSerializerMappings;Lkotlinx/serialization/json/Json;Lkotlin/Unit;)Lkotlinx/serialization/KSerializer;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class de/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lde/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/delayed/SendDelayedEvent$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class de/connect2x/trixnity/clientserverapi/model/device/DehydratedDeviceData {
 	public static final field Companion Lde/connect2x/trixnity/clientserverapi/model/device/DehydratedDeviceData$Companion;
 	public abstract fun getAlgorithm ()Ljava/lang/String;
@@ -8950,6 +9335,10 @@ public final synthetic class de/connect2x/trixnity/clientserverapi/model/server/
 
 public final class de/connect2x/trixnity/clientserverapi/model/server/GetVersions$Response$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class de/connect2x/trixnity/clientserverapi/model/server/GetVersionsKt {
+	public static final fun hasUnstableFeature (Lde/connect2x/trixnity/clientserverapi/model/server/GetVersions$Response;Ljava/lang/String;)Z
 }
 
 public final class de/connect2x/trixnity/clientserverapi/model/server/Search : de/connect2x/trixnity/core/MatrixEndpoint {
