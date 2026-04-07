@@ -43,7 +43,6 @@ interface MatrixClientServerApiClient : AutoCloseable {
 }
 
 interface MatrixClientServerApiClientFactory {
-    @OptIn(MSC4140::class)
     fun create(
         authProvider: MatrixClientAuthProvider,
         eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
@@ -69,7 +68,6 @@ interface MatrixClientServerApiClientFactory {
             httpClientConfig = httpClientConfig,
         )
 
-    @OptIn(MSC4140::class)
     fun create(
         baseUrl: Url,
         eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,
@@ -98,7 +96,6 @@ interface MatrixClientServerApiClientFactory {
     companion object Default : MatrixClientServerApiClientFactory
 }
 
-@MSC4140
 class MatrixClientServerApiClientImpl(
     private val authProvider: MatrixClientAuthProvider,
     override val eventContentSerializerMappings: EventContentSerializerMappings = EventContentSerializerMappings.default,

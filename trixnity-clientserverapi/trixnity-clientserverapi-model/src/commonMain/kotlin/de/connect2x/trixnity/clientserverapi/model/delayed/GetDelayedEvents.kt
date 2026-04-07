@@ -2,6 +2,7 @@ package de.connect2x.trixnity.clientserverapi.model.delayed
 
 import de.connect2x.trixnity.core.HttpMethod
 import de.connect2x.trixnity.core.HttpMethodType.GET
+import de.connect2x.trixnity.core.ErrorResponse
 import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.MatrixEndpoint
 import de.connect2x.trixnity.core.model.EventId
@@ -56,7 +57,8 @@ data class GetDelayedEvents(
         @SerialName("delayed_event") val delayedEvent: ScheduledDelayedEvent,
         @SerialName("outcome") val outcome: Outcome,
         @SerialName("reason") val reason: Reason,
-        @SerialName("error") val error: JsonObject? = null,
+        @Serializable(with = ErrorResponse.Serializer::class)
+        @SerialName("error") val error: ErrorResponse? = null,
         @SerialName("event_id") val eventId: EventId? = null,
         @SerialName("origin_server_ts") val originServerTs: Long,
     )

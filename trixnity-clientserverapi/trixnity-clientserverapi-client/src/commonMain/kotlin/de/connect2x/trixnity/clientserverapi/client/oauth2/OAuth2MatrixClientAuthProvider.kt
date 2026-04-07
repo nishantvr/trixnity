@@ -13,12 +13,10 @@ import de.connect2x.trixnity.clientserverapi.model.authentication.oauth2.PromptV
 import de.connect2x.trixnity.clientserverapi.model.authentication.oauth2.ResponseMode
 import de.connect2x.trixnity.clientserverapi.model.authentication.oauth2.ServerMetadata
 import de.connect2x.trixnity.core.AuthRequired
-import de.connect2x.trixnity.core.MSC4140
 import okio.ByteString.Companion.toByteString
 
 private val log = Logger("de.connect2x.trixnity.clientserverapi.client.oauth2.OAuth2MatrixAuthProvider")
 
-@OptIn(MSC4140::class)
 class OAuth2MatrixClientAuthProvider(
     override val baseUrl: Url,
     private val store: MatrixClientAuthProviderDataStore,

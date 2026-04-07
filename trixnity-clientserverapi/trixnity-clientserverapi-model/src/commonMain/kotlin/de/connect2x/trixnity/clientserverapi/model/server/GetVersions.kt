@@ -25,6 +25,3 @@ object GetVersions : MatrixEndpoint<Unit, GetVersions.Response> {
 }
 
 fun GetVersions.Response.hasUnstableFeature(feature: String): Boolean = unstableFeatures[feature] == true
-
-val GetVersions.Response.supportsMsc4140: Boolean
-    get() = hasUnstableFeature("org.matrix.msc4140") || hasUnstableFeature("org.matrix.msc4140.stable")
