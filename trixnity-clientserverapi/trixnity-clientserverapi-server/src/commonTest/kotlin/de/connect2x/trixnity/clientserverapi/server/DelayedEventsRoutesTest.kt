@@ -9,13 +9,16 @@ import dev.mokkery.resetCalls
 import dev.mokkery.verifySuspend
 import io.kotest.matchers.shouldBe
 import io.ktor.client.request.get
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import de.connect2x.trixnity.api.server.matrixApiServer
 import de.connect2x.trixnity.clientserverapi.model.delayed.GetDelayedEvents
 import de.connect2x.trixnity.core.MSC4140
-import de.connect2x.trixnity.core.model.UserId
 import de.connect2x.trixnity.core.serialization.createMatrixEventJson
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.default
@@ -31,17 +34,6 @@ class DelayedEventsRoutesTest : TrixnityBaseTest() {
 
     private fun ApplicationTestBuilder.initCut() {
         application {
-            installMatrixAccessTokenAuth {
-                authenticationFunction = AccessTokenAuthenticationFunction {
-                    AccessTokenAuthenticationFunctionResult(
-                        MatrixClientPrincipal(
-                            UserId("user", "server"),
-                            "deviceId"
-                        ),
-                        null
-                    )
-                }
-            }
             matrixApiServer(json) {
                 delayedEventsApiRoutes(handlerMock, json, mapping)
             }
@@ -66,6 +58,60 @@ class DelayedEventsRoutesTest : TrixnityBaseTest() {
 
         verifySuspend {
             handlerMock.getDelayedEvents(any())
+        }
+    }
+
+    @Test
+    fun shouldSendDelayedEvent() = testApplication {
+        initCut()
+        everySuspend { handlerMock.sendDelayedEvent(any()) }
+            .returns(Unit)
+
+        val response = client.post("/_matrix/client/unstable/org.matrix.msc4140/delayed_events/delay-1/send") {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+
+        response.status shouldBe HttpStatusCode.OK
+
+        verifySuspend {
+            handlerMock.sendDelayedEvent(any())
+        }
+    }
+
+    @Test
+    fun shouldCancelDelayedEvent() = testApplication {
+        initCut()
+        everySuspend { handlerMock.cancelDelayedEvent(any()) }
+            .returns(Unit)
+
+        val response = client.post("/_matrix/client/unstable/org.matrix.msc4140/delayed_events/delay-1/cancel") {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+
+        response.status shouldBe HttpStatusCode.OK
+
+        verifySuspend {
+            handlerMock.cancelDelayedEvent(any())
+        }
+    }
+
+    @Test
+    fun shouldRestartDelayedEvent() = testApplication {
+        initCut()
+        everySuspend { handlerMock.restartDelayedEvent(any()) }
+            .returns(Unit)
+
+        val response = client.post("/_matrix/client/unstable/org.matrix.msc4140/delayed_events/delay-1/restart") {
+            contentType(ContentType.Application.Json)
+            setBody("{}")
+        }
+
+        response.status shouldBe HttpStatusCode.OK
+
+        verifySuspend {
+            handlerMock.restartDelayedEvent(any())
         }
     }
 }
