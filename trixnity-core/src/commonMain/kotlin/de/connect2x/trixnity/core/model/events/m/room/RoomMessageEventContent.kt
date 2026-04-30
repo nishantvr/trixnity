@@ -14,6 +14,7 @@ import de.connect2x.trixnity.core.model.events.MessageEventContent
 import de.connect2x.trixnity.core.model.events.m.Mentions
 import de.connect2x.trixnity.core.model.events.m.RelatesTo
 import de.connect2x.trixnity.core.model.events.m.key.verification.VerificationMethod
+import kotlinx.serialization.Transient
 import de.connect2x.trixnity.core.model.events.m.key.verification.VerificationRequest as IVerificationRequest
 
 /**
@@ -102,6 +103,30 @@ sealed interface RoomMessageEventContent : MessageEventContent {
         val file: EncryptedFile?
         val info: FileBasedInfo?
         val fileName: String?
+
+        /**
+         * @see <a href="https://spec.matrix.org/v1.18/client-server-api/#msticker">matrix spec</a>
+         */
+        data class Sticker(
+            @SerialName("body") override val body: String,
+            @SerialName("url") override val url: String? = null,
+            @SerialName("info") override val info: ImageInfo?,
+            @Transient override val relatesTo: RelatesTo? = null,
+            @Transient override val mentions: Mentions? = null,
+            @Transient override val file: EncryptedFile? = null,
+            @Transient override val fileName: String? = null,
+            @Transient override val format: String? = null,
+            @Transient override val formattedBody: String? = null,
+            @Transient override val externalUrl: String? = null
+        ) : FileBased {
+            @Transient override val type: String = TYPE
+
+            override fun copyWith(relatesTo: RelatesTo?): MessageEventContent = copy(relatesTo = relatesTo)
+
+            companion object {
+                const val TYPE: String = "m.sticker"
+            }
+        }
 
         /**
          * @see <a href="https://spec.matrix.org/v1.10/client-server-api/#mimage">matrix spec</a>
@@ -308,6 +333,7 @@ sealed interface RoomMessageEventContent : MessageEventContent {
                 is TextBased.Notice -> encoder.json.encodeToJsonElement(value)
                 is TextBased.Text -> encoder.json.encodeToJsonElement(value)
                 is TextBased.Emote -> encoder.json.encodeToJsonElement(value)
+                is FileBased.Sticker -> encoder.json.encodeToJsonElement(value)
                 is FileBased.Image -> encoder.json.encodeToJsonElement(value)
                 is FileBased.File -> encoder.json.encodeToJsonElement(value)
                 is FileBased.Audio -> encoder.json.encodeToJsonElement(value)
