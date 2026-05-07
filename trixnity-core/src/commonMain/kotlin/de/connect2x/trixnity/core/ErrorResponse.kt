@@ -100,6 +100,20 @@ sealed interface ErrorResponse {
         @SerialName("retry_after_ms") @Deprecated("replaced by Retry-After header") val retryAfterMillis: Long? = null,
     ) : ErrorResponse
 
+    @Serializable
+    @SerialName("M_MAX_DELAY_EXCEEDED")
+    data class MaxDelayExceeded(
+        override val error: String,
+        @SerialName("max_delay") val maxDelay: Long,
+    ) : ErrorResponse
+
+    @Serializable
+    @SerialName("ORG.MATRIX.MSC4140_MAX_DELAY_EXCEEDED")
+    data class Msc4140MaxDelayExceeded(
+        override val error: String,
+        @SerialName("org.matrix.msc4140.max_delay") val maxDelay: Long,
+    ) : ErrorResponse
+
     /**
      * An unknown error has occurred.
      */

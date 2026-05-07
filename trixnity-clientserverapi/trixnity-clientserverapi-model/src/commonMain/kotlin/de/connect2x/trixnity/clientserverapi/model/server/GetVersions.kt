@@ -23,3 +23,5 @@ object GetVersions : MatrixEndpoint<Unit, GetVersions.Response> {
         @SerialName("unstable_features") val unstableFeatures: Map<String, Boolean> = mapOf()
     )
 }
+
+fun GetVersions.Response.hasUnstableFeature(feature: String): Boolean = unstableFeatures[feature] == true

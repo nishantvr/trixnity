@@ -1,5 +1,6 @@
 package de.connect2x.trixnity.core.model.events
 
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.MSC4354
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent
@@ -17,6 +18,7 @@ sealed interface UnsignedRoomEventData {
     val transactionId: String?
     val relations: Relations?
     val membership: Membership?
+    val delayId: String?
     val stickyDurationTtlMs: Long?
 
     @Serializable
@@ -26,6 +28,11 @@ sealed interface UnsignedRoomEventData {
         @SerialName("transaction_id") override val transactionId: String? = null,
         @SerialName("m.relations") override val relations: Relations? = null,
         @SerialName("membership") override val membership: Membership? = null,
+        @MSC4140
+        @OptIn(ExperimentalSerializationApi::class)
+        @JsonNames("delay_id")
+        @SerialName("org.matrix.msc4140.delay_id")
+        override val delayId: String? = null,
         @MSC4354
         @OptIn(ExperimentalSerializationApi::class)
         @JsonNames("sticky_duration_ttl_ms")
@@ -43,6 +50,11 @@ sealed interface UnsignedRoomEventData {
         @SerialName("membership") override val membership: Membership? = null,
         @SerialName("invite_room_state") val inviteRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
         @SerialName("knock_room_state") val knockRoomState: List<@Contextual StrippedStateEvent<*>>? = null,
+        @MSC4140
+        @OptIn(ExperimentalSerializationApi::class)
+        @JsonNames("delay_id")
+        @SerialName("org.matrix.msc4140.delay_id")
+        override val delayId: String? = null,
         @MSC4354
         @OptIn(ExperimentalSerializationApi::class)
         @JsonNames("sticky_duration_ttl_ms")

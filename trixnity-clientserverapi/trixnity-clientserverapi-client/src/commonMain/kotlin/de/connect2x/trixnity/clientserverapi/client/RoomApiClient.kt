@@ -38,6 +38,7 @@ import de.connect2x.trixnity.clientserverapi.model.room.LeaveRoom
 import de.connect2x.trixnity.clientserverapi.model.room.RedactEvent
 import de.connect2x.trixnity.clientserverapi.model.room.ReportEvent
 import de.connect2x.trixnity.clientserverapi.model.room.ReportRoom
+import de.connect2x.trixnity.clientserverapi.model.delayed.ScheduleDelayedEvent
 import de.connect2x.trixnity.clientserverapi.model.room.SendMessageEvent
 import de.connect2x.trixnity.clientserverapi.model.room.SendStateEvent
 import de.connect2x.trixnity.clientserverapi.model.room.SetDirectoryVisibility
@@ -70,9 +71,14 @@ import de.connect2x.trixnity.core.model.events.m.room.CreateEventContent
 import de.connect2x.trixnity.core.model.events.m.room.MemberEventContent
 import de.connect2x.trixnity.core.model.events.m.room.Membership
 import de.connect2x.trixnity.core.model.events.m.room.PowerLevelsEventContent
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.core.serialization.events.EventContentSerializerMappings
 import de.connect2x.trixnity.core.serialization.events.contentType
+import de.connect2x.trixnity.core.serialization.events.contentSerializer
 import de.connect2x.trixnity.utils.nextString
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.random.Random
 
 interface RoomApiClient {
@@ -230,6 +236,29 @@ interface RoomApiClient {
         ts: Long? = null,
         stickyDurationMs: Long? = null,
     ): Result<EventId>
+
+    /**
+     * @see [ScheduleDelayedEvent]
+     */
+    @MSC4140
+    suspend fun scheduleDelayedMessageEvent(
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        delayMs: Long,
+        txnId: String = Random.nextString(22),
+    ): Result<String>
+
+    /**
+     * @see [ScheduleDelayedEvent]
+     */
+    @MSC4140
+    suspend fun scheduleDelayedStateEvent(
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        delayMs: Long,
+        stateKey: String = "",
+        txnId: String = Random.nextString(22),
+    ): Result<String>
 
     /**
      * @see [RedactEvent]
@@ -738,6 +767,43 @@ class RoomApiClientImpl(
         txnId: String,
         ts: Long?
     ): Result<EventId> = sendMessageEvent(roomId, eventContent, txnId, ts, null)
+
+    private fun <T> encodeDelayedContent(serializer: KSerializer<T>, value: T): JsonObject {
+        val encoded = baseClient.json.encodeToJsonElement(serializer, value)
+        require(encoded is JsonObject) { "delayed event content must serialize to a JSON object" }
+        return encoded
+    }
+
+    @MSC4140
+    override suspend fun scheduleDelayedMessageEvent(
+        roomId: RoomId,
+        eventContent: MessageEventContent,
+        delayMs: Long,
+        txnId: String,
+    ): Result<String> {
+        val eventType = contentMappings.message.contentType(eventContent)
+        val content = encodeDelayedContent(contentMappings.message.contentSerializer(eventType, eventContent), eventContent)
+        return baseClient.request(
+            ScheduleDelayedEvent(roomId, eventType, txnId),
+            ScheduleDelayedEvent.Request(delayMs, null, content),
+        ).mapCatching { it.delayId }
+    }
+
+    @MSC4140
+    override suspend fun scheduleDelayedStateEvent(
+        roomId: RoomId,
+        eventContent: StateEventContent,
+        delayMs: Long,
+        stateKey: String,
+        txnId: String,
+    ): Result<String> {
+        val eventType = contentMappings.state.contentType(eventContent)
+        val content = encodeDelayedContent(contentMappings.state.contentSerializer(eventType, eventContent), eventContent)
+        return baseClient.request(
+            ScheduleDelayedEvent(roomId, eventType, txnId),
+            ScheduleDelayedEvent.Request(delayMs, stateKey, content),
+        ).mapCatching { it.delayId }
+    }
 
     override suspend fun redactEvent(
         roomId: RoomId,

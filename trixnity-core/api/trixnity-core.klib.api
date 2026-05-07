@@ -28,6 +28,10 @@ open annotation class de.connect2x.trixnity.core/MSC3814 : kotlin/Annotation { /
     constructor <init>() // de.connect2x.trixnity.core/MSC3814.<init>|<init>(){}[0]
 }
 
+open annotation class de.connect2x.trixnity.core/MSC4140 : kotlin/Annotation { // de.connect2x.trixnity.core/MSC4140|null[0]
+    constructor <init>() // de.connect2x.trixnity.core/MSC4140.<init>|<init>(){}[0]
+}
+
 open annotation class de.connect2x.trixnity.core/MSC4143 : kotlin/Annotation { // de.connect2x.trixnity.core/MSC4143|null[0]
     constructor <init>() // de.connect2x.trixnity.core/MSC4143.<init>|<init>(){}[0]
 }
@@ -3465,6 +3469,8 @@ sealed interface de.connect2x.trixnity.core.model.events/RoomEventContent : de.c
 sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData { // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData|null[0]
     abstract val age // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.age|{}age[0]
         abstract fun <get-age>(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.age.<get-age>|<get-age>(){}[0]
+    abstract val delayId // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.delayId|{}delayId[0]
+        abstract fun <get-delayId>(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.delayId.<get-delayId>|<get-delayId>(){}[0]
     abstract val membership // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.membership|{}membership[0]
         abstract fun <get-membership>(): de.connect2x.trixnity.core.model.events.m.room/Membership? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.membership.<get-membership>|<get-membership>(){}[0]
     abstract val redactedBecause // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.redactedBecause|{}redactedBecause[0]
@@ -3477,10 +3483,12 @@ sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData {
         abstract fun <get-transactionId>(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.transactionId.<get-transactionId>|<get-transactionId>(){}[0]
 
     final class UnsignedMessageEventData : de.connect2x.trixnity.core.model.events/UnsignedRoomEventData { // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData|null[0]
-        constructor <init>(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.<init>|<init>(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.Long?){}[0]
+        constructor <init>(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin/String? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.<init>|<init>(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.String?;kotlin.Long?){}[0]
 
         final val age // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.age|{}age[0]
             final fun <get-age>(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.age.<get-age>|<get-age>(){}[0]
+        final val delayId // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.delayId|{}delayId[0]
+            final fun <get-delayId>(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.delayId.<get-delayId>|<get-delayId>(){}[0]
         final val membership // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.membership|{}membership[0]
             final fun <get-membership>(): de.connect2x.trixnity.core.model.events.m.room/Membership? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.membership.<get-membership>|<get-membership>(){}[0]
         final val redactedBecause // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.redactedBecause|{}redactedBecause[0]
@@ -3497,8 +3505,9 @@ sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData {
         final fun component3(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component3|component3(){}[0]
         final fun component4(): de.connect2x.trixnity.core.model.events.m/Relations? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component4|component4(){}[0]
         final fun component5(): de.connect2x.trixnity.core.model.events.m.room/Membership? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component5|component5(){}[0]
-        final fun component6(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component6|component6(){}[0]
-        final fun copy(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin/Long? = ...): de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.copy|copy(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.Long?){}[0]
+        final fun component6(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component6|component6(){}[0]
+        final fun component7(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.component7|component7(){}[0]
+        final fun copy(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin/String? = ..., kotlin/Long? = ...): de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.copy|copy(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.String?;kotlin.Long?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedMessageEventData.toString|toString(){}[0]
@@ -3520,10 +3529,12 @@ sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData {
     }
 
     final class UnsignedStateEventData : de.connect2x.trixnity.core.model.events/UnsignedRoomEventData { // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData|null[0]
-        constructor <init>(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events/StateEventContent? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.<init>|<init>(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.StateEventContent?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.Long?){}[0]
+        constructor <init>(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events/StateEventContent? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin/String? = ..., kotlin/Long? = ...) // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.<init>|<init>(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.StateEventContent?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.String?;kotlin.Long?){}[0]
 
         final val age // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.age|{}age[0]
             final fun <get-age>(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.age.<get-age>|<get-age>(){}[0]
+        final val delayId // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.delayId|{}delayId[0]
+            final fun <get-delayId>(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.delayId.<get-delayId>|<get-delayId>(){}[0]
         final val inviteRoomState // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.inviteRoomState|{}inviteRoomState[0]
             final fun <get-inviteRoomState>(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.inviteRoomState.<get-inviteRoomState>|<get-inviteRoomState>(){}[0]
         final val knockRoomState // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.knockRoomState|{}knockRoomState[0]
@@ -3542,6 +3553,7 @@ sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData {
             final fun <get-transactionId>(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.transactionId.<get-transactionId>|<get-transactionId>(){}[0]
 
         final fun component1(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component1|component1(){}[0]
+        final fun component10(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component10|component10(){}[0]
         final fun component2(): de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component2|component2(){}[0]
         final fun component3(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component3|component3(){}[0]
         final fun component4(): de.connect2x.trixnity.core.model.events/StateEventContent? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component4|component4(){}[0]
@@ -3549,8 +3561,8 @@ sealed interface de.connect2x.trixnity.core.model.events/UnsignedRoomEventData {
         final fun component6(): de.connect2x.trixnity.core.model.events.m.room/Membership? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component6|component6(){}[0]
         final fun component7(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component7|component7(){}[0]
         final fun component8(): kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component8|component8(){}[0]
-        final fun component9(): kotlin/Long? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component9|component9(){}[0]
-        final fun copy(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events/StateEventContent? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin/Long? = ...): de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.copy|copy(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.StateEventContent?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.Long?){}[0]
+        final fun component9(): kotlin/String? // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.component9|component9(){}[0]
+        final fun copy(kotlin/Long? = ..., de.connect2x.trixnity.core.model.events/ClientEvent.RoomEvent.MessageEvent<*>? = ..., kotlin/String? = ..., de.connect2x.trixnity.core.model.events/StateEventContent? = ..., de.connect2x.trixnity.core.model.events.m/Relations? = ..., de.connect2x.trixnity.core.model.events.m.room/Membership? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin.collections/List<de.connect2x.trixnity.core.model.events/ClientEvent.StrippedStateEvent<*>>? = ..., kotlin/String? = ..., kotlin/Long? = ...): de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.copy|copy(kotlin.Long?;de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.MessageEvent<*>?;kotlin.String?;de.connect2x.trixnity.core.model.events.StateEventContent?;de.connect2x.trixnity.core.model.events.m.Relations?;de.connect2x.trixnity.core.model.events.m.room.Membership?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.collections.List<de.connect2x.trixnity.core.model.events.ClientEvent.StrippedStateEvent<*>>?;kotlin.String?;kotlin.Long?){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // de.connect2x.trixnity.core.model.events/UnsignedRoomEventData.UnsignedStateEventData.toString|toString(){}[0]
@@ -5159,6 +5171,35 @@ sealed interface de.connect2x.trixnity.core/ErrorResponse { // de.connect2x.trix
         }
     }
 
+    final class MaxDelayExceeded : de.connect2x.trixnity.core/ErrorResponse { // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded|null[0]
+        constructor <init>(kotlin/String, kotlin/Long) // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.<init>|<init>(kotlin.String;kotlin.Long){}[0]
+
+        final val error // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.error|{}error[0]
+            final fun <get-error>(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.error.<get-error>|<get-error>(){}[0]
+        final val maxDelay // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.maxDelay|{}maxDelay[0]
+            final fun <get-maxDelay>(): kotlin/Long // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.maxDelay.<get-maxDelay>|<get-maxDelay>(){}[0]
+
+        final fun component1(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Long = ...): de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.copy|copy(kotlin.String;kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded> { // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded) // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.core.ErrorResponse.MaxDelayExceeded){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded> // de.connect2x.trixnity.core/ErrorResponse.MaxDelayExceeded.Companion.serializer|serializer(){}[0]
+        }
+    }
+
     final class MissingParam : de.connect2x.trixnity.core/ErrorResponse { // de.connect2x.trixnity.core/ErrorResponse.MissingParam|null[0]
         constructor <init>(kotlin/String) // de.connect2x.trixnity.core/ErrorResponse.MissingParam.<init>|<init>(kotlin.String){}[0]
 
@@ -5208,6 +5249,35 @@ sealed interface de.connect2x.trixnity.core/ErrorResponse { // de.connect2x.trix
 
         final object Companion { // de.connect2x.trixnity.core/ErrorResponse.MissingToken.Companion|null[0]
             final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.core/ErrorResponse.MissingToken> // de.connect2x.trixnity.core/ErrorResponse.MissingToken.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Msc4140MaxDelayExceeded : de.connect2x.trixnity.core/ErrorResponse { // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded|null[0]
+        constructor <init>(kotlin/String, kotlin/Long) // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.<init>|<init>(kotlin.String;kotlin.Long){}[0]
+
+        final val error // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.error|{}error[0]
+            final fun <get-error>(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.error.<get-error>|<get-error>(){}[0]
+        final val maxDelay // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.maxDelay|{}maxDelay[0]
+            final fun <get-maxDelay>(): kotlin/Long // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.maxDelay.<get-maxDelay>|<get-maxDelay>(){}[0]
+
+        final fun component1(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.component1|component1(){}[0]
+        final fun component2(): kotlin/Long // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/Long = ...): de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.copy|copy(kotlin.String;kotlin.Long){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.toString|toString(){}[0]
+
+        final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded> { // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer|null[0]
+            final val descriptor // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer.descriptor|{}descriptor[0]
+                final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+            final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer.childSerializers|childSerializers(){}[0]
+            final fun deserialize(kotlinx.serialization.encoding/Decoder): de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+            final fun serialize(kotlinx.serialization.encoding/Encoder, de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded) // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;de.connect2x.trixnity.core.ErrorResponse.Msc4140MaxDelayExceeded){}[0]
+        }
+
+        final object Companion { // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded> // de.connect2x.trixnity.core/ErrorResponse.Msc4140MaxDelayExceeded.Companion.serializer|serializer(){}[0]
         }
     }
 

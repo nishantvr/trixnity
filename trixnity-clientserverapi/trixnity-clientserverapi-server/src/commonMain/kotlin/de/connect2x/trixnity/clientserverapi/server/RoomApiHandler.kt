@@ -38,6 +38,7 @@ import de.connect2x.trixnity.clientserverapi.model.room.LeaveRoom
 import de.connect2x.trixnity.clientserverapi.model.room.RedactEvent
 import de.connect2x.trixnity.clientserverapi.model.room.ReportEvent
 import de.connect2x.trixnity.clientserverapi.model.room.ReportRoom
+import de.connect2x.trixnity.clientserverapi.model.delayed.ScheduleDelayedEvent
 import de.connect2x.trixnity.clientserverapi.model.room.SendEventResponse
 import de.connect2x.trixnity.clientserverapi.model.room.SendMessageEvent
 import de.connect2x.trixnity.clientserverapi.model.room.SendStateEvent
@@ -50,6 +51,7 @@ import de.connect2x.trixnity.clientserverapi.model.room.SetRoomTag
 import de.connect2x.trixnity.clientserverapi.model.room.SetTyping
 import de.connect2x.trixnity.clientserverapi.model.room.TimestampToEvent
 import de.connect2x.trixnity.clientserverapi.model.room.UnbanUser
+import de.connect2x.trixnity.core.MSC4140
 import de.connect2x.trixnity.clientserverapi.model.room.UpgradeRoom
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent
 import de.connect2x.trixnity.core.model.events.ClientEvent.RoomEvent.StateEvent
@@ -118,6 +120,12 @@ interface RoomApiHandler {
      * @see [SendMessageEvent]
      */
     suspend fun sendMessageEvent(context: MatrixEndpointContext<SendMessageEvent, MessageEventContent, SendEventResponse>): SendEventResponse
+
+    /**
+     * @see [ScheduleDelayedEvent]
+     */
+    @MSC4140
+    suspend fun scheduleDelayedEvent(context: MatrixEndpointContext<ScheduleDelayedEvent, ScheduleDelayedEvent.Request, ScheduleDelayedEvent.Response>): ScheduleDelayedEvent.Response
 
     /**
      * @see [RedactEvent]
